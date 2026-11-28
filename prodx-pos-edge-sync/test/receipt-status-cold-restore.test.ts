@@ -110,6 +110,20 @@ describe("GET /api/v1/pos/receipt-status cold restore", () => {
     expect(body.status).toBe(status);
   });
 
+  it("returns a durable failed state for quarantined poison receipts", async () => {
+    clientQueryMock.mockImplementation(async (sql: string) => {
+      if (sql.includes("WITH receipt_rows AS")) {
+        return { rows: [{ status: "failed", receipt_id: null, payload_hash: null, failure_code: "MALFORMED_ENVELOPE" }], rowCount: 1 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    const response = await worker.fetch(makeRequest(), makeEnv(), {} as ExecutionContext);
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({
+      status: "failed", receipt_id: null, payload_hash: null, failure_code: "MALFORMED_ENVELOPE"
+    });
+  });
+
   it("keeps 404 when neither DO nor PostgreSQL has the idempotency key", async () => {
     const response = await worker.fetch(makeRequest(), makeEnv(), {} as ExecutionContext);
     expect(response.status).toBe(404);

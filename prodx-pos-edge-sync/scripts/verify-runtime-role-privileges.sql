@@ -14,7 +14,7 @@ BEGIN
       'inventory_balances','audit_logs','tenant_catalog_versions','terminal_sync_state',
       'terminal_devices','pos_stores','store_inventory_settings',
       'terminal_sequence_failures','terminal_sequence_resolutions',
-      'terminal_sequence_retry_failures'
+      'terminal_sequence_retry_failures','terminal_sequence_quarantines'
     ]) AS required(table_name)
    WHERE to_regclass(format('public.%I',required.table_name)) IS NULL;
   IF missing_tables IS NOT NULL THEN
@@ -75,7 +75,7 @@ BEGIN
         'inventory_balances','audit_logs','tenant_catalog_versions','terminal_sync_state',
         'terminal_devices','pos_stores','store_inventory_settings',
         'terminal_sequence_failures','terminal_sequence_resolutions',
-        'terminal_sequence_retry_failures'
+        'terminal_sequence_retry_failures','terminal_sequence_quarantines'
       )
       AND acl.is_grantable
       AND (acl.grantee=0 OR acl.grantee IN (
@@ -98,7 +98,7 @@ BEGIN
       'inventory_balances','audit_logs','tenant_catalog_versions','terminal_sync_state',
       'terminal_devices','pos_stores','store_inventory_settings',
       'terminal_sequence_failures','terminal_sequence_resolutions',
-      'terminal_sequence_retry_failures'
+      'terminal_sequence_retry_failures','terminal_sequence_quarantines'
     )
     AND r.rolname IN (
       'prodx_pos_worker','prodx_pos_recovery','prodx_catalog_writer','prodx_device_admin',
@@ -119,7 +119,7 @@ BEGIN
       ('prodx_rls_auditor','terminal_sync_state'),('prodx_rls_auditor','terminal_devices'),
       ('prodx_rls_auditor','pos_stores'),('prodx_rls_auditor','store_inventory_settings'),
       ('prodx_rls_auditor','terminal_sequence_failures'),('prodx_rls_auditor','terminal_sequence_resolutions'),
-      ('prodx_rls_auditor','terminal_sequence_retry_failures'),
+      ('prodx_rls_auditor','terminal_sequence_retry_failures'),('prodx_rls_auditor','terminal_sequence_quarantines'),
       ('prodx_reconciliation_admin','products'),('prodx_reconciliation_admin','sales'),
       ('prodx_reconciliation_admin','sale_lines'),('prodx_reconciliation_admin','pos_idempotency'),
       ('prodx_reconciliation_admin','inventory_ledger'),('prodx_reconciliation_admin','inventory_balances'),
@@ -127,7 +127,7 @@ BEGIN
       ('prodx_reconciliation_admin','terminal_sync_state'),('prodx_reconciliation_admin','terminal_devices'),
       ('prodx_reconciliation_admin','pos_stores'),('prodx_reconciliation_admin','store_inventory_settings'),
       ('prodx_reconciliation_admin','terminal_sequence_failures'),('prodx_reconciliation_admin','terminal_sequence_resolutions'),
-      ('prodx_reconciliation_admin','terminal_sequence_retry_failures')
+      ('prodx_reconciliation_admin','terminal_sequence_retry_failures'),('prodx_reconciliation_admin','terminal_sequence_quarantines')
     ) AS tables(role_name,table_name)
     CROSS JOIN (VALUES ('INSERT'),('UPDATE'),('DELETE'),('TRUNCATE'),('REFERENCES'),('TRIGGER')) AS privileges(privilege)
     WHERE has_table_privilege(role_name,format('public.%I',table_name),privilege)
@@ -147,6 +147,7 @@ BEGIN
       ('terminal_sequence_failures','UPDATE'),('terminal_sequence_failures','DELETE'),('terminal_sequence_failures','TRUNCATE'),('terminal_sequence_failures','REFERENCES'),('terminal_sequence_failures','TRIGGER'),
       ('terminal_sequence_resolutions','INSERT'),('terminal_sequence_resolutions','UPDATE'),('terminal_sequence_resolutions','DELETE'),('terminal_sequence_resolutions','TRUNCATE'),('terminal_sequence_resolutions','REFERENCES'),('terminal_sequence_resolutions','TRIGGER'),
       ('terminal_sequence_retry_failures','UPDATE'),('terminal_sequence_retry_failures','DELETE'),('terminal_sequence_retry_failures','TRUNCATE'),('terminal_sequence_retry_failures','REFERENCES'),('terminal_sequence_retry_failures','TRIGGER'),
+      ('terminal_sequence_quarantines','UPDATE'),('terminal_sequence_quarantines','DELETE'),('terminal_sequence_quarantines','TRUNCATE'),('terminal_sequence_quarantines','REFERENCES'),('terminal_sequence_quarantines','TRIGGER'),
       ('products','INSERT'),('products','UPDATE'),('products','DELETE'),('products','TRUNCATE'),('products','REFERENCES'),('products','TRIGGER'),
       ('tenant_catalog_versions','INSERT'),('tenant_catalog_versions','UPDATE'),('tenant_catalog_versions','DELETE'),('tenant_catalog_versions','TRUNCATE'),('tenant_catalog_versions','REFERENCES'),('tenant_catalog_versions','TRIGGER'),
       ('terminal_devices','INSERT'),('terminal_devices','UPDATE'),('terminal_devices','DELETE'),('terminal_devices','TRUNCATE'),('terminal_devices','REFERENCES'),('terminal_devices','TRIGGER'),
@@ -163,7 +164,26 @@ BEGIN
   END LOOP;
 
   -- Worker cannot create operator resolutions or directly write resolved/VOID checkpoints.
-  IF has_table_privilege('prodx_pos_worker','public.terminal_sequence_resolutions','INSERT')
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+     WHERE conname='terminal_sequence_retry_failure_parent_resolution_fk'
+       AND conrelid='public.terminal_sequence_retry_failures'::regclass
+       AND contype='f'
+  ) THEN
+    RAISE EXCEPTION 'STAGING_RETRY_FAILURE_PARENT_RESOLUTION_FK_MISSING';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+     WHERE n.nspname='public' AND c.relname='terminal_sequence_quarantines'
+       AND c.relrowsecurity AND c.relforcerowsecurity
+  ) THEN
+    RAISE EXCEPTION 'STAGING_TERMINAL_QUARANTINE_RLS_NOT_FORCED';
+  END IF;
+
+  IF NOT has_table_privilege('prodx_pos_worker','public.terminal_sequence_quarantines','INSERT')
+     OR has_table_privilege('prodx_pos_worker','public.terminal_sequence_quarantines','UPDATE')
+     OR has_table_privilege('prodx_pos_worker','public.terminal_sequence_quarantines','DELETE')
+     OR has_table_privilege('prodx_pos_worker','public.terminal_sequence_resolutions','INSERT')
      OR has_table_privilege('prodx_pos_worker','public.terminal_sync_state','INSERT')
      OR has_table_privilege('prodx_pos_worker','public.terminal_sync_state','UPDATE')
      OR has_column_privilege('prodx_pos_worker','public.terminal_sync_state','last_resolved_seq_no','INSERT')
@@ -222,6 +242,7 @@ BEGIN
       ('terminal_sequence_failures','TRUNCATE'),('terminal_sequence_failures','REFERENCES'),('terminal_sequence_failures','TRIGGER'),
       ('terminal_sequence_retry_failures','INSERT'),('terminal_sequence_retry_failures','UPDATE'),('terminal_sequence_retry_failures','DELETE'),
       ('terminal_sequence_retry_failures','TRUNCATE'),('terminal_sequence_retry_failures','REFERENCES'),('terminal_sequence_retry_failures','TRIGGER'),
+      ('terminal_sequence_quarantines','UPDATE'),('terminal_sequence_quarantines','DELETE'),('terminal_sequence_quarantines','TRUNCATE'),('terminal_sequence_quarantines','REFERENCES'),('terminal_sequence_quarantines','TRIGGER'),
       ('sales','INSERT'),('sales','UPDATE'),('sales','DELETE'),('sales','TRUNCATE'),('sales','REFERENCES'),('sales','TRIGGER'),
       ('sale_lines','INSERT'),('sale_lines','UPDATE'),('sale_lines','DELETE'),('sale_lines','TRUNCATE'),('sale_lines','REFERENCES'),('sale_lines','TRIGGER'),
       ('pos_idempotency','INSERT'),('pos_idempotency','UPDATE'),('pos_idempotency','DELETE'),('pos_idempotency','TRUNCATE'),

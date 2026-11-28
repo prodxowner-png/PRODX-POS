@@ -391,6 +391,68 @@ async function recordRetryAttemptFailure(
   }
 }
 
+/** Persist minimal immutable evidence for a poison receipt that cannot enter sequence recovery. */
+export async function recordQuarantinedFailure(
+  env: Env,
+  message: Partial<QueueSale>,
+  rawFailureCode: string
+): Promise<void> {
+  if (typeof message.tenant_id !== "string" || !UUID.test(message.tenant_id) ||
+      typeof message.terminal_id !== "string" || !UUID.test(message.terminal_id) ||
+      typeof message.idempotency_key !== "string" ||
+      message.idempotency_key.length < 16 || message.idempotency_key.length > 200) {
+    throw new Error("UNROUTABLE_QUARANTINE_IDENTITY");
+  }
+  const receiptId = typeof message.receipt_id === "string" && UUID.test(message.receipt_id)
+    ? message.receipt_id : null;
+  const sequence = safeInteger(message.sale?.terminal_seq_no, 1)
+    ? message.sale.terminal_seq_no : null;
+  const payloadHash = typeof message.payload_hash === "string" && HASH.test(message.payload_hash)
+    ? message.payload_hash : null;
+  const failureCode = normalizedFailureCode(rawFailureCode);
+  const metadata = {
+    recovery_eligible: false,
+    failed_at: typeof (message as unknown as Record<string, unknown>).failed_at === "string"
+      ? (message as unknown as Record<string, unknown>).failed_at as string : null,
+    sale_shape_present: Boolean(message.sale && typeof message.sale === "object")
+  };
+  const client = new Client({ connectionString: env.HYPERDRIVE_DIRECT.connectionString });
+  try {
+    await client.connect();
+    await client.query("BEGIN");
+    await client.query("SELECT set_config('app.current_tenant_id',$1,true)", [message.tenant_id]);
+    await client.query(
+      `INSERT INTO terminal_sequence_quarantines
+         (tenant_id,terminal_id,idempotency_key,receipt_id,terminal_seq_no,payload_hash,
+          failure_code,failure_metadata,quarantined_at)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb,now())
+       ON CONFLICT (tenant_id,terminal_id,idempotency_key) DO NOTHING`,
+      [message.tenant_id,message.terminal_id,message.idempotency_key,receiptId,sequence,payloadHash,
+       failureCode,JSON.stringify(metadata)]
+    );
+    const existing = await client.query<{
+      receipt_id: string | null; terminal_seq_no: string | null; payload_hash: string | null;
+    }>(
+      `SELECT receipt_id::text AS receipt_id,terminal_seq_no::text AS terminal_seq_no,payload_hash
+         FROM terminal_sequence_quarantines
+        WHERE tenant_id=$1 AND terminal_id=$2 AND idempotency_key=$3`,
+      [message.tenant_id,message.terminal_id,message.idempotency_key]
+    );
+    const row = existing.rows[0];
+    if (!row || (receiptId && row.receipt_id !== receiptId) ||
+        (sequence !== null && Number(row.terminal_seq_no) !== sequence) ||
+        (payloadHash && row.payload_hash?.trim() !== payloadHash)) {
+      throw new Error("TERMINAL_SEQUENCE_QUARANTINE_IDENTITY_CONFLICT");
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    await client.end().catch(() => undefined);
+  }
+}
+
 export async function recordFailedSequence(
   env: Env,
   message: QueueSale,

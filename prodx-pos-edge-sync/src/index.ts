@@ -2,7 +2,7 @@ import type { SyncBatch, QueueSale } from "./contracts";
 import { canonicalize, sha256Hex, assertSaleShape, isUuid } from "./canonical";
 import { authenticate, authenticateTenantOperator, authenticateRecoveryOperator, verifyTerminalCertificate } from "./auth";
 import { commitSale, PermanentDataError } from "./postgres";
-import { recordFailedSequence, resolveFailedSequence, readTerminalFailureHistoryPage } from "./terminal-recovery";
+import { recordFailedSequence, recordQuarantinedFailure, resolveFailedSequence, readTerminalFailureHistoryPage } from "./terminal-recovery";
 import { verifySalePrices, signCatalogSnapshot, signCatalogPriceProofs } from "./catalog-crypto";
 import { catalogSigningKey } from "./secrets";
 export { IdempotencyGate } from "./idempotency-do";
@@ -231,8 +231,8 @@ async function handleTerminalFailureHistory(request: Request, env: Env): Promise
 
 type OriginReceiptStatus = {
   status: "pending" | "queued" | "committed" | "voided" | "failed";
-  receipt_id: string;
-  payload_hash: string;
+  receipt_id: string | null;
+  payload_hash: string | null;
   failure_code?: string;
 };
 
@@ -287,6 +287,11 @@ async function readOriginReceiptStatus(
              ON s.tenant_id=f.tenant_id AND s.terminal_id=f.terminal_id
             AND s.terminal_seq_no=f.terminal_seq_no
           WHERE f.tenant_id=$1 AND f.terminal_id=$2 AND f.idempotency_key=$3
+         UNION ALL
+         SELECT 'failed' AS status, q.receipt_id::text AS receipt_id,
+                q.payload_hash, q.failure_code, 3 AS priority
+           FROM terminal_sequence_quarantines q
+          WHERE q.tenant_id=$1 AND q.terminal_id=$2 AND q.idempotency_key=$3
        )
        SELECT status,receipt_id,payload_hash,failure_code
          FROM receipt_rows
@@ -299,7 +304,7 @@ async function readOriginReceiptStatus(
     return row ? {
       status: row.status,
       receipt_id: row.receipt_id,
-      payload_hash: row.payload_hash.trim(),
+      payload_hash: row.payload_hash?.trim() ?? null,
       ...(row.failure_code ? { failure_code: row.failure_code } : {})
     } : null;
   } catch (error) {
@@ -565,8 +570,9 @@ export default {
           const doName = getDoName(failed.tenant_id, failed.terminal_id);
           const stub = env.IDEMPOTENCY.get(env.IDEMPOTENCY.idFromName(doName));
           if (failed.recovery_eligible === false) {
-            // Only confirmed envelope corruption explicitly marked non-recovery-eligible
-            // by the main queue consumer may finalize DO failure without a PG recovery row.
+            // Persist tenant-scoped immutable evidence before finalizing the DO receipt.
+            // Quarantine is evidence only: it never authorizes RETRY or advances sequence state.
+            await recordQuarantinedFailure(env, failed, failed.failure_code ?? "QUEUE_RETRY_EXHAUSTED");
             await stub.markFailed(
               failed.tenant_id,
               failed.terminal_id,
@@ -696,10 +702,12 @@ export default {
               recovery_eligible: recoveryEligible,
               failed_at: new Date().toISOString()
             });
-            if (recorded !== "retry") {
+            if (recoveryEligible && recorded !== "retry") {
               await stub.markFailed(saleMessage.tenant_id, saleMessage.terminal_id, saleMessage.idempotency_key,
                 reason, saleMessage.recovery_resolution_id);
             }
+            // Non-eligible poison receipts are finalized only by the DLQ consumer
+            // after its append-only PostgreSQL quarantine insert commits.
             message.ack();
           } catch (dlqError) {
             console.error("dead_letter_enqueue_or_finalize_failed", dlqError);

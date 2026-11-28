@@ -1,14 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { QueueSale } from "../src/contracts";
+import { PermanentDataError } from "../src/postgres";
 
 const {
   commitSaleMock,
   recordFailedSequenceMock,
+  recordQuarantinedFailureMock,
   resolveFailedSequenceMock,
   authenticateRecoveryOperatorMock,
 } = vi.hoisted(() => ({
   commitSaleMock: vi.fn(),
   recordFailedSequenceMock: vi.fn(),
+  recordQuarantinedFailureMock: vi.fn(),
   resolveFailedSequenceMock: vi.fn(),
   authenticateRecoveryOperatorMock: vi.fn(),
 }));
@@ -23,6 +26,7 @@ vi.mock("../src/postgres", async (importOriginal) => {
 
 vi.mock("../src/terminal-recovery", () => ({
   recordFailedSequence: recordFailedSequenceMock,
+  recordQuarantinedFailure: recordQuarantinedFailureMock,
   resolveFailedSequence: resolveFailedSequenceMock,
 }));
 
@@ -135,6 +139,22 @@ describe("Worker Queue, Native DLQ & Recovery Error Sanitization", () => {
     expect(msgRpcErr.retry).toHaveBeenCalledWith({ delaySeconds: 60 });
   });
 
+  it("does not mark a non-eligible receipt failed before the DLQ quarantine is durable", async () => {
+    const stub = makeStub();
+    const env = makeEnv(stub);
+    const saleMsg = makeQueueSale(2);
+    commitSaleMock.mockRejectedValueOnce(new PermanentDataError("MALFORMED_ENVELOPE", false));
+    const message = makeMessage(saleMsg, 1);
+    await worker.queue({ queue: "prodx-pos-ingest", messages: [message] } as unknown as MessageBatch<unknown>, env);
+    expect((env.POS_INGEST_DLQ as unknown as { send: ReturnType<typeof vi.fn> }).send)
+      .toHaveBeenCalledWith(expect.objectContaining({
+        tenant_id: TENANT, terminal_id: TERMINAL, idempotency_key: saleMsg.idempotency_key,
+        recovery_eligible: false, failure_code: "MALFORMED_ENVELOPE"
+      }));
+    expect(stub.markFailed).not.toHaveBeenCalled();
+    expect(message.ack).toHaveBeenCalledTimes(1);
+  });
+
   it("native DLQ routes through recordFailedSequence, preserves NOT_NEXT without markFailed, and handles duplicate deliveries idempotently (HIGH #4)", async () => {
     const stub = makeStub();
     const env = makeEnv(stub);
@@ -167,14 +187,24 @@ describe("Worker Queue, Native DLQ & Recovery Error Sanitization", () => {
     expect(firstDlq.ack).toHaveBeenCalledTimes(1);
     expect(dupDlq.ack).toHaveBeenCalledTimes(1);
 
-    // 4) Explicit recovery_eligible === false (malformed/non-eligible envelope) -> markFailed directly without PG record
+    // 4) Non-eligible poison receipts require a committed append-only quarantine record before DO finalization.
     vi.clearAllMocks();
     const nonEligible = { ...rawNativeDlqSale, failure_code: "MALFORMED_ENVELOPE", recovery_eligible: false };
     const nonEligibleMsg = makeMessage(nonEligible, 1);
     await worker.queue({ queue: "prodx-pos-ingest-dlq", messages: [nonEligibleMsg] } as unknown as MessageBatch<unknown>, env);
     expect(recordFailedSequenceMock).not.toHaveBeenCalled();
+    expect(recordQuarantinedFailureMock).toHaveBeenCalledWith(env, nonEligible, "MALFORMED_ENVELOPE");
     expect(stub.markFailed).toHaveBeenCalledWith(TENANT, TERMINAL, nonEligible.idempotency_key, "MALFORMED_ENVELOPE", undefined);
     expect(nonEligibleMsg.ack).toHaveBeenCalledTimes(1);
+
+    // If durable quarantine fails, retain the DLQ message and do not finalize the DO receipt.
+    vi.clearAllMocks();
+    recordQuarantinedFailureMock.mockRejectedValueOnce(new Error("origin unavailable"));
+    const quarantineFailed = makeMessage(nonEligible, 1);
+    await worker.queue({ queue: "prodx-pos-ingest-dlq", messages: [quarantineFailed] } as unknown as MessageBatch<unknown>, env);
+    expect(stub.markFailed).not.toHaveBeenCalled();
+    expect(quarantineFailed.ack).not.toHaveBeenCalled();
+    expect(quarantineFailed.retry).toHaveBeenCalledWith({ delaySeconds: 60 });
   });
 
   it("sanitizes unexpected 503 errors in handleTerminalSequenceRecovery without leaking internals (MEDIUM #7)", async () => {
