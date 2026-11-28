@@ -18,6 +18,10 @@
     {
       "binding": "HYPERDRIVE_CACHED",
       "id": "11111111111111111111111111111111"
+    },
+    {
+      "binding": "HYPERDRIVE_RECOVERY",
+      "id": "44444444444444444444444444444444"
     }
   ],
   "durable_objects": {
@@ -90,6 +94,10 @@
         {
           "binding": "HYPERDRIVE_CACHED",
           "id": "33333333333333333333333333333333"
+        },
+        {
+          "binding": "HYPERDRIVE_RECOVERY",
+          "id": "55555555555555555555555555555555"
         }
       ],
       "durable_objects": {
