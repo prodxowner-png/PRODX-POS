@@ -25,7 +25,7 @@ BEGIN
     SELECT 1 FROM pg_auth_members m
     JOIN pg_roles member_role ON member_role.oid=m.member
     WHERE member_role.rolname IN (
-      'prodx_pos_worker','prodx_catalog_writer','prodx_device_admin',
+      'prodx_pos_worker','prodx_pos_recovery','prodx_catalog_writer','prodx_device_admin',
       'prodx_inventory_admin','prodx_rls_auditor','prodx_reconciliation_admin'
     )
   ) THEN
@@ -35,7 +35,7 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_roles r
     WHERE r.rolname IN (
-      'prodx_pos_worker','prodx_catalog_writer','prodx_device_admin',
+      'prodx_pos_worker','prodx_pos_recovery','prodx_catalog_writer','prodx_device_admin',
       'prodx_inventory_admin','prodx_rls_auditor'
     ) AND (r.rolsuper OR r.rolbypassrls OR NOT r.rolcanlogin OR r.rolinherit
       OR r.rolcreatedb OR r.rolcreaterole OR r.rolreplication)
@@ -55,7 +55,7 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_roles r
     WHERE r.rolname IN (
-      'prodx_pos_worker','prodx_catalog_writer','prodx_device_admin',
+      'prodx_pos_worker','prodx_pos_recovery','prodx_catalog_writer','prodx_device_admin',
       'prodx_inventory_admin','prodx_rls_auditor','prodx_reconciliation_admin'
     ) AND (has_schema_privilege(r.rolname,'public','CREATE')
       OR has_database_privilege(r.rolname,current_database(),'CREATE'))
@@ -80,7 +80,7 @@ BEGIN
       AND acl.is_grantable
       AND (acl.grantee=0 OR acl.grantee IN (
         SELECT oid FROM pg_roles WHERE rolname IN (
-          'prodx_pos_worker','prodx_catalog_writer','prodx_device_admin',
+          'prodx_pos_worker','prodx_pos_recovery','prodx_catalog_writer','prodx_device_admin',
           'prodx_inventory_admin','prodx_rls_auditor','prodx_reconciliation_admin'
         )
       ))
@@ -101,7 +101,7 @@ BEGIN
       'terminal_sequence_retry_failures'
     )
     AND r.rolname IN (
-      'prodx_pos_worker','prodx_catalog_writer','prodx_device_admin',
+      'prodx_pos_worker','prodx_pos_recovery','prodx_catalog_writer','prodx_device_admin',
       'prodx_inventory_admin','prodx_rls_auditor','prodx_reconciliation_admin'
     ) LIMIT 1;
   IF owned_table IS NOT NULL THEN
@@ -145,7 +145,7 @@ BEGIN
       ('inventory_ledger','UPDATE'),('inventory_ledger','DELETE'),('inventory_ledger','TRUNCATE'),('inventory_ledger','REFERENCES'),('inventory_ledger','TRIGGER'),
       ('audit_logs','UPDATE'),('audit_logs','DELETE'),('audit_logs','TRUNCATE'),('audit_logs','REFERENCES'),('audit_logs','TRIGGER'),
       ('terminal_sequence_failures','UPDATE'),('terminal_sequence_failures','DELETE'),('terminal_sequence_failures','TRUNCATE'),('terminal_sequence_failures','REFERENCES'),('terminal_sequence_failures','TRIGGER'),
-      ('terminal_sequence_resolutions','UPDATE'),('terminal_sequence_resolutions','DELETE'),('terminal_sequence_resolutions','TRUNCATE'),('terminal_sequence_resolutions','REFERENCES'),('terminal_sequence_resolutions','TRIGGER'),
+      ('terminal_sequence_resolutions','INSERT'),('terminal_sequence_resolutions','UPDATE'),('terminal_sequence_resolutions','DELETE'),('terminal_sequence_resolutions','TRUNCATE'),('terminal_sequence_resolutions','REFERENCES'),('terminal_sequence_resolutions','TRIGGER'),
       ('terminal_sequence_retry_failures','UPDATE'),('terminal_sequence_retry_failures','DELETE'),('terminal_sequence_retry_failures','TRUNCATE'),('terminal_sequence_retry_failures','REFERENCES'),('terminal_sequence_retry_failures','TRIGGER'),
       ('products','INSERT'),('products','UPDATE'),('products','DELETE'),('products','TRUNCATE'),('products','REFERENCES'),('products','TRIGGER'),
       ('tenant_catalog_versions','INSERT'),('tenant_catalog_versions','UPDATE'),('tenant_catalog_versions','DELETE'),('tenant_catalog_versions','TRUNCATE'),('tenant_catalog_versions','REFERENCES'),('tenant_catalog_versions','TRIGGER'),
@@ -161,6 +161,91 @@ BEGIN
     RAISE EXCEPTION 'STAGING_POS_WORKER_PRIVILEGE_MISMATCH: table %, privilege %',
       violation.table_name,violation.privilege;
   END LOOP;
+
+  -- Worker cannot create operator resolutions or directly write resolved/VOID checkpoints.
+  IF has_table_privilege('prodx_pos_worker','public.terminal_sequence_resolutions','INSERT')
+     OR has_table_privilege('prodx_pos_worker','public.terminal_sync_state','INSERT')
+     OR has_table_privilege('prodx_pos_worker','public.terminal_sync_state','UPDATE')
+     OR has_column_privilege('prodx_pos_worker','public.terminal_sync_state','last_resolved_seq_no','INSERT')
+     OR has_column_privilege('prodx_pos_worker','public.terminal_sync_state','last_resolved_seq_no','UPDATE')
+     OR has_column_privilege('prodx_pos_worker','public.terminal_sync_state','last_resolved_hlc_physical_ms','UPDATE')
+     OR has_column_privilege('prodx_pos_worker','public.terminal_sync_state','last_resolved_hlc_logical','UPDATE') THEN
+    RAISE EXCEPTION 'STAGING_POS_WORKER_CAN_WRITE_RECOVERY_STATE';
+  END IF;
+  IF NOT has_column_privilege('prodx_pos_worker','public.terminal_sync_state','last_committed_seq_no','UPDATE')
+     OR NOT has_column_privilege('prodx_pos_worker','public.terminal_sync_state','last_committed_seq_no','INSERT')
+     OR NOT has_column_privilege('prodx_pos_worker','public.terminal_sync_state','updated_at','INSERT') THEN
+    RAISE EXCEPTION 'STAGING_POS_WORKER_COMMITTED_CHECKPOINT_PRIVILEGE_MISSING';
+  END IF;
+
+  -- Recovery is a separate NOBYPASSRLS login and cannot write checkout or failure payloads.
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_roles r
+    WHERE r.rolname='prodx_pos_recovery' AND r.rolcanlogin
+      AND NOT r.rolsuper AND NOT r.rolbypassrls AND NOT r.rolinherit
+      AND NOT r.rolcreatedb AND NOT r.rolcreaterole AND NOT r.rolreplication
+  ) THEN
+    RAISE EXCEPTION 'STAGING_RECOVERY_ROLE_ATTRIBUTE_MISMATCH';
+  END IF;
+  IF NOT has_table_privilege('prodx_pos_recovery','public.terminal_sequence_resolutions','INSERT')
+     OR NOT has_table_privilege('prodx_pos_recovery','public.audit_logs','INSERT')
+     OR has_table_privilege('prodx_pos_recovery','public.terminal_sequence_failures','INSERT')
+     OR has_table_privilege('prodx_pos_recovery','public.terminal_sequence_retry_failures','INSERT')
+     OR has_table_privilege('prodx_pos_recovery','public.sales','INSERT')
+     OR has_table_privilege('prodx_pos_recovery','public.terminal_sync_state','INSERT')
+     OR has_table_privilege('prodx_pos_recovery','public.terminal_sync_state','UPDATE')
+     OR NOT has_column_privilege('prodx_pos_recovery','public.terminal_sync_state','last_resolved_seq_no','UPDATE')
+     OR NOT has_column_privilege('prodx_pos_recovery','public.terminal_sync_state','last_resolved_hlc_physical_ms','UPDATE')
+     OR NOT has_column_privilege('prodx_pos_recovery','public.terminal_sync_state','last_resolved_hlc_logical','UPDATE')
+     OR has_column_privilege('prodx_pos_recovery','public.terminal_sync_state','last_committed_seq_no','UPDATE')
+     OR has_table_privilege('prodx_pos_recovery','public.terminal_sequence_resolutions','UPDATE')
+     OR has_table_privilege('prodx_pos_recovery','public.terminal_sequence_resolutions','DELETE')
+     OR has_table_privilege('prodx_pos_recovery','public.audit_logs','UPDATE')
+     OR has_table_privilege('prodx_pos_recovery','public.audit_logs','DELETE')
+     OR NOT has_table_privilege('prodx_pos_recovery','public.terminal_sync_state','SELECT')
+     OR NOT has_table_privilege('prodx_pos_recovery','public.terminal_sequence_failures','SELECT')
+     OR NOT has_table_privilege('prodx_pos_recovery','public.terminal_sequence_resolutions','SELECT')
+     OR NOT has_column_privilege('prodx_pos_recovery','public.terminal_sync_state','tenant_id','INSERT')
+     OR NOT has_column_privilege('prodx_pos_recovery','public.terminal_sync_state','terminal_id','INSERT')
+     OR NOT has_column_privilege('prodx_pos_recovery','public.terminal_sync_state','store_id','INSERT')
+     OR NOT has_sequence_privilege('prodx_pos_recovery','public.audit_logs_id_seq','USAGE') THEN
+    RAISE EXCEPTION 'STAGING_RECOVERY_ROLE_PRIVILEGE_MISMATCH';
+  END IF;
+  -- Recovery may append only resolution/audit records; it cannot mutate financial or failure history.
+  FOR violation IN
+    SELECT table_name,privilege
+    FROM (VALUES
+      ('terminal_sequence_resolutions','UPDATE'),('terminal_sequence_resolutions','DELETE'),
+      ('terminal_sequence_resolutions','TRUNCATE'),('terminal_sequence_resolutions','REFERENCES'),('terminal_sequence_resolutions','TRIGGER'),
+      ('audit_logs','UPDATE'),('audit_logs','DELETE'),('audit_logs','TRUNCATE'),('audit_logs','REFERENCES'),('audit_logs','TRIGGER'),
+      ('terminal_sequence_failures','INSERT'),('terminal_sequence_failures','UPDATE'),('terminal_sequence_failures','DELETE'),
+      ('terminal_sequence_failures','TRUNCATE'),('terminal_sequence_failures','REFERENCES'),('terminal_sequence_failures','TRIGGER'),
+      ('terminal_sequence_retry_failures','INSERT'),('terminal_sequence_retry_failures','UPDATE'),('terminal_sequence_retry_failures','DELETE'),
+      ('terminal_sequence_retry_failures','TRUNCATE'),('terminal_sequence_retry_failures','REFERENCES'),('terminal_sequence_retry_failures','TRIGGER'),
+      ('sales','INSERT'),('sales','UPDATE'),('sales','DELETE'),('sales','TRUNCATE'),('sales','REFERENCES'),('sales','TRIGGER'),
+      ('sale_lines','INSERT'),('sale_lines','UPDATE'),('sale_lines','DELETE'),('sale_lines','TRUNCATE'),('sale_lines','REFERENCES'),('sale_lines','TRIGGER'),
+      ('pos_idempotency','INSERT'),('pos_idempotency','UPDATE'),('pos_idempotency','DELETE'),('pos_idempotency','TRUNCATE'),
+      ('pos_idempotency','REFERENCES'),('pos_idempotency','TRIGGER'),
+      ('terminal_sync_state','DELETE'),('terminal_sync_state','TRUNCATE'),
+      ('terminal_sync_state','REFERENCES'),('terminal_sync_state','TRIGGER')
+    ) AS forbidden(table_name,privilege)
+    WHERE has_table_privilege('prodx_pos_recovery',format('public.%I',table_name),privilege)
+  LOOP
+    RAISE EXCEPTION 'STAGING_RECOVERY_ROLE_APPEND_ONLY_PRIVILEGE_MISMATCH: table %, privilege %',
+      violation.table_name,violation.privilege;
+  END LOOP;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger t
+    JOIN pg_class c ON c.oid=t.tgrelid
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    JOIN pg_proc f ON f.oid=t.tgfoid
+    WHERE n.nspname='public' AND c.relname='terminal_sync_state'
+      AND t.tgname='trg_guard_terminal_sync_state_role_writes'
+      AND NOT t.tgisinternal AND f.prosecdef
+  ) THEN
+    RAISE EXCEPTION 'STAGING_CHECKPOINT_ROLE_GUARD_TRIGGER_MISSING';
+  END IF;
 
   -- Catalog writer is fail-closed read-only until an authenticated, audited catalog route exists.
   FOR violation IN

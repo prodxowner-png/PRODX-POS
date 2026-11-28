@@ -630,7 +630,7 @@ export async function resolveFailedSequence(
   const reason = input.reason.trim();
   const actorSubject = input.actorSubject.trim();
   const actorId = actorUuidForSubject(input.tenantId, actorSubject);
-  const client = new Client({ connectionString: env.HYPERDRIVE_DIRECT.connectionString });
+  const client = new Client({ connectionString: env.HYPERDRIVE_RECOVERY.connectionString });
   try {
     await client.connect();
     await client.query("BEGIN");

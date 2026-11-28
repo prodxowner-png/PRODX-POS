@@ -21,6 +21,10 @@
 - PostgreSQL transactions set tenant context with `set_config('app.current_tenant_id',$1,true)` before tenant queries. RLS is enabled and forced for business tables and the terminal certificate registry. The Worker verifies the Cloudflare mTLS certificate fingerprint against `terminal_devices` under the same tenant/terminal identity in an uncached Hyperdrive transaction. The Worker DB role must be `NOBYPASSRLS` and must not be a superuser.
 - `HYPERDRIVE_DIRECT` is used for transactional writes; `HYPERDRIVE_CACHED` is used for catalog reads. DB clients are per invocation and closed in `finally`.
 
+## Recovery database connection separation
+
+The operator-authorized terminal recovery route uses a dedicated HYPERDRIVE_RECOVERY binding authenticated as prodx_pos_recovery. It must not reuse the Worker database URL. The Worker role cannot insert terminal resolution rows or update resolved/VOID checkpoint columns. Migration 006_terminal_recovery_role_separation.sql adds a database trigger that advances the resolved checkpoint only alongside the next committed sequence. The Recovery role can append resolution and audit records and update only resolved checkpoint columns. Both roles remain NOBYPASSRLS; audit and resolution records remain append-only. Before any future Gate 6 run, provision the prodx_pos_recovery login with a unique password and add matching PRODX_STAGING_RECOVERY_DATABASE_URL and STAGING_RECOVERY_DATABASE_URL GitHub secrets for the respective staging workflows. Both URLs must target the approved staging database and must not reuse the Worker credential.
+
 ## Important contracts
 
 ### Signed catalog

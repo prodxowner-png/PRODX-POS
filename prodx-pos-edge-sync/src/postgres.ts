@@ -280,18 +280,14 @@ WITH
  ),
  checkpoint_update AS (
    INSERT INTO terminal_sync_state
-     (tenant_id,terminal_id,store_id,last_committed_seq_no,last_hlc_physical_ms,last_hlc_logical,
-      last_resolved_seq_no,last_resolved_hlc_physical_ms,last_resolved_hlc_logical,updated_at)
-   SELECT $1,$2,(SELECT store_id FROM terminal_store_guard),$7,$11,$12,$7,$11,$12,now()
+     (tenant_id,terminal_id,store_id,last_committed_seq_no,last_hlc_physical_ms,last_hlc_logical,updated_at)
+   SELECT $1,$2,(SELECT store_id FROM terminal_store_guard),$7,$11,$12,now()
      FROM audit_insert
    ON CONFLICT (tenant_id,terminal_id) DO UPDATE
      SET store_id=EXCLUDED.store_id,
          last_committed_seq_no=EXCLUDED.last_committed_seq_no,
          last_hlc_physical_ms=EXCLUDED.last_hlc_physical_ms,
          last_hlc_logical=EXCLUDED.last_hlc_logical,
-         last_resolved_seq_no=EXCLUDED.last_resolved_seq_no,
-         last_resolved_hlc_physical_ms=EXCLUDED.last_resolved_hlc_physical_ms,
-         last_resolved_hlc_logical=EXCLUDED.last_resolved_hlc_logical,
          updated_at=now()
    RETURNING last_committed_seq_no,last_hlc_physical_ms,last_hlc_logical,
              last_resolved_seq_no,last_resolved_hlc_physical_ms,last_resolved_hlc_logical

@@ -19,6 +19,7 @@ case "$MODE" in
     require CLOUDFLARE_API_TOKEN
     require CLOUDFLARE_ACCOUNT_ID
     require STAGING_DATABASE_URL
+    require STAGING_RECOVERY_DATABASE_URL
     require STAGING_DATABASE_HOST_EXPECTED
     require STAGING_DATABASE_NAME_EXPECTED
     require POS_STAGING_ACCESS_AUD
@@ -51,6 +52,24 @@ if [[ "$MODE" == "provision" ]]; then
   DB_HOST="${DB_TARGET[0]:-}"
   DB_NAME="${DB_TARGET[1]:-}"
   DB_PORT="${DB_TARGET[2]:-}"
+  node - <<'NODE'
+  const assert = require('node:assert/strict');
+  const worker = new URL(process.env.STAGING_DATABASE_URL);
+  const recovery = new URL(process.env.STAGING_RECOVERY_DATABASE_URL);
+  assert.equal(decodeURIComponent(worker.username), 'prodx_pos_worker',
+    'STAGING_DATABASE_URL must use prodx_pos_worker');
+  assert.ok(worker.password.length > 0, 'STAGING_DATABASE_URL must include the Worker password');
+  assert.equal(decodeURIComponent(recovery.username), 'prodx_pos_recovery',
+    'STAGING_RECOVERY_DATABASE_URL must use prodx_pos_recovery');
+  assert.ok(recovery.password.length > 0, 'STAGING_RECOVERY_DATABASE_URL must include the Recovery password');
+  assert.equal(recovery.protocol, worker.protocol, 'Recovery and Worker Hyperdrive must use the same protocol');
+  assert.equal(recovery.hostname.toLowerCase(), worker.hostname.toLowerCase(),
+    'Recovery and Worker Hyperdrive must target the same approved Staging host');
+  assert.equal(recovery.port || '5432', worker.port || '5432',
+    'Recovery and Worker Hyperdrive must target the same Staging port');
+  assert.equal(decodeURIComponent(recovery.pathname.slice(1)), decodeURIComponent(worker.pathname.slice(1)),
+    'Recovery and Worker Hyperdrive must target the same Staging database');
+NODE
   [[ -n "$DB_HOST" && "$DB_HOST" == "${STAGING_DATABASE_HOST_EXPECTED,,}" ]] || {
     echo "ERROR: Staging database host does not match the exact approved host allowlist" >&2
     exit 1
@@ -124,17 +143,19 @@ hyperdrive_id() {
 }
 
 validate_hyperdrive() {
-  local name="$1" id="$2" expected_caching_disabled="$3"
+  local name="$1" id="$2" expected_caching_disabled="$3" expected_user="$4"
   local config
   config="$(api GET "/accounts/$CLOUDFLARE_ACCOUNT_ID/hyperdrive/configs/$id")"
   jq -e \
     --arg name "$name" \
     --arg host "$DB_HOST" \
     --arg database "$DB_NAME" \
+    --arg user "$expected_user" \
     --argjson port "$DB_PORT" \
     --argjson caching_disabled "$expected_caching_disabled" \
     '.success == true
       and .result.name == $name
+      and ((.result.origin.user // .result.origin.username // "") == $user)
       and ((.result.origin.host // "") | ascii_downcase) == $host
       and .result.origin.database == $database
       and (.result.origin.port // 5432) == $port
@@ -147,10 +168,10 @@ validate_hyperdrive() {
 }
 
 ensure_hyperdrive() {
-  local name="$1" caching="$2" id
+  local name="$1" caching="$2" connection_string="$3" expected_user="$4" id
   id="$(hyperdrive_id "$name")"
   if [[ -n "$id" ]]; then
-    validate_hyperdrive "$name" "$id" "$([[ "$caching" == "disabled" ]] && echo true || echo false)"
+    validate_hyperdrive "$name" "$id" "$([[ "$caching" == "disabled" ]] && echo true || echo false)" "$expected_user"
     printf 'Hyperdrive exists and exact origin/caching policy verified: %s (%s)\n' "$name" "$id" >&2
     printf '%s' "$id"
     return
@@ -159,12 +180,12 @@ ensure_hyperdrive() {
   printf 'Creating staging Hyperdrive: %s\n' "$name" >&2
   local output
   if [[ "$caching" == "disabled" ]]; then
-    output="$(npx wrangler hyperdrive create "$name" --connection-string="$STAGING_DATABASE_URL" --caching-disabled 2>&1)" || {
+    output="$(npx wrangler hyperdrive create "$name" --connection-string="$connection_string" --caching-disabled 2>&1)" || {
       printf '%s\n' "$output" >&2
       return 1
     }
   else
-    output="$(npx wrangler hyperdrive create "$name" --connection-string="$STAGING_DATABASE_URL" 2>&1)" || {
+    output="$(npx wrangler hyperdrive create "$name" --connection-string="$connection_string" 2>&1)" || {
       printf '%s\n' "$output" >&2
       return 1
     }
@@ -175,7 +196,7 @@ ensure_hyperdrive() {
     echo "ERROR: could not resolve Hyperdrive ID after creation: $name" >&2
     return 1
   fi
-  validate_hyperdrive "$name" "$id" "$([[ "$caching" == "disabled" ]] && echo true || echo false)"
+  validate_hyperdrive "$name" "$id" "$([[ "$caching" == "disabled" ]] && echo true || echo false)" "$expected_user"
   printf '%s' "$id"
 }
 
@@ -193,18 +214,20 @@ verify_staging_access
 ensure_queue "prodx-pos-ingest-staging"
 ensure_queue "prodx-pos-ingest-dlq-staging"
 
-DIRECT_ID="$(ensure_hyperdrive "prodx-pos-edge-direct-staging" disabled)"
-CACHED_ID="$(ensure_hyperdrive "prodx-pos-edge-cached-staging" enabled)"
+DIRECT_ID="$(ensure_hyperdrive "prodx-pos-edge-direct-staging" disabled "$STAGING_DATABASE_URL" prodx_pos_worker)"
+CACHED_ID="$(ensure_hyperdrive "prodx-pos-edge-cached-staging" enabled "$STAGING_DATABASE_URL" prodx_pos_worker)"
+RECOVERY_ID="$(ensure_hyperdrive "prodx-pos-edge-recovery-staging" disabled "$STAGING_RECOVERY_DATABASE_URL" prodx_pos_recovery)"
 
 [[ "$DIRECT_ID" =~ ^[a-f0-9]{32}$ ]] || { echo "ERROR: invalid DIRECT Hyperdrive ID" >&2; exit 1; }
 [[ "$CACHED_ID" =~ ^[a-f0-9]{32}$ ]] || { echo "ERROR: invalid CACHED Hyperdrive ID" >&2; exit 1; }
+[[ "$RECOVERY_ID" =~ ^[a-f0-9]{32}$ ]] || { echo "ERROR: invalid RECOVERY Hyperdrive ID" >&2; exit 1; }
 
 # Wrangler JSONC currently contains no comments; jq safely writes a valid JSON
 # config for this CI workspace only. The generated resource IDs are not committed.
 TMP="$(mktemp)"
-jq --arg direct "$DIRECT_ID" --arg cached "$CACHED_ID" \
+jq --arg direct "$DIRECT_ID" --arg cached "$CACHED_ID" --arg recovery "$RECOVERY_ID" \
    --arg aud "$POS_STAGING_ACCESS_AUD" \
-   '.env.staging.hyperdrive |= map(if .binding == "HYPERDRIVE_DIRECT" then .id=$direct elif .binding == "HYPERDRIVE_CACHED" then .id=$cached else . end)
+   '.env.staging.hyperdrive |= map(if .binding == "HYPERDRIVE_DIRECT" then .id=$direct elif .binding == "HYPERDRIVE_CACHED" then .id=$cached elif .binding == "HYPERDRIVE_RECOVERY" then .id=$recovery else . end)
     | .env.staging.vars.ACCESS_AUD=$aud' \
    "$CONFIG" > "$TMP"
 mv "$TMP" "$CONFIG"
@@ -212,4 +235,4 @@ mv "$TMP" "$CONFIG"
 echo "Staging resources are ready. Durable Object SQLite namespace will be created by the staging migration during deploy."
 echo "Worker: prodx-pos-edge-sync-staging"
 echo "Queues: prodx-pos-ingest-staging, prodx-pos-ingest-dlq-staging"
-echo "Hyperdrive DIRECT/CACHED bindings injected into the ephemeral CI config."
+echo "Hyperdrive DIRECT/CACHED/RECOVERY bindings injected into the ephemeral CI config."

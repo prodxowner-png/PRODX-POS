@@ -1,9 +1,10 @@
 \set ON_ERROR_STOP on
 
--- Run as a database administrator after creating these six LOGIN roles.
+-- Run as a database administrator after creating these seven LOGIN roles.
 -- Application roles are NOINHERIT/NOSUPERUSER/NOBYPASSRLS and must not own tables.
 -- Only prodx_reconciliation_admin has BYPASSRLS; it is read-only and never a Worker role.
 ALTER ROLE prodx_pos_worker LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS;
+ALTER ROLE prodx_pos_recovery LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS;
 ALTER ROLE prodx_catalog_writer LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS;
 ALTER ROLE prodx_device_admin LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS;
 ALTER ROLE prodx_inventory_admin LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS;
@@ -11,23 +12,53 @@ ALTER ROLE prodx_rls_auditor LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS;
 ALTER ROLE prodx_reconciliation_admin LOGIN NOINHERIT NOSUPERUSER BYPASSRLS;
 
 SELECT format('GRANT CONNECT ON DATABASE %I TO prodx_pos_worker',current_database()) \gexec
+SELECT format('GRANT CONNECT ON DATABASE %I TO prodx_pos_recovery',current_database()) \gexec
 SELECT format('GRANT CONNECT ON DATABASE %I TO prodx_catalog_writer',current_database()) \gexec
 SELECT format('GRANT CONNECT ON DATABASE %I TO prodx_device_admin',current_database()) \gexec
 SELECT format('GRANT CONNECT ON DATABASE %I TO prodx_inventory_admin',current_database()) \gexec
 SELECT format('GRANT CONNECT ON DATABASE %I TO prodx_rls_auditor',current_database()) \gexec
 SELECT format('GRANT CONNECT, TEMP ON DATABASE %I TO prodx_reconciliation_admin',current_database()) \gexec
-GRANT USAGE ON SCHEMA public TO prodx_pos_worker,prodx_catalog_writer,prodx_device_admin,prodx_inventory_admin,prodx_rls_auditor,prodx_reconciliation_admin;
+GRANT USAGE ON SCHEMA public TO prodx_pos_worker,prodx_pos_recovery,prodx_catalog_writer,prodx_device_admin,prodx_inventory_admin,prodx_rls_auditor,prodx_reconciliation_admin;
 
 -- POS Worker: only the reads and transactional writes required by checkout.
 GRANT SELECT ON products,tenant_catalog_versions,terminal_devices,pos_stores,store_inventory_settings TO prodx_pos_worker;
-GRANT SELECT,INSERT,UPDATE ON pos_idempotency,terminal_sync_state TO prodx_pos_worker;
+GRANT SELECT,INSERT,UPDATE ON pos_idempotency TO prodx_pos_worker;
+GRANT SELECT ON terminal_sync_state TO prodx_pos_worker;
 GRANT SELECT ON inventory_balances TO prodx_pos_worker;
 GRANT SELECT,INSERT ON sales TO prodx_pos_worker;
 GRANT INSERT ON sale_lines,inventory_ledger,audit_logs TO prodx_pos_worker;
 -- Edge Sync records and resolves origin-authoritative failed terminal sequences.
 -- Both tables are append-only; the Worker needs tenant-scoped SELECT + INSERT only.
-GRANT SELECT,INSERT ON terminal_sequence_failures,terminal_sequence_resolutions,terminal_sequence_retry_failures TO prodx_pos_worker;
+GRANT SELECT,INSERT ON terminal_sequence_failures,terminal_sequence_retry_failures TO prodx_pos_worker;
+REVOKE INSERT ON terminal_sequence_resolutions FROM prodx_pos_worker;
+GRANT SELECT ON terminal_sequence_resolutions TO prodx_pos_worker;
 GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO prodx_pos_worker;
+
+-- Worker can advance only committed checkpoint columns. The migration trigger
+-- advances resolved columns in lockstep for an actual next-sequence commit.
+REVOKE INSERT,UPDATE ON TABLE terminal_sync_state FROM prodx_pos_worker;
+REVOKE INSERT (tenant_id,terminal_id,store_id,last_committed_seq_no,last_hlc_physical_ms,last_hlc_logical,
+               last_resolved_seq_no,last_resolved_hlc_physical_ms,last_resolved_hlc_logical,updated_at)
+  ON TABLE terminal_sync_state FROM prodx_pos_worker;
+REVOKE UPDATE (tenant_id,terminal_id,store_id,last_committed_seq_no,last_hlc_physical_ms,last_hlc_logical,
+               last_resolved_seq_no,last_resolved_hlc_physical_ms,last_resolved_hlc_logical,updated_at)
+  ON TABLE terminal_sync_state FROM prodx_pos_worker;
+GRANT INSERT (tenant_id,terminal_id,store_id,last_committed_seq_no,last_hlc_physical_ms,last_hlc_logical,updated_at)
+  ON TABLE terminal_sync_state TO prodx_pos_worker;
+GRANT UPDATE (store_id,last_committed_seq_no,last_hlc_physical_ms,last_hlc_logical,updated_at)
+  ON TABLE terminal_sync_state TO prodx_pos_worker;
+
+-- Recovery connection: only the signed Recovery Admin route receives this binding.
+-- It can append resolution/audit rows and advance only the resolved checkpoint fields.
+GRANT SELECT ON terminal_devices,pos_stores,sales,terminal_sync_state,
+  terminal_sequence_failures,terminal_sequence_resolutions,terminal_sequence_retry_failures
+TO prodx_pos_recovery;
+GRANT INSERT ON terminal_sequence_resolutions,audit_logs TO prodx_pos_recovery;
+GRANT INSERT (tenant_id,terminal_id,store_id) ON TABLE terminal_sync_state TO prodx_pos_recovery;
+GRANT UPDATE (last_resolved_seq_no,last_resolved_hlc_physical_ms,last_resolved_hlc_logical,updated_at)
+  ON TABLE terminal_sync_state TO prodx_pos_recovery;
+GRANT USAGE,SELECT ON SEQUENCE public.audit_logs_id_seq TO prodx_pos_recovery;
+
 -- Re-run the sequence GRANT after any later migration that adds a serial/bigserial column.
 
 -- Catalog mutation is intentionally disabled in this Edge Sync deployment.

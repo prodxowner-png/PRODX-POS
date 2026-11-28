@@ -69,6 +69,7 @@ jobs:
         run: |
           set -euo pipefail
           worker_role_password="$(openssl rand -hex 32)"
+          recovery_role_password="$(openssl rand -hex 32)"
           catalog_writer_role_password="$(openssl rand -hex 32)"
           device_admin_role_password="$(openssl rand -hex 32)"
           inventory_admin_role_password="$(openssl rand -hex 32)"
@@ -76,10 +77,12 @@ jobs:
           reconciliation_admin_role_password="$(openssl rand -hex 32)"
           catalog_signing_key="$(openssl rand -hex 32)"
           runtime_database_url="postgres://prodx_pos_worker:${worker_role_password}@localhost:5432/prodx_pos_ci"
+          recovery_database_url="postgres://prodx_pos_recovery:${recovery_role_password}@localhost:5432/prodx_pos_ci"
           rls_audit_database_url="postgres://prodx_rls_auditor:${rls_auditor_role_password}@localhost:5432/prodx_pos_ci"
           reconciliation_database_url="postgres://prodx_reconciliation_admin:${reconciliation_admin_role_password}@localhost:5432/prodx_pos_ci"
           {
             printf 'CI_WORKER_ROLE_PASSWORD=%s\n' "$worker_role_password"
+            printf 'CI_RECOVERY_ROLE_PASSWORD=%s\n' "$recovery_role_password"
             printf 'CI_CATALOG_WRITER_ROLE_PASSWORD=%s\n' "$catalog_writer_role_password"
             printf 'CI_DEVICE_ADMIN_ROLE_PASSWORD=%s\n' "$device_admin_role_password"
             printf 'CI_INVENTORY_ADMIN_ROLE_PASSWORD=%s\n' "$inventory_admin_role_password"
@@ -87,10 +90,12 @@ jobs:
             printf 'CI_RECONCILIATION_ADMIN_ROLE_PASSWORD=%s\n' "$reconciliation_admin_role_password"
             printf 'CATALOG_SIGNING_KEY=%s\n' "$catalog_signing_key"
             printf 'RUNTIME_DATABASE_URL=%s\n' "$runtime_database_url"
+            printf 'RECOVERY_DATABASE_URL=%s\n' "$recovery_database_url"
             printf 'RLS_AUDIT_DATABASE_URL=%s\n' "$rls_audit_database_url"
             printf 'RECONCILIATION_DATABASE_URL=%s\n' "$reconciliation_database_url"
           } >> "$GITHUB_ENV"
           echo "::add-mask::$worker_role_password"
+          echo "::add-mask::$recovery_role_password"
           echo "::add-mask::$catalog_writer_role_password"
           echo "::add-mask::$device_admin_role_password"
           echo "::add-mask::$inventory_admin_role_password"
@@ -98,6 +103,7 @@ jobs:
           echo "::add-mask::$reconciliation_admin_role_password"
           echo "::add-mask::$catalog_signing_key"
           echo "::add-mask::$runtime_database_url"
+          echo "::add-mask::$recovery_database_url"
           echo "::add-mask::$rls_audit_database_url"
           echo "::add-mask::$reconciliation_database_url"
 
@@ -156,12 +162,15 @@ jobs:
           psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/004_terminal_retry_attempt_audit.sql 2>&1 | tee artifacts/logs/terminal-retry-attempt-audit-migration-rerun.log
           psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/005_terminal_failure_sale_snapshot.sql 2>&1 | tee artifacts/logs/terminal-failure-sale-snapshot-migration.log
           psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/005_terminal_failure_sale_snapshot.sql 2>&1 | tee artifacts/logs/terminal-failure-sale-snapshot-migration-rerun.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/006_terminal_recovery_role_separation.sql 2>&1 | tee artifacts/logs/terminal-recovery-role-separation-migration.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/006_terminal_recovery_role_separation.sql 2>&1 | tee artifacts/logs/terminal-recovery-role-separation-migration-rerun.log
 
       - name: Gate 4.2 — Create isolated CI database roles
         id: create_roles
         run: |
           psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 \
             -v worker_role_password="$CI_WORKER_ROLE_PASSWORD" \
+            -v recovery_role_password="$CI_RECOVERY_ROLE_PASSWORD" \
             -v catalog_writer_role_password="$CI_CATALOG_WRITER_ROLE_PASSWORD" \
             -v device_admin_role_password="$CI_DEVICE_ADMIN_ROLE_PASSWORD" \
             -v inventory_admin_role_password="$CI_INVENTORY_ADMIN_ROLE_PASSWORD" \

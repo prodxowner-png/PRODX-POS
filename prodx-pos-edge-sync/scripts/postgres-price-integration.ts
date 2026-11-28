@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
-import { assertDisposableCiDatabasePair } from "./test-database-guard.js";
+import { assertDisposableCiDatabaseTriple } from "./test-database-guard.js";
 import { canonicalize, sha256Hex } from "../src/canonical.js";
 import { signCatalogPriceProofs } from "../src/catalog-crypto.js";
 import { commitSale, PermanentDataError } from "../src/postgres.js";
@@ -8,14 +8,15 @@ import { recordFailedSequence, resolveFailedSequence } from "../src/terminal-rec
 import { verifyTerminalCertificate } from "../src/auth.js";
 import type { OfflineSale, QueueSale } from "../src/contracts.js";
 
-const { adminUrl, runtimeUrl } = assertDisposableCiDatabasePair(
+const { adminUrl, runtimeUrl, recoveryUrl } = assertDisposableCiDatabaseTriple(
   process.env.ADMIN_DATABASE_URL ?? process.env.DATABASE_URL,
   process.env.RUNTIME_DATABASE_URL,
+  process.env.RECOVERY_DATABASE_URL,
   "postgres-price-integration.ts",
 );
 const signingKey=process.env.CATALOG_SIGNING_KEY;
 if(!signingKey||signingKey.length<32){
-  throw new Error("Set ADMIN_DATABASE_URL (or DATABASE_URL), RUNTIME_DATABASE_URL (NOBYPASSRLS runtime role), and CATALOG_SIGNING_KEY");
+  throw new Error("Set ADMIN_DATABASE_URL (or DATABASE_URL), RUNTIME_DATABASE_URL (Worker role), RECOVERY_DATABASE_URL (separate Recovery role), and CATALOG_SIGNING_KEY");
 }
 
 const tenantId=randomUUID();
@@ -26,7 +27,11 @@ const saleId=randomUUID();
 const certificateFingerprint=randomUUID().replace(/-/g,"")+randomUUID().replace(/-/g,"").slice(0,32);
 const idempotencyKey=`pg-offline-price-${randomUUID()}`;
 const admin=new Client({connectionString:adminUrl});
-const runtimeEnv={HYPERDRIVE_DIRECT:{connectionString:runtimeUrl},CATALOG_SIGNING_KEY:signingKey} as unknown as Env;
+const runtimeEnv={
+  HYPERDRIVE_DIRECT:{connectionString:runtimeUrl},
+  HYPERDRIVE_RECOVERY:{connectionString:recoveryUrl},
+  CATALOG_SIGNING_KEY:signingKey
+} as unknown as Env;
 
 try{
   await admin.connect();
@@ -182,6 +187,32 @@ try{
   console.log("[integration] sequence 2 RETRY and retry-generation checks");
   const retryMessage=await makeRecoveryMessage(2);
   await expectRecoverableStockFailure(retryMessage);
+
+  // The separate Recovery login must retain FORCE RLS and must not see another tenant's failure.
+  const recoveryRlsProbe=new Client({connectionString:recoveryUrl});
+  try {
+    await recoveryRlsProbe.connect();
+    const identity=await recoveryRlsProbe.query<{role:string}>("SELECT current_user AS role");
+    if(identity.rows[0]?.role!=="prodx_pos_recovery") {
+      throw new Error("RECOVERY_CONNECTION_DID_NOT_USE_DEDICATED_ROLE");
+    }
+    await recoveryRlsProbe.query("BEGIN");
+    await recoveryRlsProbe.query("SELECT set_config('app.current_tenant_id',$1,true)",[randomUUID()]);
+    const hiddenFailure=await recoveryRlsProbe.query(
+      "SELECT COUNT(*)::int AS count FROM terminal_sequence_failures WHERE tenant_id=$1 AND terminal_id=$2 AND terminal_seq_no=2",
+      [tenantId,terminalId]
+    );
+    if(Number(hiddenFailure.rows[0]?.count)!==0) {
+      throw new Error("RECOVERY_ROLE_CROSSED_TENANT_RLS_BOUNDARY");
+    }
+    await recoveryRlsProbe.query("ROLLBACK");
+  } catch (error) {
+    await recoveryRlsProbe.query("ROLLBACK").catch(()=>undefined);
+    throw error;
+  } finally {
+    await recoveryRlsProbe.end().catch(()=>undefined);
+  }
+
   const retryInput={tenantId,terminalId,terminalSeqNo:2,disposition:"RETRY" as const,
     requestId:randomUUID(),actorSubject:"integration-recovery-admin",reason:"Retry after replenishing the test stock"};
   const retryResolution=await resolveFailedSequence(runtimeEnv,retryInput);

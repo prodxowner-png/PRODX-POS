@@ -229,6 +229,87 @@ async function handleTerminalFailureHistory(request: Request, env: Env): Promise
   }
 }
 
+type OriginReceiptStatus = {
+  status: "pending" | "queued" | "committed" | "voided" | "failed";
+  receipt_id: string;
+  payload_hash: string;
+  failure_code?: string;
+};
+
+async function readOriginReceiptStatus(
+  env: Env,
+  tenantId: string,
+  terminalId: string,
+  idempotencyKey: string
+): Promise<OriginReceiptStatus | null> {
+  const { Client } = await import("pg");
+  const client = new Client({ connectionString: env.HYPERDRIVE_DIRECT.connectionString });
+  try {
+    await client.connect();
+    await client.query("BEGIN READ ONLY");
+    await client.query("SELECT set_config('app.current_tenant_id',$1,true)", [tenantId]);
+    const result = await client.query<OriginReceiptStatus>(
+      `WITH receipt_rows AS (
+         SELECT CASE WHEN p.status='COMMITTED' THEN 'committed' ELSE 'pending' END AS status,
+                p.receipt_id::text AS receipt_id,p.payload_hash,NULL::text AS failure_code,2 AS priority
+           FROM pos_idempotency p
+          WHERE p.tenant_id=$1 AND p.terminal_id=$2 AND p.idempotency_key=$3
+         UNION ALL
+         SELECT CASE
+                  WHEN s.sale_id IS NOT NULL THEN 'committed'
+                  WHEN r.disposition='VOID' THEN 'voided'
+                  WHEN r.disposition='RETRY' AND rf.retry_failure_id IS NULL THEN 'queued'
+                  ELSE 'failed'
+                END AS status,
+                f.receipt_id::text AS receipt_id,f.payload_hash,
+                CASE
+                  WHEN s.sale_id IS NOT NULL OR r.disposition='VOID' OR
+                       (r.disposition='RETRY' AND rf.retry_failure_id IS NULL) THEN NULL
+                  ELSE COALESCE(rf.failure_code,f.failure_code)
+                END AS failure_code,
+                1 AS priority
+           FROM terminal_sequence_failures f
+           LEFT JOIN LATERAL (
+             SELECT resolution_id,disposition
+               FROM terminal_sequence_resolutions
+              WHERE failure_id=f.id
+              ORDER BY created_at DESC,resolution_id DESC
+              LIMIT 1
+           ) r ON true
+           LEFT JOIN LATERAL (
+             SELECT retry_failure_id,failure_code
+               FROM terminal_sequence_retry_failures
+              WHERE failure_id=f.id AND resolution_id=r.resolution_id
+              ORDER BY failed_at DESC,retry_failure_id DESC
+              LIMIT 1
+           ) rf ON true
+           LEFT JOIN sales s
+             ON s.tenant_id=f.tenant_id AND s.terminal_id=f.terminal_id
+            AND s.terminal_seq_no=f.terminal_seq_no
+          WHERE f.tenant_id=$1 AND f.terminal_id=$2 AND f.idempotency_key=$3
+       )
+       SELECT status,receipt_id,payload_hash,failure_code
+         FROM receipt_rows
+        ORDER BY priority
+        LIMIT 1`,
+      [tenantId,terminalId,idempotencyKey]
+    );
+    await client.query("COMMIT");
+    const row = result.rows[0];
+    return row ? {
+      status: row.status,
+      receipt_id: row.receipt_id,
+      payload_hash: row.payload_hash.trim(),
+      ...(row.failure_code ? { failure_code: row.failure_code } : {})
+    } : null;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    await client.end().catch(() => undefined);
+  }
+}
+
 async function handleReceiptStatus(request: Request, env: Env): Promise<Response> {
   const auth = await authenticate(request, env);
   const url = new URL(request.url);
@@ -239,9 +320,25 @@ async function handleReceiptStatus(request: Request, env: Env): Promise<Response
   const doName = getDoName(auth.tenantId, auth.terminalId);
   const stub = env.IDEMPOTENCY.get(env.IDEMPOTENCY.idFromName(doName));
   const result = await stub.getStatus(auth.tenantId, auth.terminalId, key);
-  if (result.status === "not_found") return json(result, 404);
-  if (result.status === "failed") return json(result, 409);
-  return json(result, result.status === "committed" || result.status === "voided" ? 200 : 202);
+  if (result.status !== "not_found") {
+    if (result.status === "failed") return json(result, 409);
+    return json(result, result.status === "committed" || result.status === "voided" ? 200 : 202);
+  }
+
+  // PostgreSQL is the permanent receipt authority. A recreated Durable Object
+  // may have no local idempotency row even though the sale/failure is durable.
+  try {
+    const origin = await readOriginReceiptStatus(env,auth.tenantId,auth.terminalId,key);
+    if (!origin) return json(result,404);
+    if (origin.status === "failed") return json(origin,409);
+    return json(origin,origin.status === "committed" || origin.status === "voided" ? 200 : 202);
+  } catch (error) {
+    console.error("origin_receipt_status_unavailable", {
+      terminal_id: auth.terminalId,
+      error_name: error instanceof Error ? error.name : "UNKNOWN"
+    });
+    return json({error:"ORIGIN_RECEIPT_STATUS_UNAVAILABLE"},503);
+  }
 }
 
 async function handleTerminalSequenceRecovery(request: Request, env: Env): Promise<Response> {
