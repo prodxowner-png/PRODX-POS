@@ -21,7 +21,7 @@ Out of scope for this first slice:
 
 The current backend authenticates an opaque PRODX POS bearer token and derives `userId`, `organizationId`, and `storeId` in the authenticated request principal. It is not safe to treat this token as a Supabase JWT or Cloudflare Access JWT.
 
-Protected API routes are mounted behind the existing authentication middleware. Authorization is performed through the existing PostgreSQL-backed `requirePermission()` boundary. Catalog reads currently use `catalog.read`; the product/catalog write permission must be confirmed against the deployed permission registry before implementation.
+Protected API routes are mounted behind the existing authentication middleware. Authorization is performed through the existing PostgreSQL-backed `requirePermission()` boundary. Catalog reads use `catalog.read`. The canonical permission catalog defines `catalog.write` as “Create and update catalog data” in migrations `0004_m1_2_rbac.sql` and `0054_m9_complete_permission_catalog.sql`; existing catalog pricing/import routes already enforce it. This confirms the repository-level permission contract, but does not prove that every deployed database has applied those migrations or that a particular user's role has been granted the permission. Runtime authorization must continue to call the existing PostgreSQL-backed authorizer.
 
 The catalog route scopes product queries by the authenticated principal's `storeId`. New asset operations must follow the same server-derived scope and must not trust organization, store, user, or object-key values supplied by the browser.
 
