@@ -166,6 +166,8 @@ jobs:
           psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/006_terminal_recovery_role_separation.sql 2>&1 | tee artifacts/logs/terminal-recovery-role-separation-migration-rerun.log
           psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/007_terminal_quarantine_and_retry_fk.sql 2>&1 | tee artifacts/logs/terminal-quarantine-and-retry-fk-migration.log
           psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/007_terminal_quarantine_and_retry_fk.sql 2>&1 | tee artifacts/logs/terminal-quarantine-and-retry-fk-migration-rerun.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/008_quarantine_void_disposition.sql 2>&1 | tee artifacts/logs/quarantine-void-disposition-migration.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/008_quarantine_void_disposition.sql 2>&1 | tee artifacts/logs/quarantine-void-disposition-migration-rerun.log
 
       - name: Gate 4.2 — Create isolated CI database roles
         id: create_roles
@@ -203,6 +205,7 @@ jobs:
       - name: Gate 4.7 — Bounded terminal recovery checkpoint and history pagination
         id: terminal_recovery_integration
         run: npm run integration:terminal-recovery 2>&1 | tee artifacts/logs/terminal-recovery-checkpoint-integration.log
+          npm run integration:quarantine-recovery 2>&1 | tee artifacts/logs/quarantine-recovery-integration.log
 
       # No opening-stock seed is needed here: the CI chaos harness creates a
       # disposable tenant/product and records its opening quantity through the
