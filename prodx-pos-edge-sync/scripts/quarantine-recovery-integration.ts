@@ -16,14 +16,14 @@ const tenantId=randomUUID(),terminalId=randomUUID(),storeId=randomUUID();
 const actorSubject="ci-quarantine-recovery-admin";
 const env={HYPERDRIVE_RECOVERY:{connectionString:recoveryUrl}} as unknown as Env;
 
-async function seedQuarantine(sequence:number, trusted=true):Promise<string>{
+async function seedQuarantine(sequence:number, trusted=true, targetTerminal=terminalId):Promise<string>{
   const quarantineId=randomUUID(),saleId=randomUUID(),receiptId=randomUUID(),key=`ci-quarantine-${sequence}-${randomUUID()}`;
   await admin.query(
     `INSERT INTO terminal_sequence_quarantines
       (quarantine_id,tenant_id,terminal_id,idempotency_key,receipt_id,terminal_seq_no,payload_hash,
        failure_code,failure_metadata,store_id,sale_id,hlc_physical_ms,hlc_logical,edge_received_at)
      VALUES($1,$2,$3,$4,$5,$6,$7,'CI_POISON','{"ci_fixture":true}'::jsonb,$8,$9,1700000000000,0,now())`,
-    [quarantineId,tenantId,terminalId,key,receiptId,sequence,trusted?"a".repeat(64):null,
+    [quarantineId,tenantId,targetTerminal,key,receiptId,sequence,trusted?"a".repeat(64):null,
       trusted?storeId:null,trusted?saleId:null]
   );
   return quarantineId;
@@ -71,6 +71,51 @@ try{
       WHERE tenant_id=$1 AND terminal_id=$2 AND quarantine_id=$3`,[tenantId,terminalId,raceQuarantine]);
   if(count.rows[0]?.count!=="1") throw new Error("QUARANTINE_VOID_DUPLICATE_RESOLUTION");
 
+  // Commit-vs-VOID race: both transactions lock the same authoritative terminal checkpoint.
+  const raceTerminalId=randomUUID();
+  await admin.query("BEGIN");
+  await admin.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
+  await admin.query(`INSERT INTO terminal_devices(tenant_id,terminal_id,store_id,cert_fingerprint_sha256,active)
+    VALUES($1,$2,$3,$4,true)`,[tenantId,raceTerminalId,storeId,randomUUID().replace(/-/g,"").padEnd(64,"0")]);
+  await admin.query(`INSERT INTO terminal_sync_state
+    (tenant_id,terminal_id,store_id,last_resolved_seq_no,last_resolved_hlc_physical_ms,last_resolved_hlc_logical)
+    VALUES($1,$2,$3,0,0,0)`,[tenantId,raceTerminalId,storeId]);
+  await admin.query("COMMIT");
+  await seedQuarantine(1,true,raceTerminalId);
+  const commitAttempt=async()=>{
+    const conn=new Client({connectionString:runtimeUrl});await conn.connect();
+    try{
+      await conn.query("BEGIN");
+      await conn.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
+      await conn.query("SELECT 1 FROM terminal_sync_state WHERE tenant_id=$1 AND terminal_id=$2 FOR UPDATE",[tenantId,raceTerminalId]);
+      await conn.query(`INSERT INTO sales
+        (sale_id,tenant_id,terminal_id,terminal_seq_no,currency,total_minor,catalog_version,
+         hlc_physical_ms,hlc_logical,client_recorded_at,edge_received_at,store_id)
+        VALUES($1,$2,$3,1,'THB',100,1,1700000000001,0,now(),now(),$4)`,
+        [randomUUID(),tenantId,raceTerminalId,storeId]);
+      await conn.query(`UPDATE terminal_sync_state SET last_committed_seq_no=1,
+        last_hlc_physical_ms=1700000000001,last_hlc_logical=0,updated_at=now()
+        WHERE tenant_id=$1 AND terminal_id=$2`,[tenantId,raceTerminalId]);
+      await conn.query("COMMIT");return "COMMITTED";
+    }catch(error){await conn.query("ROLLBACK").catch(()=>undefined);throw error;}
+    finally{await conn.end().catch(()=>undefined);}
+  };
+  const race=await Promise.allSettled([
+    resolveQuarantinedSequence(env,{tenantId,terminalId:raceTerminalId,terminalSeqNo:1,requestId:randomUUID(),
+      actorSubject,reason:"Concurrent commit versus quarantine VOID"}),
+    commitAttempt()
+  ]);
+  if(race.filter(x=>x.status==="fulfilled").length!==1)
+    throw new Error("QUARANTINE_VOID_COMMIT_RACE_NOT_SERIALIZED");
+  const raceOutcomes=await admin.query<{has_sale:boolean;has_void:boolean}>(
+    `SELECT EXISTS(SELECT 1 FROM sales WHERE tenant_id=$1 AND terminal_id=$2 AND terminal_seq_no=1) AS has_sale,
+            EXISTS(SELECT 1 FROM terminal_sequence_quarantine_resolutions r
+              JOIN terminal_sequence_quarantines q ON q.quarantine_id=r.quarantine_id
+             WHERE q.tenant_id=$1 AND q.terminal_id=$2 AND q.terminal_seq_no=1) AS has_void`,
+    [tenantId,raceTerminalId]);
+  if(raceOutcomes.rows[0]?.has_sale===raceOutcomes.rows[0]?.has_void)
+    throw new Error("QUARANTINE_VOID_COMMIT_RACE_DUAL_OR_MISSING_OUTCOME");
+
   await recovery.connect();recoveryConnected=true;
   await recovery.query("BEGIN");
   await recovery.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
@@ -83,6 +128,21 @@ try{
   if(!mutationDenied) throw new Error("QUARANTINE_RESOLUTION_LEDGER_MUTATION_WAS_ALLOWED");
   await recovery.query("ROLLBACK");
 
+  // Even the Recovery role cannot write RETRY to the quarantine-only ledger.
+  await recovery.query("BEGIN");
+  await recovery.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
+  await recovery.query("SAVEPOINT retry_must_fail");
+  let retryDenied=false;
+  try{
+    await recovery.query(`INSERT INTO terminal_sequence_quarantine_resolutions
+      (tenant_id,terminal_id,quarantine_id,terminal_seq_no,idempotency_key,request_id,disposition,actor_id,actor_subject,reason)
+      SELECT tenant_id,terminal_id,quarantine_id,terminal_seq_no,idempotency_key,$2,'RETRY',$3,'ci-actor','Forbidden retry'
+        FROM terminal_sequence_quarantines WHERE tenant_id=$1 AND terminal_id=$4 AND terminal_seq_no=1
+       LIMIT 1`,[tenantId,randomUUID(),randomUUID(),terminalId]);
+  }catch{retryDenied=true;await recovery.query("ROLLBACK TO SAVEPOINT retry_must_fail");}
+  await recovery.query("ROLLBACK");
+  if(!retryDenied) throw new Error("QUARANTINE_RETRY_WAS_NOT_REJECTED_BY_DATABASE");
+
   await worker.connect();workerConnected=true;
   const workerWrite=await worker.query<{ok:boolean}>(
     `SELECT has_table_privilege(current_user,'public.terminal_sequence_quarantine_resolutions','SELECT') AS ok`);
@@ -90,8 +150,16 @@ try{
   const workerInsert=await worker.query<{ok:boolean}>(
     `SELECT has_table_privilege(current_user,'public.terminal_sequence_quarantine_resolutions','INSERT') AS ok`);
   if(workerInsert.rows[0]?.ok!==false) throw new Error("WORKER_CAN_APPEND_QUARANTINE_RESOLUTION");
+  let workerInsertDenied=false;
+  try{
+    await worker.query(`INSERT INTO terminal_sequence_quarantine_resolutions
+      (tenant_id,terminal_id,quarantine_id,terminal_seq_no,idempotency_key,request_id,actor_id,actor_subject,reason)
+      VALUES($1,$2,$3,1,'worker-forbidden-idempotency-key',$4,$5,'worker','forbidden')`,
+      [tenantId,terminalId,randomUUID(),randomUUID(),randomUUID()]);
+  }catch{workerInsertDenied=true;}
+  if(!workerInsertDenied) throw new Error("WORKER_DIRECT_QUARANTINE_RESOLUTION_INSERT_ALLOWED");
 
-  console.log("PASS: PostgreSQL 16; audited VOID; idempotent request replay; concurrent VOID serialization; tenant RLS; append-only ledger; worker read-only grants.");
+  console.log("PASS: PostgreSQL 16; audited VOID; idempotent replay; concurrent VOID; commit-vs-VOID race; tenant RLS; append-only ledger; RETRY prohibition; Worker least privilege.");
 }catch(error){
   console.error("quarantine_recovery_integration_failed",{
     error_name:error instanceof Error?error.name:"UNKNOWN",
