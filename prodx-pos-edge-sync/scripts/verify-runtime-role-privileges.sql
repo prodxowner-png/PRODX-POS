@@ -14,7 +14,7 @@ BEGIN
       'inventory_balances','audit_logs','tenant_catalog_versions','terminal_sync_state',
       'terminal_devices','pos_stores','store_inventory_settings',
       'terminal_sequence_failures','terminal_sequence_resolutions',
-      'terminal_sequence_retry_failures','terminal_sequence_quarantines'
+      'terminal_sequence_retry_failures','terminal_sequence_quarantines','terminal_sequence_quarantine_resolutions'
     ]) AS required(table_name)
    WHERE to_regclass(format('public.%I',required.table_name)) IS NULL;
   IF missing_tables IS NOT NULL THEN
@@ -75,7 +75,7 @@ BEGIN
         'inventory_balances','audit_logs','tenant_catalog_versions','terminal_sync_state',
         'terminal_devices','pos_stores','store_inventory_settings',
         'terminal_sequence_failures','terminal_sequence_resolutions',
-        'terminal_sequence_retry_failures','terminal_sequence_quarantines'
+        'terminal_sequence_retry_failures','terminal_sequence_quarantines','terminal_sequence_quarantine_resolutions'
       )
       AND acl.is_grantable
       AND (acl.grantee=0 OR acl.grantee IN (
@@ -98,7 +98,7 @@ BEGIN
       'inventory_balances','audit_logs','tenant_catalog_versions','terminal_sync_state',
       'terminal_devices','pos_stores','store_inventory_settings',
       'terminal_sequence_failures','terminal_sequence_resolutions',
-      'terminal_sequence_retry_failures','terminal_sequence_quarantines'
+      'terminal_sequence_retry_failures','terminal_sequence_quarantines','terminal_sequence_quarantine_resolutions'
     )
     AND r.rolname IN (
       'prodx_pos_worker','prodx_pos_recovery','prodx_catalog_writer','prodx_device_admin',
@@ -148,6 +148,8 @@ BEGIN
       ('terminal_sequence_resolutions','INSERT'),('terminal_sequence_resolutions','UPDATE'),('terminal_sequence_resolutions','DELETE'),('terminal_sequence_resolutions','TRUNCATE'),('terminal_sequence_resolutions','REFERENCES'),('terminal_sequence_resolutions','TRIGGER'),
       ('terminal_sequence_retry_failures','UPDATE'),('terminal_sequence_retry_failures','DELETE'),('terminal_sequence_retry_failures','TRUNCATE'),('terminal_sequence_retry_failures','REFERENCES'),('terminal_sequence_retry_failures','TRIGGER'),
       ('terminal_sequence_quarantines','UPDATE'),('terminal_sequence_quarantines','DELETE'),('terminal_sequence_quarantines','TRUNCATE'),('terminal_sequence_quarantines','REFERENCES'),('terminal_sequence_quarantines','TRIGGER'),
+      ('terminal_sequence_quarantine_resolutions','UPDATE'),('terminal_sequence_quarantine_resolutions','DELETE'),
+      ('terminal_sequence_quarantine_resolutions','TRUNCATE'),('terminal_sequence_quarantine_resolutions','REFERENCES'),('terminal_sequence_quarantine_resolutions','TRIGGER'),
       ('products','INSERT'),('products','UPDATE'),('products','DELETE'),('products','TRUNCATE'),('products','REFERENCES'),('products','TRIGGER'),
       ('tenant_catalog_versions','INSERT'),('tenant_catalog_versions','UPDATE'),('tenant_catalog_versions','DELETE'),('tenant_catalog_versions','TRUNCATE'),('tenant_catalog_versions','REFERENCES'),('tenant_catalog_versions','TRIGGER'),
       ('terminal_devices','INSERT'),('terminal_devices','UPDATE'),('terminal_devices','DELETE'),('terminal_devices','TRUNCATE'),('terminal_devices','REFERENCES'),('terminal_devices','TRIGGER'),
@@ -176,6 +178,10 @@ BEGIN
     SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
      WHERE n.nspname='public' AND c.relname='terminal_sequence_quarantines'
        AND c.relrowsecurity AND c.relforcerowsecurity
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+     WHERE n.nspname='public' AND c.relname='terminal_sequence_quarantine_resolutions'
+       AND c.relrowsecurity AND c.relforcerowsecurity
   ) THEN
     RAISE EXCEPTION 'STAGING_TERMINAL_QUARANTINE_RLS_NOT_FORCED';
   END IF;
@@ -183,6 +189,9 @@ BEGIN
   IF NOT has_table_privilege('prodx_pos_worker','public.terminal_sequence_quarantines','INSERT')
      OR has_table_privilege('prodx_pos_worker','public.terminal_sequence_quarantines','UPDATE')
      OR has_table_privilege('prodx_pos_worker','public.terminal_sequence_quarantines','DELETE')
+     OR has_table_privilege('prodx_pos_worker','public.terminal_sequence_quarantine_resolutions','INSERT')
+     OR has_table_privilege('prodx_pos_worker','public.terminal_sequence_quarantine_resolutions','UPDATE')
+     OR has_table_privilege('prodx_pos_worker','public.terminal_sequence_quarantine_resolutions','DELETE')
      OR has_table_privilege('prodx_pos_worker','public.terminal_sequence_resolutions','INSERT')
      OR has_table_privilege('prodx_pos_worker','public.terminal_sync_state','INSERT')
      OR has_table_privilege('prodx_pos_worker','public.terminal_sync_state','UPDATE')
@@ -225,6 +234,11 @@ BEGIN
      OR NOT has_table_privilege('prodx_pos_recovery','public.terminal_sync_state','SELECT')
      OR NOT has_table_privilege('prodx_pos_recovery','public.terminal_sequence_failures','SELECT')
      OR NOT has_table_privilege('prodx_pos_recovery','public.terminal_sequence_resolutions','SELECT')
+     OR NOT has_table_privilege('prodx_pos_recovery','public.terminal_sequence_quarantines','SELECT')
+     OR NOT has_table_privilege('prodx_pos_recovery','public.terminal_sequence_quarantine_resolutions','SELECT')
+     OR NOT has_table_privilege('prodx_pos_recovery','public.terminal_sequence_quarantine_resolutions','INSERT')
+     OR has_table_privilege('prodx_pos_recovery','public.terminal_sequence_quarantine_resolutions','UPDATE')
+     OR has_table_privilege('prodx_pos_recovery','public.terminal_sequence_quarantine_resolutions','DELETE')
      OR NOT has_column_privilege('prodx_pos_recovery','public.terminal_sync_state','tenant_id','INSERT')
      OR NOT has_column_privilege('prodx_pos_recovery','public.terminal_sync_state','terminal_id','INSERT')
      OR NOT has_column_privilege('prodx_pos_recovery','public.terminal_sync_state','store_id','INSERT')
