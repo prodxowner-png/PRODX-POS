@@ -52,7 +52,7 @@ export async function resolveQuarantinedSequence(env:Env,input:QuarantineVoidInp
       quarantine_id:string;store_id:string|null;sale_id:string|null;receipt_id:string|null;
       terminal_seq_no:string|null;idempotency_key:string;payload_hash:string|null;failure_code:string;
       hlc_physical_ms:string|null;hlc_logical:number|null;edge_received_at:string|null;
-    }>(`SELECT quarantine_id::text,store_id::text,sale_id::text,receipt_id::text,terminal_seq_no::text,
+    }>(`SELECT tenant_id::text,terminal_id::text,quarantine_id::text,store_id::text,sale_id::text,receipt_id::text,terminal_seq_no::text,
              idempotency_key,payload_hash,failure_code,hlc_physical_ms::text,hlc_logical,edge_received_at
         FROM terminal_sequence_quarantines
        WHERE tenant_id=$1 AND terminal_id=$2 AND terminal_seq_no=$3
@@ -61,7 +61,7 @@ export async function resolveQuarantinedSequence(env:Env,input:QuarantineVoidInp
     if(!row) throw new Error("TERMINAL_SEQUENCE_FAILURE_NOT_FOUND");
     if(!row.store_id||!row.sale_id||!row.receipt_id||!row.payload_hash||!HASH.test(row.payload_hash.trim())||
        !row.edge_received_at||!Number.isFinite(Date.parse(row.edge_received_at)))
-      throw new Error("TERMINAL_QUARANTINE_TRUSTED_IDENTITY_REQUIRED");
+      throw new Error("TERMINAL_SEQUENCE_QUARANTINE_TRUSTED_IDENTITY_REQUIRED");
     const mapping=await client.query<{store_id:string}>(
       `SELECT DISTINCT d.store_id::text AS store_id FROM terminal_devices d
         JOIN pos_stores s ON s.tenant_id=d.tenant_id AND s.id=d.store_id AND s.active=true
@@ -74,6 +74,9 @@ export async function resolveQuarantinedSequence(env:Env,input:QuarantineVoidInp
       `SELECT store_id::text,last_resolved_seq_no::text FROM terminal_sync_state
         WHERE tenant_id=$1 AND terminal_id=$2 FOR UPDATE`,[input.tenantId,input.terminalId]);
     if(!state.rowCount||state.rows[0]!.store_id!==row.store_id) throw new Error("TERMINAL_STORE_MAPPING_MISMATCH");
+    const priorDisposition=await client.query(`SELECT resolution_id FROM terminal_sequence_quarantine_resolutions
+      WHERE tenant_id=$1 AND quarantine_id=$2`,[input.tenantId,row.quarantine_id]);
+    if(priorDisposition.rowCount) throw new Error("TERMINAL_SEQUENCE_QUARANTINE_ALREADY_RESOLVED");
     const sale=await client.query(`SELECT 1 FROM sales WHERE tenant_id=$1 AND terminal_id=$2 AND terminal_seq_no=$3`,
       [input.tenantId,input.terminalId,input.terminalSeqNo]);
     if(sale.rowCount) throw new Error("TERMINAL_SEQUENCE_COMMIT_CONFLICT");
@@ -101,7 +104,7 @@ export async function resolveQuarantinedSequence(env:Env,input:QuarantineVoidInp
          receipt_id:row.receipt_id,failure_code:row.failure_code,request_id:input.requestId,resolution_id:resolutionId,
          disposition:"VOID",actor_subject:input.actorSubject.trim(),reason:input.reason.trim()})]);
     const cp=await readTerminalCheckpoint(client,input.tenantId,input.terminalId,row.store_id);
-    const checkpoint=appendQuarantineVoid(cp,row);
+    const checkpoint=appendQuarantineVoid(cp,{...row,resolution_id:resolutionId});
     await client.query("COMMIT");
     return {resolution_id:resolutionId,outcome:"VOIDED",checkpoint};
   }catch(error){await client.query("ROLLBACK").catch(()=>undefined);throw error;}
@@ -110,7 +113,7 @@ export async function resolveQuarantinedSequence(env:Env,input:QuarantineVoidInp
 
 function appendQuarantineVoid(cp:TerminalCheckpoint,row:any):TerminalCheckpoint{
   if(!row?.store_id||!row?.sale_id||!row?.receipt_id||!row?.payload_hash||!row?.edge_received_at)
-    throw new Error("TERMINAL_QUARANTINE_TRUSTED_IDENTITY_REQUIRED");
+    throw new Error("TERMINAL_SEQUENCE_QUARANTINE_TRUSTED_IDENTITY_REQUIRED");
   const item:TerminalFailureCheckpoint={
     tenant_id:row.tenant_id,terminal_id:row.terminal_id,store_id:row.store_id,
     do_name:`${row.tenant_id}:${row.terminal_id}`,terminal_seq_no:Number(row.terminal_seq_no),
