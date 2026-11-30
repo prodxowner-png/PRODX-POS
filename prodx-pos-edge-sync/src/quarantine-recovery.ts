@@ -40,7 +40,8 @@ export async function resolveQuarantinedSequence(env:Env,input:QuarantineVoidInp
          p.actor_subject!==input.actorSubject.trim()||p.reason!==input.reason.trim())
         throw new Error("TERMINAL_SEQUENCE_RECOVERY_REQUEST_ID_CONFLICT");
       const cp=await readTerminalCheckpoint(client,input.tenantId,input.terminalId);
-      const row=await client.query(`SELECT q.* FROM terminal_sequence_quarantines q
+      const row=await client.query(`SELECT q.*,r.resolution_id::text AS resolution_id
+        FROM terminal_sequence_quarantines q
         JOIN terminal_sequence_quarantine_resolutions r ON r.quarantine_id=q.quarantine_id
         WHERE r.tenant_id=$1 AND r.request_id=$2`,[input.tenantId,input.requestId]);
       const checkpoint=appendQuarantineVoid(cp,row.rows[0]);
