@@ -1,0 +1,73 @@
+-- Forward-only audited VOID disposition for non-recovery-eligible quarantined receipts.
+-- Existing quarantine evidence is never rewritten. Rows lacking trusted identity remain
+-- quarantined and cannot advance a terminal checkpoint.
+BEGIN;
+
+ALTER TABLE public.terminal_sequence_quarantines
+  ADD COLUMN IF NOT EXISTS store_id uuid,
+  ADD COLUMN IF NOT EXISTS sale_id uuid,
+  ADD COLUMN IF NOT EXISTS hlc_physical_ms bigint,
+  ADD COLUMN IF NOT EXISTS hlc_logical integer,
+  ADD COLUMN IF NOT EXISTS edge_received_at timestamptz;
+
+DO $quarantine_constraints$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='terminal_sequence_quarantine_store_fk'
+                 AND conrelid='public.terminal_sequence_quarantines'::regclass) THEN
+    ALTER TABLE public.terminal_sequence_quarantines
+      ADD CONSTRAINT terminal_sequence_quarantine_store_fk
+      FOREIGN KEY (tenant_id,store_id) REFERENCES public.pos_stores(tenant_id,id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='terminal_sequence_quarantine_hlc_shape'
+                 AND conrelid='public.terminal_sequence_quarantines'::regclass) THEN
+    ALTER TABLE public.terminal_sequence_quarantines
+      ADD CONSTRAINT terminal_sequence_quarantine_hlc_shape
+      CHECK ((hlc_physical_ms IS NULL AND hlc_logical IS NULL) OR
+             (hlc_physical_ms BETWEEN 0 AND 9007199254740991 AND hlc_logical >= 0));
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='terminal_sequence_quarantine_identity_unique'
+                 AND conrelid='public.terminal_sequence_quarantines'::regclass) THEN
+    ALTER TABLE public.terminal_sequence_quarantines
+      ADD CONSTRAINT terminal_sequence_quarantine_identity_unique
+      UNIQUE (tenant_id,terminal_id,quarantine_id);
+  END IF;
+END
+$quarantine_constraints$;
+
+CREATE TABLE IF NOT EXISTS public.terminal_sequence_quarantine_resolutions (
+  resolution_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL,
+  terminal_id uuid NOT NULL,
+  quarantine_id uuid NOT NULL,
+  terminal_seq_no bigint NOT NULL CHECK (terminal_seq_no BETWEEN 1 AND 9007199254740991),
+  idempotency_key text NOT NULL CHECK (length(idempotency_key) BETWEEN 16 AND 200),
+  request_id uuid NOT NULL,
+  disposition text NOT NULL DEFAULT 'VOID' CHECK (disposition='VOID'),
+  actor_id uuid NOT NULL,
+  actor_subject text NOT NULL CHECK (length(btrim(actor_subject)) BETWEEN 1 AND 255),
+  reason text NOT NULL CHECK (length(btrim(reason)) BETWEEN 1 AND 1000),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT terminal_sequence_quarantine_resolution_parent_fk
+    FOREIGN KEY (tenant_id,terminal_id,quarantine_id)
+    REFERENCES public.terminal_sequence_quarantines(tenant_id,terminal_id,quarantine_id),
+  CONSTRAINT terminal_sequence_quarantine_resolution_request_unique UNIQUE (tenant_id,request_id),
+  CONSTRAINT terminal_sequence_quarantine_resolution_quarantine_unique UNIQUE (quarantine_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_terminal_sequence_quarantine_resolutions_terminal
+  ON public.terminal_sequence_quarantine_resolutions(tenant_id,terminal_id,terminal_seq_no,created_at DESC);
+
+DROP TRIGGER IF EXISTS trg_terminal_sequence_quarantine_resolutions_immutable
+  ON public.terminal_sequence_quarantine_resolutions;
+CREATE TRIGGER trg_terminal_sequence_quarantine_resolutions_immutable
+BEFORE UPDATE OR DELETE ON public.terminal_sequence_quarantine_resolutions
+FOR EACH ROW EXECUTE FUNCTION public.prevent_ledger_mutation();
+
+ALTER TABLE public.terminal_sequence_quarantine_resolutions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.terminal_sequence_quarantine_resolutions FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON public.terminal_sequence_quarantine_resolutions;
+CREATE POLICY tenant_isolation ON public.terminal_sequence_quarantine_resolutions
+  USING (tenant_id = NULLIF(current_setting('app.current_tenant_id',true),'')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.current_tenant_id',true),'')::uuid);
+
+COMMIT;
