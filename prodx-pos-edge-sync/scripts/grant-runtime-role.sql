@@ -30,6 +30,7 @@ GRANT INSERT ON sale_lines,inventory_ledger,audit_logs TO prodx_pos_worker;
 -- Edge Sync records and resolves origin-authoritative failed terminal sequences.
 -- Both tables are append-only; the Worker needs tenant-scoped SELECT + INSERT only.
 GRANT SELECT,INSERT ON terminal_sequence_failures,terminal_sequence_retry_failures,terminal_sequence_quarantines TO prodx_pos_worker;
+GRANT SELECT ON terminal_sequence_quarantine_resolutions TO prodx_pos_worker;
 REVOKE INSERT ON terminal_sequence_resolutions FROM prodx_pos_worker;
 GRANT SELECT ON terminal_sequence_resolutions TO prodx_pos_worker;
 GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO prodx_pos_worker;
