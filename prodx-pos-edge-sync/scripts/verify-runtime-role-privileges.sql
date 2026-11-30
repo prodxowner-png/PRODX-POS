@@ -120,6 +120,7 @@ BEGIN
       ('prodx_rls_auditor','pos_stores'),('prodx_rls_auditor','store_inventory_settings'),
       ('prodx_rls_auditor','terminal_sequence_failures'),('prodx_rls_auditor','terminal_sequence_resolutions'),
       ('prodx_rls_auditor','terminal_sequence_retry_failures'),('prodx_rls_auditor','terminal_sequence_quarantines'),
+      ('prodx_rls_auditor','terminal_sequence_quarantine_resolutions'),
       ('prodx_reconciliation_admin','products'),('prodx_reconciliation_admin','sales'),
       ('prodx_reconciliation_admin','sale_lines'),('prodx_reconciliation_admin','pos_idempotency'),
       ('prodx_reconciliation_admin','inventory_ledger'),('prodx_reconciliation_admin','inventory_balances'),
@@ -127,7 +128,8 @@ BEGIN
       ('prodx_reconciliation_admin','terminal_sync_state'),('prodx_reconciliation_admin','terminal_devices'),
       ('prodx_reconciliation_admin','pos_stores'),('prodx_reconciliation_admin','store_inventory_settings'),
       ('prodx_reconciliation_admin','terminal_sequence_failures'),('prodx_reconciliation_admin','terminal_sequence_resolutions'),
-      ('prodx_reconciliation_admin','terminal_sequence_retry_failures'),('prodx_reconciliation_admin','terminal_sequence_quarantines')
+      ('prodx_reconciliation_admin','terminal_sequence_retry_failures'),('prodx_reconciliation_admin','terminal_sequence_quarantines'),
+      ('prodx_reconciliation_admin','terminal_sequence_quarantine_resolutions')
     ) AS tables(role_name,table_name)
     CROSS JOIN (VALUES ('INSERT'),('UPDATE'),('DELETE'),('TRUNCATE'),('REFERENCES'),('TRIGGER')) AS privileges(privilege)
     WHERE has_table_privilege(role_name,format('public.%I',table_name),privilege)
@@ -280,6 +282,17 @@ BEGIN
       AND NOT t.tgisinternal AND f.prosecdef
   ) THEN
     RAISE EXCEPTION 'STAGING_CHECKPOINT_ROLE_GUARD_TRIGGER_MISSING';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger t
+    JOIN pg_class c ON c.oid=t.tgrelid
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relname='sales'
+      AND t.tgname='trg_prevent_sale_for_quarantined_sequence'
+      AND NOT t.tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'STAGING_QUARANTINE_SALE_GUARD_TRIGGER_MISSING';
   END IF;
 
   -- Catalog writer is fail-closed read-only until an authenticated, audited catalog route exists.
