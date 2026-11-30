@@ -186,7 +186,7 @@ jobs:
         id: grants
         run: psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/grant-runtime-role.sql 2>&1 | tee artifacts/logs/grant-runtime-role.log
 
-      - name: Gate 4.3b — Verify least-privilege runtime role permissions across all 15 tables
+      - name: Gate 4.3b — Verify least-privilege runtime role permissions across all business tables
         id: verify_privileges
         run: psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/verify-runtime-role-privileges.sql 2>&1 | tee artifacts/logs/verify-runtime-role-privileges.log
 
@@ -205,7 +205,10 @@ jobs:
       - name: Gate 4.7 — Bounded terminal recovery checkpoint and history pagination
         id: terminal_recovery_integration
         run: npm run integration:terminal-recovery 2>&1 | tee artifacts/logs/terminal-recovery-checkpoint-integration.log
-          npm run integration:quarantine-recovery 2>&1 | tee artifacts/logs/quarantine-recovery-integration.log
+
+      - name: Gate 4.8 — PostgreSQL 16 audited quarantine VOID and concurrency
+        id: quarantine_recovery_integration
+        run: npm run integration:quarantine-recovery 2>&1 | tee artifacts/logs/quarantine-recovery-integration.log
 
       # No opening-stock seed is needed here: the CI chaos harness creates a
       # disposable tenant/product and records its opening quantity through the
