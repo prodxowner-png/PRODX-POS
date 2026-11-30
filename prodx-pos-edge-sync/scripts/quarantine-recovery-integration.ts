@@ -45,7 +45,7 @@ try{
   await admin.query(`INSERT INTO terminal_sync_state
     (tenant_id,terminal_id,store_id,last_resolved_seq_no,last_resolved_hlc_physical_ms,last_resolved_hlc_logical)
     VALUES($1,$2,$3,0,0,0)`,[tenantId,terminalId,storeId]);
-  const firstQuarantine=await seedQuarantine(1,true);
+  await seedQuarantine(1,true);
   await admin.query("COMMIT");
 
   const firstRequest=randomUUID();
