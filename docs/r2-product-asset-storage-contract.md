@@ -31,7 +31,7 @@ The repository also enforces append-only audit records and tenant-scoped Postgre
 
 1. PWA sends an authenticated request to the existing PRODX backend requesting an upload authorization for a product image.
 2. Backend authenticates the opaque POS bearer token using the existing session authenticator.
-3. Backend authorizes the operation using the existing permission service. Proposed permissions are `catalog.write` for upload/replacement and `catalog.read` for retrieval; confirm exact permission definitions before implementation.
+3. Backend authorizes the operation using the existing permission service. Use the existing `catalog.write` permission for upload/replacement and `catalog.read` for retrieval. These keys are defined in the repository's canonical permission catalog; verify the deployed migration state and the authenticated user's actual role grants at runtime.
 4. Backend loads the product using the principal's server-derived `storeId` and verifies that the product is active/eligible for image association.
 5. Backend generates the object key; the client never chooses or submits an arbitrary R2 key.
 6. Backend returns a short-lived presigned R2 PUT URL and the exact required headers. The browser uploads directly to the private bucket.
