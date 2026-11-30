@@ -3,6 +3,7 @@ import { canonicalize, sha256Hex, assertSaleShape, isUuid } from "./canonical";
 import { authenticate, authenticateTenantOperator, authenticateRecoveryOperator, verifyTerminalCertificate } from "./auth";
 import { commitSale, PermanentDataError } from "./postgres";
 import { recordFailedSequence, recordQuarantinedFailure, resolveFailedSequence, readTerminalFailureHistoryPage } from "./terminal-recovery";
+import { resolveQuarantinedSequence } from "./quarantine-recovery";
 import { verifySalePrices, signCatalogSnapshot, signCatalogPriceProofs } from "./catalog-crypto";
 import { catalogSigningKey } from "./secrets";
 export { IdempotencyGate } from "./idempotency-do";
@@ -373,7 +374,7 @@ async function handleTerminalSequenceRecovery(request: Request, env: Env): Promi
   }
   let resolution;
   try {
-    resolution=await resolveFailedSequence(env,{
+    const recoveryInput = {
       tenantId:operator.tenantId,
       terminalId,
       terminalSeqNo,
@@ -381,7 +382,18 @@ async function handleTerminalSequenceRecovery(request: Request, env: Env): Promi
       requestId:record.request_id,
       actorSubject:operator.subject,
       reason:record.reason
-    });
+    } as const;
+    try {
+      resolution=await resolveFailedSequence(env,recoveryInput);
+    } catch (error) {
+      if (record.action !== "VOID" ||
+          !(error instanceof Error) ||
+          error.message !== "TERMINAL_SEQUENCE_FAILURE_NOT_FOUND") throw error;
+      resolution=await resolveQuarantinedSequence(env,{
+        tenantId:operator.tenantId,terminalId,terminalSeqNo,requestId:record.request_id,
+        actorSubject:operator.subject,reason:record.reason
+      });
+    }
   } catch (error) {
     const rawCode = error instanceof Error ? error.message : "";
     const isAllowlisted = /^(TERMINAL_SEQUENCE_[A-Z0-9_]+|INVALID_[A-Z0-9_]+|TERMINAL_STORE_MAPPING_MISMATCH)$/.test(rawCode);
