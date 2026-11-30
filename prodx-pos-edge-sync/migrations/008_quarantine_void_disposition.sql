@@ -23,13 +23,20 @@ BEGIN
     ALTER TABLE public.terminal_sequence_quarantines
       ADD CONSTRAINT terminal_sequence_quarantine_hlc_shape
       CHECK ((hlc_physical_ms IS NULL AND hlc_logical IS NULL) OR
-             (hlc_physical_ms BETWEEN 0 AND 9007199254740991 AND hlc_logical >= 0));
+             (hlc_physical_ms IS NOT NULL AND hlc_logical IS NOT NULL
+              AND hlc_physical_ms BETWEEN 0 AND 9007199254740991 AND hlc_logical >= 0));
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='terminal_sequence_quarantine_identity_unique'
                  AND conrelid='public.terminal_sequence_quarantines'::regclass) THEN
     ALTER TABLE public.terminal_sequence_quarantines
       ADD CONSTRAINT terminal_sequence_quarantine_identity_unique
       UNIQUE (tenant_id,terminal_id,quarantine_id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='terminal_sequence_quarantine_sequence_identity_unique'
+                 AND conrelid='public.terminal_sequence_quarantines'::regclass) THEN
+    ALTER TABLE public.terminal_sequence_quarantines
+      ADD CONSTRAINT terminal_sequence_quarantine_sequence_identity_unique
+      UNIQUE (tenant_id,terminal_id,quarantine_id,terminal_seq_no,idempotency_key);
   END IF;
 END
 $quarantine_constraints$;
@@ -48,8 +55,8 @@ CREATE TABLE IF NOT EXISTS public.terminal_sequence_quarantine_resolutions (
   reason text NOT NULL CHECK (length(btrim(reason)) BETWEEN 1 AND 1000),
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT terminal_sequence_quarantine_resolution_parent_fk
-    FOREIGN KEY (tenant_id,terminal_id,quarantine_id)
-    REFERENCES public.terminal_sequence_quarantines(tenant_id,terminal_id,quarantine_id),
+    FOREIGN KEY (tenant_id,terminal_id,quarantine_id,terminal_seq_no,idempotency_key)
+    REFERENCES public.terminal_sequence_quarantines(tenant_id,terminal_id,quarantine_id,terminal_seq_no,idempotency_key),
   CONSTRAINT terminal_sequence_quarantine_resolution_request_unique UNIQUE (tenant_id,request_id),
   CONSTRAINT terminal_sequence_quarantine_resolution_quarantine_unique UNIQUE (quarantine_id)
 );
