@@ -51,9 +51,11 @@ GRANT UPDATE (store_id,last_committed_seq_no,last_hlc_physical_ms,last_hlc_logic
 -- Recovery connection: only the signed Recovery Admin route receives this binding.
 -- It can append resolution/audit rows and advance only the resolved checkpoint fields.
 GRANT SELECT ON terminal_devices,pos_stores,sales,terminal_sync_state,
-  terminal_sequence_failures,terminal_sequence_resolutions,terminal_sequence_retry_failures
+  terminal_sequence_failures,terminal_sequence_resolutions,terminal_sequence_retry_failures,
+  terminal_sequence_quarantines,terminal_sequence_quarantine_resolutions
 TO prodx_pos_recovery;
-GRANT INSERT ON terminal_sequence_resolutions,audit_logs TO prodx_pos_recovery;
+GRANT INSERT ON terminal_sequence_resolutions,terminal_sequence_quarantine_resolutions,audit_logs
+TO prodx_pos_recovery;
 GRANT INSERT (tenant_id,terminal_id,store_id) ON TABLE terminal_sync_state TO prodx_pos_recovery;
 GRANT UPDATE (last_resolved_seq_no,last_resolved_hlc_physical_ms,last_resolved_hlc_logical,updated_at)
   ON TABLE terminal_sync_state TO prodx_pos_recovery;
@@ -87,7 +89,8 @@ GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO prodx_inventory_admin;
 GRANT SELECT ON products,sales,sale_lines,pos_idempotency,inventory_ledger,
   inventory_balances,audit_logs,tenant_catalog_versions,terminal_sync_state,terminal_devices,
   pos_stores,store_inventory_settings,
-  terminal_sequence_failures,terminal_sequence_resolutions,terminal_sequence_retry_failures,terminal_sequence_quarantines
+  terminal_sequence_failures,terminal_sequence_resolutions,terminal_sequence_retry_failures,
+  terminal_sequence_quarantines,terminal_sequence_quarantine_resolutions
 TO prodx_rls_auditor;
 
 -- Privileged read-only reconciliation role. BYPASSRLS is intentional for cross-tenant
@@ -95,7 +98,8 @@ TO prodx_rls_auditor;
 GRANT SELECT ON products,sales,sale_lines,pos_idempotency,inventory_ledger,
   inventory_balances,audit_logs,tenant_catalog_versions,terminal_sync_state,terminal_devices,
   pos_stores,store_inventory_settings,
-  terminal_sequence_failures,terminal_sequence_resolutions,terminal_sequence_retry_failures,terminal_sequence_quarantines
+  terminal_sequence_failures,terminal_sequence_resolutions,terminal_sequence_retry_failures,
+  terminal_sequence_quarantines,terminal_sequence_quarantine_resolutions
 TO prodx_reconciliation_admin;
 
 -- Trigger functions are executable only by the roles that can cause their triggers.
