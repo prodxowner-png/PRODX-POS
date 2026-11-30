@@ -56,7 +56,7 @@ export async function resolveQuarantinedSequence(env:Env,input:QuarantineVoidInp
              idempotency_key,payload_hash,failure_code,hlc_physical_ms::text,hlc_logical,edge_received_at
         FROM terminal_sequence_quarantines
        WHERE tenant_id=$1 AND terminal_id=$2 AND terminal_seq_no=$3
-       FOR UPDATE`,[input.tenantId,input.terminalId,input.terminalSeqNo]);
+      `,[input.tenantId,input.terminalId,input.terminalSeqNo]);
     const row=q.rows[0];
     if(!row) throw new Error("TERMINAL_SEQUENCE_FAILURE_NOT_FOUND");
     if(!row.store_id||!row.sale_id||!row.receipt_id||!row.payload_hash||!HASH.test(row.payload_hash.trim())||
