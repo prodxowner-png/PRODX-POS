@@ -77,6 +77,10 @@ export async function resolveQuarantinedSequence(env:Env,input:QuarantineVoidInp
     const priorDisposition=await client.query(`SELECT resolution_id FROM terminal_sequence_quarantine_resolutions
       WHERE tenant_id=$1 AND quarantine_id=$2`,[input.tenantId,row.quarantine_id]);
     if(priorDisposition.rowCount) throw new Error("TERMINAL_SEQUENCE_QUARANTINE_ALREADY_RESOLVED");
+    const existingFailure=await client.query(`SELECT 1 FROM terminal_sequence_failures
+      WHERE tenant_id=$1 AND terminal_id=$2 AND terminal_seq_no=$3`,
+      [input.tenantId,input.terminalId,input.terminalSeqNo]);
+    if(existingFailure.rowCount) throw new Error("TERMINAL_SEQUENCE_ALREADY_OWNED");
     const sale=await client.query(`SELECT 1 FROM sales WHERE tenant_id=$1 AND terminal_id=$2 AND terminal_seq_no=$3`,
       [input.tenantId,input.terminalId,input.terminalSeqNo]);
     if(sale.rowCount) throw new Error("TERMINAL_SEQUENCE_COMMIT_CONFLICT");
