@@ -61,6 +61,53 @@ CREATE TABLE IF NOT EXISTS public.terminal_sequence_quarantine_resolutions (
   CONSTRAINT terminal_sequence_quarantine_resolution_quarantine_unique UNIQUE (quarantine_id)
 );
 
+DO $quarantine_sequence_preflight$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.terminal_sequence_quarantines
+     WHERE terminal_seq_no IS NOT NULL
+     GROUP BY tenant_id,terminal_id,terminal_seq_no HAVING count(*)>1
+  ) THEN
+    RAISE EXCEPTION 'TERMINAL_QUARANTINE_SEQUENCE_DUPLICATE_REQUIRES_OPERATOR_REVIEW';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.terminal_sequence_quarantines q
+    JOIN public.sales s ON s.tenant_id=q.tenant_id AND s.terminal_id=q.terminal_id
+                       AND s.terminal_seq_no=q.terminal_seq_no
+  ) THEN
+    RAISE EXCEPTION 'TERMINAL_QUARANTINE_SALE_OVERLAP_REQUIRES_OPERATOR_REVIEW';
+  END IF;
+END
+$quarantine_sequence_preflight$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_terminal_sequence_quarantine_sequence
+  ON public.terminal_sequence_quarantines(tenant_id,terminal_id,terminal_seq_no)
+  WHERE terminal_seq_no IS NOT NULL;
+
+-- A quarantined sequence can never later be committed as a sale. The checkpoint
+-- lock serializes this guard with the Recovery VOID transaction.
+CREATE OR REPLACE FUNCTION public.prevent_sale_for_quarantined_sequence()
+RETURNS trigger LANGUAGE plpgsql
+SET search_path=pg_catalog,public,pg_temp AS $function$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.terminal_sequence_quarantines q
+     WHERE q.tenant_id=NEW.tenant_id
+       AND q.terminal_id=NEW.terminal_id
+       AND q.terminal_seq_no=NEW.terminal_seq_no
+  ) THEN
+    RAISE EXCEPTION 'POS_SALE_SEQUENCE_QUARANTINED'
+      USING ERRCODE='23514';
+  END IF;
+  RETURN NEW;
+END
+$function$;
+REVOKE ALL ON FUNCTION public.prevent_sale_for_quarantined_sequence() FROM PUBLIC;
+DROP TRIGGER IF EXISTS trg_prevent_sale_for_quarantined_sequence ON public.sales;
+CREATE TRIGGER trg_prevent_sale_for_quarantined_sequence
+BEFORE INSERT ON public.sales
+FOR EACH ROW EXECUTE FUNCTION public.prevent_sale_for_quarantined_sequence();
+
 CREATE INDEX IF NOT EXISTS idx_terminal_sequence_quarantine_resolutions_terminal
   ON public.terminal_sequence_quarantine_resolutions(tenant_id,terminal_id,terminal_seq_no,created_at DESC);
 
