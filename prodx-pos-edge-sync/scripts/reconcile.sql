@@ -61,14 +61,18 @@ SELECT i.tenant_id,i.sale_id FROM sales i
 LEFT JOIN sale_lines l ON l.tenant_id=i.tenant_id AND l.sale_id=i.sale_id
 GROUP BY i.tenant_id,i.sale_id HAVING COUNT(l.id)=0;
 
--- 5) Check transactional terminal checkpoints against resolved sequences (sales UNION VOID).
--- VOID resolutions advance last_resolved_seq_no without advancing last_committed_seq_no.
+-- 5) Check transactional terminal checkpoints against every durable resolved outcome.
+-- Sales advance committed+resolved; legacy and quarantine VOID ledgers advance resolved only.
 WITH resolved_sequences_all AS (
   SELECT tenant_id,terminal_id,terminal_seq_no,'SALE'::text AS source_kind
   FROM sales
   UNION ALL
   SELECT tenant_id,terminal_id,terminal_seq_no,'VOID'::text AS source_kind
   FROM terminal_sequence_resolutions
+  WHERE disposition='VOID'
+  UNION ALL
+  SELECT tenant_id,terminal_id,terminal_seq_no,'QUARANTINE_VOID'::text AS source_kind
+  FROM terminal_sequence_quarantine_resolutions
   WHERE disposition='VOID'
 ), resolved_distinct AS (
   SELECT DISTINCT tenant_id,terminal_id,terminal_seq_no FROM resolved_sequences_all
@@ -110,6 +114,10 @@ WITH resolved_sequences_all AS (
   SELECT tenant_id,terminal_id,terminal_seq_no,'VOID'::text AS source_kind
   FROM terminal_sequence_resolutions
   WHERE disposition='VOID'
+  UNION ALL
+  SELECT tenant_id,terminal_id,terminal_seq_no,'QUARANTINE_VOID'::text AS source_kind
+  FROM terminal_sequence_quarantine_resolutions
+  WHERE disposition='VOID'
 )
 SELECT tenant_id,terminal_id,terminal_seq_no,COUNT(*) AS copies,
        array_agg(source_kind ORDER BY source_kind) AS source_kinds
@@ -124,6 +132,10 @@ WITH resolved_distinct AS (
   SELECT tenant_id,terminal_id,terminal_seq_no
   FROM terminal_sequence_resolutions
   WHERE disposition='VOID'
+  UNION
+  SELECT tenant_id,terminal_id,terminal_seq_no
+  FROM terminal_sequence_quarantine_resolutions
+  WHERE disposition='VOID'
 ), ordered AS (
   SELECT tenant_id,terminal_id,terminal_seq_no,
          LAG(terminal_seq_no,1,0) OVER (
@@ -135,8 +147,8 @@ SELECT tenant_id,terminal_id,previous_seq+1 AS gap_from,
        terminal_seq_no-1 AS gap_to,terminal_seq_no
 FROM ordered WHERE terminal_seq_no > previous_seq+1;
 
--- 5c) Every VOID resolution must have a corresponding immutable audit_logs entry.
-SELECT r.tenant_id,r.terminal_id,r.terminal_seq_no,r.resolution_id,r.failure_id
+-- 5c) Every legacy and quarantine VOID resolution must have its immutable audit event.
+SELECT r.tenant_id,r.terminal_id,r.terminal_seq_no,r.resolution_id,r.failure_id AS evidence_id
 FROM terminal_sequence_resolutions r
 WHERE r.disposition='VOID'
   AND NOT EXISTS (
@@ -145,6 +157,18 @@ WHERE r.disposition='VOID'
       AND a.action='POS_TERMINAL_SEQUENCE_VOIDED'
       AND a.entity_type='TERMINAL_SEQUENCE_FAILURE'
       AND a.entity_id=r.failure_id
+      AND a.metadata->>'resolution_id'=r.resolution_id::text
+  )
+UNION ALL
+SELECT r.tenant_id,r.terminal_id,r.terminal_seq_no,r.resolution_id,r.quarantine_id AS evidence_id
+FROM terminal_sequence_quarantine_resolutions r
+WHERE r.disposition='VOID'
+  AND NOT EXISTS (
+    SELECT 1 FROM audit_logs a
+    WHERE a.tenant_id=r.tenant_id
+      AND a.action='POS_TERMINAL_QUARANTINE_VOIDED'
+      AND a.entity_type='TERMINAL_SEQUENCE_QUARANTINE'
+      AND a.entity_id=r.quarantine_id
       AND a.metadata->>'resolution_id'=r.resolution_id::text
   );
 
@@ -267,6 +291,10 @@ BEGIN
       SELECT tenant_id,terminal_id,terminal_seq_no
       FROM terminal_sequence_resolutions
       WHERE disposition='VOID'
+      UNION ALL
+      SELECT tenant_id,terminal_id,terminal_seq_no
+      FROM terminal_sequence_quarantine_resolutions
+      WHERE disposition='VOID'
     )
     SELECT 1 FROM resolved_sequences_all
     GROUP BY tenant_id,terminal_id,terminal_seq_no
@@ -279,6 +307,10 @@ BEGIN
       UNION
       SELECT tenant_id,terminal_id,terminal_seq_no
       FROM terminal_sequence_resolutions
+      WHERE disposition='VOID'
+      UNION
+      SELECT tenant_id,terminal_id,terminal_seq_no
+      FROM terminal_sequence_quarantine_resolutions
       WHERE disposition='VOID'
     ), ranked_resolved AS (
       SELECT tenant_id,terminal_id,terminal_seq_no,
@@ -312,6 +344,10 @@ BEGIN
       SELECT tenant_id,terminal_id,terminal_seq_no
       FROM terminal_sequence_resolutions
       WHERE disposition='VOID'
+      UNION
+      SELECT tenant_id,terminal_id,terminal_seq_no
+      FROM terminal_sequence_quarantine_resolutions
+      WHERE disposition='VOID'
     )
     SELECT 1 FROM (
       SELECT tenant_id,terminal_id,terminal_seq_no,
@@ -329,6 +365,17 @@ BEGIN
           AND a.action='POS_TERMINAL_SEQUENCE_VOIDED'
           AND a.entity_type='TERMINAL_SEQUENCE_FAILURE'
           AND a.entity_id=r.failure_id
+          AND a.metadata->>'resolution_id'=r.resolution_id::text
+      )
+    UNION ALL
+    SELECT 1 FROM terminal_sequence_quarantine_resolutions r
+    WHERE r.disposition='VOID'
+      AND NOT EXISTS (
+        SELECT 1 FROM audit_logs a
+        WHERE a.tenant_id=r.tenant_id
+          AND a.action='POS_TERMINAL_QUARANTINE_VOIDED'
+          AND a.entity_type='TERMINAL_SEQUENCE_QUARANTINE'
+          AND a.entity_id=r.quarantine_id
           AND a.metadata->>'resolution_id'=r.resolution_id::text
       )
   ) THEN RAISE EXCEPTION 'RECONCILIATION_FAILED: void_without_audit_record'; END IF;

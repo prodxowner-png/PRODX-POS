@@ -230,7 +230,8 @@ jobs:
             migrations/004_terminal_retry_attempt_audit.sql \
             migrations/005_terminal_failure_sale_snapshot.sql \
             migrations/006_terminal_recovery_role_separation.sql \
-            migrations/007_terminal_quarantine_and_retry_fk.sql; do
+            migrations/007_terminal_quarantine_and_retry_fk.sql \
+            migrations/008_quarantine_void_disposition.sql; do
             psql "$STAGING_MIGRATION_DATABASE_URL" --set=ON_ERROR_STOP=1 --file "$migration"
           done
           psql "$STAGING_MIGRATION_DATABASE_URL" --set=ON_ERROR_STOP=1 --file scripts/grant-runtime-role.sql

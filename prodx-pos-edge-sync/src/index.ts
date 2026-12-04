@@ -3,6 +3,7 @@ import { canonicalize, sha256Hex, assertSaleShape, isUuid } from "./canonical";
 import { authenticate, authenticateTenantOperator, authenticateRecoveryOperator, verifyTerminalCertificate } from "./auth";
 import { commitSale, PermanentDataError } from "./postgres";
 import { recordFailedSequence, recordQuarantinedFailure, resolveFailedSequence, readTerminalFailureHistoryPage } from "./terminal-recovery";
+import { resolveQuarantinedSequence } from "./quarantine-recovery";
 import { verifySalePrices, signCatalogSnapshot, signCatalogPriceProofs } from "./catalog-crypto";
 import { catalogSigningKey } from "./secrets";
 export { IdempotencyGate } from "./idempotency-do";
@@ -288,9 +289,22 @@ async function readOriginReceiptStatus(
             AND s.terminal_seq_no=f.terminal_seq_no
           WHERE f.tenant_id=$1 AND f.terminal_id=$2 AND f.idempotency_key=$3
          UNION ALL
-         SELECT 'failed' AS status, q.receipt_id::text AS receipt_id,
-                q.payload_hash, q.failure_code, 3 AS priority
+         SELECT CASE
+                  WHEN qs.sale_id IS NOT NULL THEN 'committed'
+                  WHEN qr.resolution_id IS NOT NULL THEN 'voided'
+                  ELSE 'failed'
+                END AS status,
+                q.receipt_id::text AS receipt_id,q.payload_hash,
+                CASE WHEN qs.sale_id IS NOT NULL OR qr.resolution_id IS NOT NULL
+                     THEN NULL ELSE q.failure_code END AS failure_code,
+                3 AS priority
            FROM terminal_sequence_quarantines q
+           LEFT JOIN terminal_sequence_quarantine_resolutions qr
+             ON qr.tenant_id=q.tenant_id AND qr.terminal_id=q.terminal_id
+            AND qr.quarantine_id=q.quarantine_id
+           LEFT JOIN sales qs
+             ON qs.tenant_id=q.tenant_id AND qs.terminal_id=q.terminal_id
+            AND qs.terminal_seq_no=q.terminal_seq_no
           WHERE q.tenant_id=$1 AND q.terminal_id=$2 AND q.idempotency_key=$3
        )
        SELECT status,receipt_id,payload_hash,failure_code
@@ -373,7 +387,7 @@ async function handleTerminalSequenceRecovery(request: Request, env: Env): Promi
   }
   let resolution;
   try {
-    resolution=await resolveFailedSequence(env,{
+    const recoveryInput = {
       tenantId:operator.tenantId,
       terminalId,
       terminalSeqNo,
@@ -381,7 +395,18 @@ async function handleTerminalSequenceRecovery(request: Request, env: Env): Promi
       requestId:record.request_id,
       actorSubject:operator.subject,
       reason:record.reason
-    });
+    } as const;
+    try {
+      resolution=await resolveFailedSequence(env,recoveryInput);
+    } catch (error) {
+      if (record.action !== "VOID" ||
+          !(error instanceof Error) ||
+          error.message !== "TERMINAL_SEQUENCE_FAILURE_NOT_FOUND") throw error;
+      resolution=await resolveQuarantinedSequence(env,{
+        tenantId:operator.tenantId,terminalId,terminalSeqNo,requestId:record.request_id,
+        actorSubject:operator.subject,reason:record.reason
+      });
+    }
   } catch (error) {
     const rawCode = error instanceof Error ? error.message : "";
     const isAllowlisted = /^(TERMINAL_SEQUENCE_[A-Z0-9_]+|INVALID_[A-Z0-9_]+|TERMINAL_STORE_MAPPING_MISMATCH)$/.test(rawCode);
