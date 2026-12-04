@@ -18,9 +18,11 @@ const ENV={HYPERDRIVE_RECOVERY:{connectionString:"postgres://recovery-test-only"
 
 function configure(lastResolved=8, identity=true) {
   queryMock.mockImplementation(async (sql:string) => {
-    if(sql.includes("FROM terminal_sequence_quarantine_resolutions WHERE tenant_id=$1 AND request_id=$2"))
+    if(sql.includes("FROM terminal_sequence_quarantine_resolutions WHERE tenant_id=$1 AND request_id=$2") ||
+       sql.includes("FROM terminal_sequence_quarantine_resolutions r"))
       return {rows:[],rowCount:0};
-    if(sql.includes("FROM terminal_sequence_quarantines") && sql.includes("FOR UPDATE"))
+    if(sql.includes("FROM terminal_sequence_quarantines") &&
+       sql.includes("WHERE tenant_id=$1 AND terminal_id=$2 AND terminal_seq_no=$3"))
       return {rows:[{
         tenant_id:TENANT,terminal_id:TERMINAL,quarantine_id:QUARANTINE,store_id:identity?STORE:null,
         sale_id:identity?SALE:null,receipt_id:identity?RECEIPT:null,terminal_seq_no:"9",
@@ -31,6 +33,8 @@ function configure(lastResolved=8, identity=true) {
     if(sql.includes("SELECT DISTINCT d.store_id"))
       return {rows:[{store_id:STORE}],rowCount:1};
     if(sql.includes("FROM terminal_sequence_quarantine_resolutions") && sql.includes("quarantine_id=$2"))
+      return {rows:[],rowCount:0};
+    if(sql.includes("FROM terminal_sequence_failures"))
       return {rows:[],rowCount:0};
     if(sql.includes("FROM sales WHERE tenant_id=$1"))
       return {rows:[],rowCount:0};

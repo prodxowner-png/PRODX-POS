@@ -289,14 +289,22 @@ async function readOriginReceiptStatus(
             AND s.terminal_seq_no=f.terminal_seq_no
           WHERE f.tenant_id=$1 AND f.terminal_id=$2 AND f.idempotency_key=$3
          UNION ALL
-         SELECT CASE WHEN qr.resolution_id IS NOT NULL THEN 'voided' ELSE 'failed' END AS status,
+         SELECT CASE
+                  WHEN qs.sale_id IS NOT NULL THEN 'committed'
+                  WHEN qr.resolution_id IS NOT NULL THEN 'voided'
+                  ELSE 'failed'
+                END AS status,
                 q.receipt_id::text AS receipt_id,q.payload_hash,
-                CASE WHEN qr.resolution_id IS NOT NULL THEN NULL ELSE q.failure_code END AS failure_code,
+                CASE WHEN qs.sale_id IS NOT NULL OR qr.resolution_id IS NOT NULL
+                     THEN NULL ELSE q.failure_code END AS failure_code,
                 3 AS priority
            FROM terminal_sequence_quarantines q
            LEFT JOIN terminal_sequence_quarantine_resolutions qr
              ON qr.tenant_id=q.tenant_id AND qr.terminal_id=q.terminal_id
             AND qr.quarantine_id=q.quarantine_id
+           LEFT JOIN sales qs
+             ON qs.tenant_id=q.tenant_id AND qs.terminal_id=q.terminal_id
+            AND qs.terminal_seq_no=q.terminal_seq_no
           WHERE q.tenant_id=$1 AND q.terminal_id=$2 AND q.idempotency_key=$3
        )
        SELECT status,receipt_id,payload_hash,failure_code

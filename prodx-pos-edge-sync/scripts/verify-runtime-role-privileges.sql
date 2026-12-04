@@ -239,8 +239,12 @@ BEGIN
      OR NOT has_table_privilege('prodx_pos_recovery','public.terminal_sequence_quarantines','SELECT')
      OR NOT has_table_privilege('prodx_pos_recovery','public.terminal_sequence_quarantine_resolutions','SELECT')
      OR NOT has_table_privilege('prodx_pos_recovery','public.terminal_sequence_quarantine_resolutions','INSERT')
+     OR has_table_privilege('prodx_pos_recovery','public.terminal_sequence_quarantines','INSERT')
      OR has_table_privilege('prodx_pos_recovery','public.terminal_sequence_quarantine_resolutions','UPDATE')
      OR has_table_privilege('prodx_pos_recovery','public.terminal_sequence_quarantine_resolutions','DELETE')
+     OR has_table_privilege('prodx_pos_recovery','public.terminal_sequence_quarantine_resolutions','TRUNCATE')
+     OR has_table_privilege('prodx_pos_recovery','public.terminal_sequence_quarantine_resolutions','REFERENCES')
+     OR has_table_privilege('prodx_pos_recovery','public.terminal_sequence_quarantine_resolutions','TRIGGER')
      OR NOT has_column_privilege('prodx_pos_recovery','public.terminal_sync_state','tenant_id','INSERT')
      OR NOT has_column_privilege('prodx_pos_recovery','public.terminal_sync_state','terminal_id','INSERT')
      OR NOT has_column_privilege('prodx_pos_recovery','public.terminal_sync_state','store_id','INSERT')
@@ -258,7 +262,9 @@ BEGIN
       ('terminal_sequence_failures','TRUNCATE'),('terminal_sequence_failures','REFERENCES'),('terminal_sequence_failures','TRIGGER'),
       ('terminal_sequence_retry_failures','INSERT'),('terminal_sequence_retry_failures','UPDATE'),('terminal_sequence_retry_failures','DELETE'),
       ('terminal_sequence_retry_failures','TRUNCATE'),('terminal_sequence_retry_failures','REFERENCES'),('terminal_sequence_retry_failures','TRIGGER'),
-      ('terminal_sequence_quarantines','UPDATE'),('terminal_sequence_quarantines','DELETE'),('terminal_sequence_quarantines','TRUNCATE'),('terminal_sequence_quarantines','REFERENCES'),('terminal_sequence_quarantines','TRIGGER'),
+      ('terminal_sequence_quarantines','INSERT'),('terminal_sequence_quarantines','UPDATE'),('terminal_sequence_quarantines','DELETE'),('terminal_sequence_quarantines','TRUNCATE'),('terminal_sequence_quarantines','REFERENCES'),('terminal_sequence_quarantines','TRIGGER'),
+      ('terminal_sequence_quarantine_resolutions','UPDATE'),('terminal_sequence_quarantine_resolutions','DELETE'),
+      ('terminal_sequence_quarantine_resolutions','TRUNCATE'),('terminal_sequence_quarantine_resolutions','REFERENCES'),('terminal_sequence_quarantine_resolutions','TRIGGER'),
       ('sales','INSERT'),('sales','UPDATE'),('sales','DELETE'),('sales','TRUNCATE'),('sales','REFERENCES'),('sales','TRIGGER'),
       ('sale_lines','INSERT'),('sale_lines','UPDATE'),('sale_lines','DELETE'),('sale_lines','TRUNCATE'),('sale_lines','REFERENCES'),('sale_lines','TRIGGER'),
       ('pos_idempotency','INSERT'),('pos_idempotency','UPDATE'),('pos_idempotency','DELETE'),('pos_idempotency','TRUNCATE'),

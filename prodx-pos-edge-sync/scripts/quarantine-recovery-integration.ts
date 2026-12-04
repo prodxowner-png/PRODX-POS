@@ -59,10 +59,28 @@ try{
   if(replay.resolution_id!==first.resolution_id||replay.outcome!=="VOIDED")
     throw new Error("QUARANTINE_VOID_REQUEST_REPLAY_FAILED");
 
-  const raceQuarantine=await seedQuarantine(2,true);
+  const sameRequestQuarantine=await seedQuarantine(2,true);
+  const sameRequestId=randomUUID();
+  const sameRequestAttempts=await Promise.all([
+    resolveQuarantinedSequence(env,{tenantId,terminalId,terminalSeqNo:2,requestId:sameRequestId,
+      actorSubject,reason:"Concurrent duplicate VOID request"}),
+    resolveQuarantinedSequence(env,{tenantId,terminalId,terminalSeqNo:2,requestId:sameRequestId,
+      actorSubject,reason:"Concurrent duplicate VOID request"})
+  ]);
+  if(sameRequestAttempts[0].resolution_id!==sameRequestAttempts[1].resolution_id||
+     sameRequestAttempts.some(x=>x.outcome!=="VOIDED"))
+    throw new Error("QUARANTINE_VOID_CONCURRENT_REQUEST_REPLAY_FAILED");
+  const sameRequestCount=await admin.query<{count:string}>(
+    `SELECT count(*)::text AS count FROM terminal_sequence_quarantine_resolutions
+      WHERE tenant_id=$1 AND terminal_id=$2 AND quarantine_id=$3`,
+    [tenantId,terminalId,sameRequestQuarantine]);
+  if(sameRequestCount.rows[0]?.count!=="1")
+    throw new Error("QUARANTINE_VOID_CONCURRENT_REQUEST_DUPLICATED");
+
+  const raceQuarantine=await seedQuarantine(3,true);
   const attempts=await Promise.allSettled([
-    resolveQuarantinedSequence(env,{tenantId,terminalId,terminalSeqNo:2,requestId:randomUUID(),actorSubject,reason:"Concurrent VOID A"}),
-    resolveQuarantinedSequence(env,{tenantId,terminalId,terminalSeqNo:2,requestId:randomUUID(),actorSubject,reason:"Concurrent VOID B"})
+    resolveQuarantinedSequence(env,{tenantId,terminalId,terminalSeqNo:3,requestId:randomUUID(),actorSubject,reason:"Concurrent VOID A"}),
+    resolveQuarantinedSequence(env,{tenantId,terminalId,terminalSeqNo:3,requestId:randomUUID(),actorSubject,reason:"Concurrent VOID B"})
   ]);
   if(attempts.filter(x=>x.status==="fulfilled").length!==1)
     throw new Error("QUARANTINE_VOID_CONCURRENT_DISPOSITION_NOT_SERIALIZED");
@@ -139,9 +157,19 @@ try{
       SELECT tenant_id,terminal_id,quarantine_id,terminal_seq_no,idempotency_key,$2,'RETRY',$3,'ci-actor','Forbidden retry'
         FROM terminal_sequence_quarantines WHERE tenant_id=$1 AND terminal_id=$4 AND terminal_seq_no=1
        LIMIT 1`,[tenantId,randomUUID(),randomUUID(),terminalId]);
-  }catch{retryDenied=true;await recovery.query("ROLLBACK TO SAVEPOINT retry_must_fail");}
+  }catch{retryDenied=true;}
+  await recovery.query("ROLLBACK TO SAVEPOINT retry_must_fail");
+  await recovery.query("SAVEPOINT quarantine_insert_must_fail");
+  let quarantineInsertDenied=false;
+  try{
+    await recovery.query(`INSERT INTO terminal_sequence_quarantines
+      (tenant_id,terminal_id,idempotency_key,failure_code,failure_metadata)
+      VALUES($1,$2,$3,'RECOVERY_FORBIDDEN','{}'::jsonb)`,
+      [tenantId,terminalId,`recovery-forbidden-${randomUUID()}`]);
+  }catch{quarantineInsertDenied=true;await recovery.query("ROLLBACK TO SAVEPOINT quarantine_insert_must_fail");}
   await recovery.query("ROLLBACK");
   if(!retryDenied) throw new Error("QUARANTINE_RETRY_WAS_NOT_REJECTED_BY_DATABASE");
+  if(!quarantineInsertDenied) throw new Error("RECOVERY_ROLE_CAN_INSERT_QUARANTINE_EVIDENCE");
 
   await worker.connect();workerConnected=true;
   const workerWrite=await worker.query<{ok:boolean}>(

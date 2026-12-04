@@ -70,10 +70,40 @@ export async function resolveQuarantinedSequence(env:Env,input:QuarantineVoidInp
       throw new Error("TERMINAL_STORE_MAPPING_MISMATCH");
     await client.query(`INSERT INTO terminal_sync_state(tenant_id,terminal_id,store_id)
       VALUES($1,$2,$3) ON CONFLICT(tenant_id,terminal_id) DO NOTHING`,[input.tenantId,input.terminalId,row.store_id]);
+    // Serialize against checkout/commit through the authoritative checkpoint row.
+    // Do not lock the immutable quarantine row: the Recovery role intentionally
+    // has no UPDATE privilege on that append-only evidence table.
     const state=await client.query<{store_id:string;last_resolved_seq_no:string}>(
       `SELECT store_id::text,last_resolved_seq_no::text FROM terminal_sync_state
         WHERE tenant_id=$1 AND terminal_id=$2 FOR UPDATE`,[input.tenantId,input.terminalId]);
     if(!state.rowCount||state.rows[0]!.store_id!==row.store_id) throw new Error("TERMINAL_STORE_MAPPING_MISMATCH");
+
+    // A concurrent duplicate may have passed the first request lookup before
+    // the winning transaction committed. Re-check after taking the terminal
+    // checkpoint lock so same-request retries replay the durable VOID result.
+    const concurrentReplay=await client.query(
+      `SELECT q.*,r.resolution_id::text AS resolution_id,r.actor_subject AS resolved_actor_subject,
+              r.reason AS resolved_reason
+         FROM terminal_sequence_quarantine_resolutions r
+         JOIN terminal_sequence_quarantines q
+           ON q.tenant_id=r.tenant_id AND q.terminal_id=r.terminal_id
+          AND q.quarantine_id=r.quarantine_id
+        WHERE r.tenant_id=$1 AND r.request_id=$2`,
+      [input.tenantId,input.requestId]
+    );
+    if(concurrentReplay.rowCount){
+      const replay=concurrentReplay.rows[0]!;
+      if(replay.terminal_id!==input.terminalId||
+         Number(replay.terminal_seq_no)!==input.terminalSeqNo||
+         replay.resolved_actor_subject!==input.actorSubject.trim()||
+         replay.resolved_reason!==input.reason.trim())
+        throw new Error("TERMINAL_SEQUENCE_RECOVERY_REQUEST_ID_CONFLICT");
+      const cp=await readTerminalCheckpoint(client,input.tenantId,input.terminalId);
+      const checkpoint=appendQuarantineVoid(cp,replay);
+      await client.query("COMMIT");
+      return {resolution_id:replay.resolution_id,outcome:"VOIDED",checkpoint};
+    }
+
     const priorDisposition=await client.query(`SELECT resolution_id FROM terminal_sequence_quarantine_resolutions
       WHERE tenant_id=$1 AND quarantine_id=$2`,[input.tenantId,row.quarantine_id]);
     if(priorDisposition.rowCount) throw new Error("TERMINAL_SEQUENCE_QUARANTINE_ALREADY_RESOLVED");
