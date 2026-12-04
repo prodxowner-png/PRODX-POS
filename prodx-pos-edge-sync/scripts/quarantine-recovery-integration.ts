@@ -134,6 +134,58 @@ try{
   if(raceOutcomes.rows[0]?.has_sale===raceOutcomes.rows[0]?.has_void)
     throw new Error("QUARANTINE_VOID_COMMIT_RACE_DUAL_OR_MISSING_OUTCOME");
 
+  // Reconciliation must derive last_resolved from all durable outcomes, including
+  // the quarantine-only VOID ledger (not only sales + legacy recovery resolutions).
+  const checkpointReconciliation=await admin.query(
+    `WITH resolved_distinct AS (
+       SELECT tenant_id,terminal_id,terminal_seq_no FROM sales
+       UNION
+       SELECT tenant_id,terminal_id,terminal_seq_no FROM terminal_sequence_resolutions
+        WHERE disposition='VOID'
+       UNION
+       SELECT tenant_id,terminal_id,terminal_seq_no FROM terminal_sequence_quarantine_resolutions
+        WHERE disposition='VOID'
+     ), ranked AS (
+       SELECT tenant_id,terminal_id,terminal_seq_no,
+         ROW_NUMBER() OVER(PARTITION BY tenant_id,terminal_id ORDER BY terminal_seq_no) AS ordinal
+       FROM resolved_distinct
+     ), contiguous AS (
+       SELECT tenant_id,terminal_id,
+         COALESCE(MAX(terminal_seq_no) FILTER(WHERE terminal_seq_no=ordinal),0) AS last_resolved
+       FROM ranked GROUP BY tenant_id,terminal_id
+     ), committed AS (
+       SELECT tenant_id,terminal_id,COALESCE(MAX(terminal_seq_no),0) AS last_committed
+       FROM sales GROUP BY tenant_id,terminal_id
+     )
+     SELECT st.terminal_id,st.last_committed_seq_no,COALESCE(c.last_committed,0) AS expected_committed,
+       st.last_resolved_seq_no,COALESCE(r.last_resolved,0) AS expected_resolved
+     FROM terminal_sync_state st
+     LEFT JOIN committed c USING(tenant_id,terminal_id)
+     LEFT JOIN contiguous r USING(tenant_id,terminal_id)
+     WHERE st.tenant_id=$1 AND (
+       st.last_committed_seq_no<>COALESCE(c.last_committed,0) OR
+       st.last_resolved_seq_no<>COALESCE(r.last_resolved,0) OR
+       st.last_resolved_seq_no<st.last_committed_seq_no
+     )`,
+    [tenantId]
+  );
+  if(checkpointReconciliation.rowCount)
+    throw new Error("QUARANTINE_VOID_CHECKPOINT_RECONCILIATION_FAILED:"+JSON.stringify(checkpointReconciliation.rows));
+  const missingQuarantineAudit=await admin.query(
+    `SELECT r.resolution_id FROM terminal_sequence_quarantine_resolutions r
+      WHERE r.tenant_id=$1 AND NOT EXISTS(
+        SELECT 1 FROM audit_logs a
+         WHERE a.tenant_id=r.tenant_id
+           AND a.action='POS_TERMINAL_QUARANTINE_VOIDED'
+           AND a.entity_type='TERMINAL_SEQUENCE_QUARANTINE'
+           AND a.entity_id=r.quarantine_id
+           AND a.metadata->>'resolution_id'=r.resolution_id::text
+      )`,
+    [tenantId]
+  );
+  if(missingQuarantineAudit.rowCount)
+    throw new Error("QUARANTINE_VOID_AUDIT_RECONCILIATION_FAILED");
+
   await recovery.connect();recoveryConnected=true;
   await recovery.query("BEGIN");
   await recovery.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
