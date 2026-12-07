@@ -86,7 +86,7 @@
     "filelist": {
       "minimatch": "5.1.9"
     },
-    "cross-spawn": "8.0.0",
+    "cross-spawn": "7.1.2",
     "dompurify": "3.5.1",
     "websocket-driver": "0.8.3",
     "ws": "8.23.1"

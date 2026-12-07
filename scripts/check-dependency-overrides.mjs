@@ -22,6 +22,13 @@ const checks = [
     bunPackageName: 'minimatch',
   },
   {
+    label: 'cross-spawn ESLint-compatible security pin',
+    configuredVersion: rootOverrides['cross-spawn'],
+    npmPath: 'node_modules/eslint/node_modules/cross-spawn',
+    bunLockKey: 'cross-spawn',
+    bunPackageName: 'cross-spawn',
+  },
+  {
     label: 'filelist minimatch compatibility pin',
     configuredVersion: rootOverrides.filelist?.minimatch,
     npmPath: 'node_modules/filelist/node_modules/minimatch',
