@@ -33,7 +33,8 @@ Proposed columns:
 | `store_id` | UUID | Required store scope |
 | `product_id` | UUID | Required product association |
 | `uploaded_by_user_id` | UUID | Required server-derived actor |
-| `object_key` | TEXT | Required, unique, backend-generated R2 key |
+| `pending_object_key` | TEXT | Unique staging key used only for the presigned browser PUT; never served |
+| `object_key` | TEXT | Required, unique immutable final R2 key; no client PUT capability may target it |
 | `status` | TEXT | `pending`, `verified`, `rejected`, `deletion_pending`, `deleted` |
 | `is_active` | BOOLEAN | Only verified assets may be active |
 | `declared_content_type` | TEXT | Untrusted client declaration, retained for diagnostics |
@@ -50,7 +51,7 @@ The table is metadata, not an object store. It must not contain raw image bytes,
 
 Proposed constraints:
 - `PRIMARY KEY (id)`.
-- `UNIQUE (object_key)`.
+- `UNIQUE (pending_object_key)` and `UNIQUE (object_key)`; the final key is immutable and separate from the staging key.
 - `FOREIGN KEY (store_id, organization_id) REFERENCES prodx_stores(id, organization_id) ON DELETE RESTRICT`.
 - `FOREIGN KEY (product_id, store_id) REFERENCES prodx_products(id, store_id) ON DELETE RESTRICT`.
 - `FOREIGN KEY (uploaded_by_user_id, organization_id) REFERENCES prodx_users(id, organization_id) ON DELETE RESTRICT` (confirm the deployed composite user key exists before migration).
@@ -80,7 +81,7 @@ Do not edit old migrations. Any future change must be a new forward migration an
 The existing `prodx_audit_log` is append-only: migration `0030_m5_audit_log_immutability.sql` rejects UPDATE/DELETE, and `0040_security_append_only_financial_grants.sql` explicitly revokes those privileges from `prodx_app`.
 
 For each material lifecycle transition, write a structured row to `prodx_audit_log` in the same PostgreSQL transaction as the metadata transition:
-- `product_asset_upload_authorized` (only if the authorization issuance itself is persisted; do not store the signed URL);
+- `product_asset_upload_authorized` for every issued presigned PUT capability, persisted before returning the URL; record the staging key, asset/product IDs, actor, and request correlation ID, but never the signed URL or its query string;
 - `product_asset_verified`;
 - `product_asset_rejected`;
 - `product_asset_activated`;
@@ -91,10 +92,11 @@ For each material lifecycle transition, write a structured row to `prodx_audit_l
 Audit details should contain asset/product IDs, safe MIME/size/checksum metadata, outcome/reason codes, and request correlation ID. Never include a bearer token, presigned URL, R2 secret, raw image, or user-supplied filename. Verify the actual `prodx_app` INSERT grant and existing audit schema before implementation; do not assume a permission from the revocation-only migration snippet.
 
 The R2 API call must not occur inside an open PostgreSQL transaction. Use a two-phase lifecycle:
-1. Persist a pending intent and audit record in a short DB transaction.
-2. Perform the R2 operation outside the DB transaction.
-3. Verify the object and commit the resulting metadata/audit transition in a new DB transaction.
-4. Reconcile interrupted states with an idempotent retry/recovery job.
+1. Persist a pending intent and `product_asset_upload_authorized` audit record in a short DB transaction before returning the staging-key presigned URL.
+2. Perform the browser upload to the staging key outside the DB transaction.
+3. Verify the staging object, then promote/copy it server-side to the separate immutable final key outside the DB transaction; an outstanding browser URL must not be able to write the final key.
+4. Commit the verified final-key metadata and audit transition in a new DB transaction.
+5. Reconcile interrupted states and clean expired staging objects with an idempotent retry/recovery job.
 
 ## 6. Lifecycle state machine
 
@@ -130,6 +132,8 @@ R2 object deletion is asynchronous and idempotent. A failed deletion remains `de
 | File signature differs from declared MIME | Rejected/quarantined |
 | SHA-256 mismatch | Rejected/quarantined |
 | Presigned URL expired or altered | R2 rejects request |
+| Unexpired presigned PUT is replayed after verification | Served immutable final object remains unchanged |
+| Browser capability targets final object key | Rejected by design; browser receives staging-key capability only |
 | Pending/rejected/deletion-pending asset read | No retrieval URL |
 | R2 failure after pending intent | Pending state safely retryable; no false success |
 | DB failure after R2 upload | Orphan reconciler detects object after grace period |
@@ -144,8 +148,9 @@ R2 object deletion is asynchronous and idempotent. A failed deletion remains `de
 1. Confirm `prodx_users(id, organization_id)` composite unique constraint on the target schema.
 2. Confirm the exact deployed `prodx_app` grants for `prodx_audit_log` and the table's complete RLS policy.
 3. Select an explicit product image size limit and whether image decode/re-encode is required.
-4. Decide whether upload intents need a dedicated idempotency table or can reuse an established idempotency abstraction without mixing domains.
-5. Confirm whether the catalog API should return an authenticated backend route or short-lived R2 GET URL.
-6. Confirm the R2 S3 endpoint, signing library, and exact CORS origins from current Vercel deployment configuration.
+4. Confirm the R2 server-side promotion/copy operation and its conditional-write semantics before implementation.
+5. Decide whether upload intents need a dedicated idempotency table or can reuse an established idempotency abstraction without mixing domains.
+6. Confirm whether the catalog API should return an authenticated backend route or short-lived R2 GET URL.
+7. Confirm the R2 S3 endpoint, signing library, and exact CORS origins from current Vercel deployment configuration.
 
 No migration SQL is included here because these decisions require schema/grant review and an explicit approval before touching the database.
