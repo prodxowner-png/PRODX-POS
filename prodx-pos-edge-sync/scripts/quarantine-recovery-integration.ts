@@ -148,9 +148,22 @@ try{
     VALUES($1,$2,$3,$4,true)`,[tenantId,ownershipRaceTerminalId,storeId,randomUUID().replace(/-/g,"").padEnd(64,"0")]);
   await admin.query("COMMIT");
   const ownershipRaceSaleId=randomUUID();
+  const ownershipRaceProductId=randomUUID();
   const ownershipRaceKey=`ci-quarantine-race-${randomUUID()}`;
   const ownershipRaceReceiptId=randomUUID();
   const ownershipRaceHash="b".repeat(64);
+  const openingStockReferenceId=randomUUID();
+  await admin.query("BEGIN");
+  await admin.query("SELECT set_config('app.current_tenant_id',$1,true), set_config('app.inventory_actor_id',$2,true), set_config('app.inventory_payload_hash',$3,true)",
+    [tenantId,randomUUID(),"c".repeat(64)]);
+  await admin.query(`INSERT INTO products(id,tenant_id,sku,name,unit_price_minor,tax_bps,version,active)
+    VALUES($1,$2,$3,'Quarantine race fixture',100,0,1,true)`,
+    [ownershipRaceProductId,tenantId,`ci-quarantine-race-${randomUUID()}`]);
+  await admin.query(`INSERT INTO inventory_ledger
+    (tenant_id,store_id,product_id,reference_id,quantity_delta,reason,created_at)
+    VALUES($1,$2,$3,$4,1,'OPENING_BALANCE',now())`,
+    [tenantId,storeId,ownershipRaceProductId,openingStockReferenceId]);
+  await admin.query("COMMIT");
   const quarantineAttempt=recordQuarantinedFailure(env,{
     tenant_id:tenantId,terminal_id:ownershipRaceTerminalId,idempotency_key:ownershipRaceKey,
     receipt_id:ownershipRaceReceiptId,payload_hash:ownershipRaceHash,edge_received_at:new Date().toISOString(),
@@ -166,6 +179,23 @@ try{
          hlc_physical_ms,hlc_logical,client_recorded_at,edge_received_at,store_id)
         VALUES($1,$2,$3,1,'THB',100,1,1700000000002,0,now(),now(),$4)`,
         [ownershipRaceSaleId,tenantId,ownershipRaceTerminalId,storeId]);
+      await conn.query(`INSERT INTO sale_lines
+        (tenant_id,store_id,sale_id,product_id,quantity,unit_price_minor,tax_bps,tax_minor,
+         catalog_version,signed_unit_price_minor,signed_price_verified)
+        VALUES($1,$2,$3,$4,1,100,0,0,1,100,true)`,
+        [tenantId,storeId,ownershipRaceSaleId,ownershipRaceProductId]);
+      await conn.query(`INSERT INTO inventory_ledger
+        (tenant_id,store_id,product_id,sale_id,terminal_id,reference_id,quantity_delta,reason,created_at)
+        VALUES($1,$2,$3,$4,$5,$4,-1,'POS_SALE',now())`,
+        [tenantId,storeId,ownershipRaceProductId,ownershipRaceSaleId,ownershipRaceTerminalId]);
+      await conn.query(`INSERT INTO audit_logs
+        (tenant_id,actor_type,actor_id,action,entity_type,entity_id,payload_hash,catalog_version,metadata,created_at)
+        VALUES($1,'POS_TERMINAL',$2,'POS_SALE_COMMITTED','SALE',$3,$4,1,$5::jsonb,now())`,
+        [tenantId,ownershipRaceTerminalId,ownershipRaceSaleId,ownershipRaceHash,JSON.stringify({store_id:storeId})]);
+      await conn.query(`INSERT INTO pos_idempotency
+        (tenant_id,terminal_id,idempotency_key,receipt_id,payload_hash,sale_id,status,created_at,committed_at)
+        VALUES($1,$2,$3,$4,$5,$6,'COMMITTED',now(),now())`,
+        [tenantId,ownershipRaceTerminalId,ownershipRaceKey,ownershipRaceReceiptId,ownershipRaceHash,ownershipRaceSaleId]);
       await conn.query(`INSERT INTO terminal_sync_state
         (tenant_id,terminal_id,store_id,last_committed_seq_no,last_hlc_physical_ms,last_hlc_logical,updated_at)
         VALUES($1,$2,$3,1,1700000000002,0,now())
