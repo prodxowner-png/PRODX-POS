@@ -38,7 +38,7 @@ The repository also enforces append-only audit records and tenant-scoped Postgre
 7. Backend verifies the uploaded object's existence, byte length, declared content type, checksum, and file signature before marking it available. Until verification succeeds, the object is not returned to normal catalog clients.
 8. Retrieval requires a fresh authenticated backend request. Backend re-checks tenant ownership and issues a short-lived presigned GET URL, or proxies the content if policy later requires it.
 
-The Vercel backend remains the authorization authority. R2 is object storage only. The existing Worker binding `PRODX_ASSETS` does not itself authorize browser access and is not part of this request flow.
+The Vercel backend remains the authorization authority. R2 is object storage only. The current Edge Sync Worker Wrangler configuration has no R2 binding; any future Worker binding would not itself authorize browser access and is not part of this request flow.
 
 ## 4. Object key and ownership rules
 
