@@ -33,7 +33,7 @@ Proposed columns:
 | `store_id` | UUID | Required store scope |
 | `product_id` | UUID | Required product association |
 | `uploaded_by_user_id` | UUID | Required server-derived actor |
-| `pending_object_key` | TEXT | Unique staging key used only for the presigned browser PUT; never served |
+| `pending_object_key` | TEXT NOT NULL | Unique staging key used only for the presigned browser PUT; retained as metadata for audit/cleanup after promotion; never served |
 | `object_key` | TEXT | Required, unique immutable final R2 key; no client PUT capability may target it |
 | `status` | TEXT | `pending`, `verified`, `rejected`, `deletion_pending`, `deleted` |
 | `is_active` | BOOLEAN | Only verified assets may be active |
@@ -94,9 +94,10 @@ Audit details should contain asset/product IDs, safe MIME/size/checksum metadata
 The R2 API call must not occur inside an open PostgreSQL transaction. Use a two-phase lifecycle:
 1. Persist a pending intent and `product_asset_upload_authorized` audit record in a short DB transaction before returning the staging-key presigned URL.
 2. Perform the browser upload to the staging key outside the DB transaction.
-3. Verify the staging object, then promote/copy it server-side to the separate immutable final key outside the DB transaction; an outstanding browser URL must not be able to write the final key.
+3. Verify the staging object and record its exact ETag and SHA-256 digest. Use the asset UUID as the immutable promotion write-id and copy the verified digest/write-id into final-object custom metadata. Promote it server-side to the separate immutable final key with create-only semantics. Where supported, use `CopyObject` with source `If-Match` bound to the verified ETag and destination `cf-copy-destination-if-none-match: *`; Cloudflare currently documents the destination condition as beta, so implementation must verify availability before relying on it. A stable alternative is a bounded server-side GET, digest verification, then `PutObject` to the final key with `If-None-Match: *`. An outstanding browser URL must never be able to write the final key.
 4. Commit the verified final-key metadata and audit transition in a new DB transaction.
-5. Reconcile interrupted states and clean expired staging objects with an idempotent retry/recovery job.
+5. Reconcile interrupted states idempotently: if the final key already exists, `HeadObject` and compare its `x-amz-meta-sha256` and `x-amz-meta-write-id` values to the persisted verification intent and asset UUID. Reuse it only on an exact match; otherwise fail closed, append a rejection/quarantine audit event, and never overwrite it. Do not re-copy from the staging key on retry.
+6. Clean expired staging objects with an idempotent retry/recovery job.
 
 ## 6. Lifecycle state machine
 
@@ -133,6 +134,8 @@ R2 object deletion is asynchronous and idempotent. A failed deletion remains `de
 | SHA-256 mismatch | Rejected/quarantined |
 | Presigned URL expired or altered | R2 rejects request |
 | Unexpired presigned PUT is replayed after verification | Served immutable final object remains unchanged |
+| Promotion is retried after final object creation but before metadata commit | Existing final digest/write-id is verified and reused; no overwrite or second copy occurs |
+| Existing final object has a different digest or write-id | Promotion fails closed and emits rejection/quarantine evidence |
 | Browser capability targets final object key | Rejected by design; browser receives staging-key capability only |
 | Pending/rejected/deletion-pending asset read | No retrieval URL |
 | R2 failure after pending intent | Pending state safely retryable; no false success |
@@ -148,9 +151,10 @@ R2 object deletion is asynchronous and idempotent. A failed deletion remains `de
 1. Confirm `prodx_users(id, organization_id)` composite unique constraint on the target schema.
 2. Confirm the exact deployed `prodx_app` grants for `prodx_audit_log` and the table's complete RLS policy.
 3. Select an explicit product image size limit and whether image decode/re-encode is required.
-4. Confirm the R2 server-side promotion/copy operation and its conditional-write semantics before implementation.
-5. Decide whether upload intents need a dedicated idempotency table or can reuse an established idempotency abstraction without mixing domains.
-6. Confirm whether the catalog API should return an authenticated backend route or short-lived R2 GET URL.
-7. Confirm the R2 S3 endpoint, signing library, and exact CORS origins from current Vercel deployment configuration.
+4. Confirm the R2 server-side promotion/copy operation and its conditional-write semantics before implementation; destination conditional `CopyObject` is documented as beta, so select a tested create-only alternative if it is unavailable.
+5. Confirm the final-object retry/reconciliation behavior uses the persisted SHA-256 digest plus the asset UUID as a unique write-id and never overwrites an existing final key.
+6. Decide whether upload intents need a dedicated idempotency table or can reuse an established idempotency abstraction without mixing domains.
+7. Confirm whether the catalog API should return an authenticated backend route or short-lived R2 GET URL.
+8. Confirm the R2 S3 endpoint, signing library, and exact CORS origins from current Vercel deployment configuration.
 
 No migration SQL is included here because these decisions require schema/grant review and an explicit approval before touching the database.
