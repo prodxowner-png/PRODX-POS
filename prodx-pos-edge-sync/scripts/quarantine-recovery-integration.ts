@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import { assertDisposableCiDatabaseTriple } from "./test-database-guard.js";
 import { resolveQuarantinedSequence } from "../src/quarantine-recovery.js";
+import { recordQuarantinedFailure } from "../src/terminal-recovery.js";
 
 const {adminUrl,runtimeUrl,recoveryUrl}=assertDisposableCiDatabaseTriple(
   process.env.ADMIN_DATABASE_URL ?? process.env.DATABASE_URL,
@@ -14,7 +15,10 @@ const recovery=new Client({connectionString:recoveryUrl});
 const worker=new Client({connectionString:runtimeUrl});
 const tenantId=randomUUID(),terminalId=randomUUID(),storeId=randomUUID();
 const actorSubject="ci-quarantine-recovery-admin";
-const env={HYPERDRIVE_RECOVERY:{connectionString:recoveryUrl}} as unknown as Env;
+const env={
+  HYPERDRIVE_DIRECT:{connectionString:runtimeUrl},
+  HYPERDRIVE_RECOVERY:{connectionString:recoveryUrl}
+} as unknown as Env;
 
 async function seedQuarantine(sequence:number, trusted=true, targetTerminal=terminalId):Promise<string>{
   const quarantineId=randomUUID(),saleId=randomUUID(),receiptId=randomUUID(),key=`ci-quarantine-${sequence}-${randomUUID()}`;
@@ -134,6 +138,56 @@ try{
   if(raceOutcomes.rows[0]?.has_sale===raceOutcomes.rows[0]?.has_void)
     throw new Error("QUARANTINE_VOID_COMMIT_RACE_DUAL_OR_MISSING_OUTCOME");
 
+  // Quarantine insertion must serialize with a concurrent sale INSERT even when
+  // this is the terminal's first sequence and no checkpoint row exists yet.
+  // Both database triggers use the same transaction advisory lock.
+  const ownershipRaceTerminalId=randomUUID();
+  await admin.query("BEGIN");
+  await admin.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
+  await admin.query(`INSERT INTO terminal_devices(tenant_id,terminal_id,store_id,cert_fingerprint_sha256,active)
+    VALUES($1,$2,$3,$4,true)`,[tenantId,ownershipRaceTerminalId,storeId,randomUUID().replace(/-/g,"").padEnd(64,"0")]);
+  await admin.query("COMMIT");
+  const ownershipRaceSaleId=randomUUID();
+  const ownershipRaceKey=`ci-quarantine-race-${randomUUID()}`;
+  const ownershipRaceReceiptId=randomUUID();
+  const ownershipRaceHash="b".repeat(64);
+  const quarantineAttempt=recordQuarantinedFailure(env,{
+    tenant_id:tenantId,terminal_id:ownershipRaceTerminalId,idempotency_key:ownershipRaceKey,
+    receipt_id:ownershipRaceReceiptId,payload_hash:ownershipRaceHash,edge_received_at:new Date().toISOString(),
+    sale:{sale_id:ownershipRaceSaleId,terminal_seq_no:1,hlc:{physical_ms:1700000000002,logical:0}}
+  } as Parameters<typeof recordQuarantinedFailure>[1],"CI_QUARANTINE_SALE_OWNERSHIP_RACE");
+  const saleAttempt=(async()=>{
+    const conn=new Client({connectionString:runtimeUrl});await conn.connect();
+    try{
+      await conn.query("BEGIN");
+      await conn.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
+      await conn.query(`INSERT INTO sales
+        (sale_id,tenant_id,terminal_id,terminal_seq_no,currency,total_minor,catalog_version,
+         hlc_physical_ms,hlc_logical,client_recorded_at,edge_received_at,store_id)
+        VALUES($1,$2,$3,1,'THB',100,1,1700000000002,0,now(),now(),$4)`,
+        [ownershipRaceSaleId,tenantId,ownershipRaceTerminalId,storeId]);
+      await conn.query(`INSERT INTO terminal_sync_state
+        (tenant_id,terminal_id,store_id,last_committed_seq_no,last_hlc_physical_ms,last_hlc_logical,updated_at)
+        VALUES($1,$2,$3,1,1700000000002,0,now())
+        ON CONFLICT (tenant_id,terminal_id) DO UPDATE SET
+          last_committed_seq_no=EXCLUDED.last_committed_seq_no,
+          last_hlc_physical_ms=EXCLUDED.last_hlc_physical_ms,
+          last_hlc_logical=EXCLUDED.last_hlc_logical,
+          updated_at=now()`,[tenantId,ownershipRaceTerminalId,storeId]);
+      await conn.query("COMMIT");return "COMMITTED";
+    }catch(error){await conn.query("ROLLBACK").catch(()=>undefined);throw error;}
+    finally{await conn.end().catch(()=>undefined);}
+  })();
+  const ownershipRace=await Promise.allSettled([quarantineAttempt,saleAttempt]);
+  if(ownershipRace.filter(x=>x.status==="fulfilled").length!==1)
+    throw new Error("QUARANTINE_SALE_INSERT_RACE_NOT_SERIALIZED");
+  const ownershipOutcome=await admin.query<{has_sale:boolean;has_quarantine:boolean}>(
+    `SELECT EXISTS(SELECT 1 FROM sales WHERE tenant_id=$1 AND terminal_id=$2 AND terminal_seq_no=1) AS has_sale,
+            EXISTS(SELECT 1 FROM terminal_sequence_quarantines WHERE tenant_id=$1 AND terminal_id=$2 AND terminal_seq_no=1) AS has_quarantine`,
+    [tenantId,ownershipRaceTerminalId]);
+  if(ownershipOutcome.rows[0]?.has_sale===ownershipOutcome.rows[0]?.has_quarantine)
+    throw new Error("QUARANTINE_SALE_INSERT_RACE_DUAL_OR_MISSING_OWNER");
+
   // Reconciliation must derive last_resolved from all durable outcomes, including
   // the quarantine-only VOID ledger (not only sales + legacy recovery resolutions).
   const checkpointReconciliation=await admin.query(
@@ -239,7 +293,7 @@ try{
   }catch{workerInsertDenied=true;}
   if(!workerInsertDenied) throw new Error("WORKER_DIRECT_QUARANTINE_RESOLUTION_INSERT_ALLOWED");
 
-  console.log("PASS: PostgreSQL 16; audited VOID; idempotent replay; concurrent VOID; commit-vs-VOID race; tenant RLS; append-only ledger; RETRY prohibition; Worker least privilege.");
+  console.log("PASS: PostgreSQL 16; audited VOID; idempotent replay; concurrent VOID; commit-vs-VOID race; quarantine-vs-sale insert race; tenant RLS; append-only ledger; RETRY prohibition; Worker least privilege.");
 }catch(error){
   console.error("quarantine_recovery_integration_failed",{
     error_name:error instanceof Error?error.name:"UNKNOWN",

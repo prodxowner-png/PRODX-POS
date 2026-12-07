@@ -143,6 +143,7 @@ jobs:
             'prodx-pos-edge-sync/migrations/004_terminal_retry_attempt_audit.sql',
             'prodx-pos-edge-sync/migrations/005_terminal_failure_sale_snapshot.sql',
             'prodx-pos-edge-sync/migrations/008_quarantine_void_disposition.sql',
+            'prodx-pos-edge-sync/migrations/009_quarantine_sale_insert_serialization.sql',
             'prodx-pos-edge-sync/scripts/grant-runtime-role.sql',
             'prodx-pos-edge-sync/scripts/verify-runtime-role-privileges.sql',
             'prodx-pos-edge-sync/scripts/rls-smoke.sql',
@@ -319,7 +320,8 @@ jobs:
             migrations/005_terminal_failure_sale_snapshot.sql \
             migrations/006_terminal_recovery_role_separation.sql \
             migrations/007_terminal_quarantine_and_retry_fk.sql \
-            migrations/008_quarantine_void_disposition.sql; do
+            migrations/008_quarantine_void_disposition.sql \
+            migrations/009_quarantine_sale_insert_serialization.sql; do
             psql "$STAGING_MIGRATION_DATABASE_URL" --set=ON_ERROR_STOP=1 --file "$migration" \
               2>&1 | tee "artifacts/logs/$(basename "$migration" .sql).log"
           done
