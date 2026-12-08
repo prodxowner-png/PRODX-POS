@@ -35,6 +35,27 @@ const checks = [
     bunLockKey: 'filelist/minimatch',
     bunPackageName: 'minimatch',
   },
+  {
+    label: 'DOMPurify security pin',
+    configuredVersion: rootOverrides.dompurify,
+    npmPath: 'node_modules/dompurify',
+    bunLockKey: 'dompurify',
+    bunPackageName: 'dompurify',
+  },
+  {
+    label: 'websocket-driver security pin',
+    configuredVersion: rootOverrides['websocket-driver'],
+    npmPath: 'node_modules/websocket-driver',
+    bunLockKey: 'websocket-driver',
+    bunPackageName: 'websocket-driver',
+  },
+  {
+    label: 'ws security pin',
+    configuredVersion: rootOverrides.ws,
+    npmPath: 'node_modules/ws',
+    bunLockKey: 'ws',
+    bunPackageName: 'ws',
+  },
 ];
 
 for (const check of checks) {
