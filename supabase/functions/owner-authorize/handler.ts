@@ -37,7 +37,8 @@ export interface OwnerAuthorizationDenial {
 export interface OwnerAuthorizeDependencies {
   getEnv: (name: string) => string | undefined;
   createAuthClient: (url: string, publishableKey: string) => OwnerAuthClient;
-  recordDenied?: (event: OwnerAuthorizationDenial) => Promise<void>;
+  recordDenied: (event: OwnerAuthorizationDenial) => Promise<void>;
+  onAuditFailure: (reasonCode: OwnerAuthorizationDenial["reasonCode"]) => void;
 }
 
 const CORS_HEADERS: Record<string, string> = {
@@ -104,9 +105,15 @@ export function createOwnerAuthorizeHandler(deps: OwnerAuthorizeDependencies) {
       origin?: string,
     ) => {
       try {
-        await deps.recordDenied?.({ actorUserId, reasonCode });
+        await deps.recordDenied({ actorUserId, reasonCode });
       } catch {
-        // Audit write failure must never turn a denial into an authorization grant.
+        // Keep the denial fail-closed and emit only the bounded reason code.
+        // Never log the bearer token, request headers, or database error payload.
+        try {
+          deps.onAuditFailure(reasonCode);
+        } catch {
+          // Observability must not change the authorization decision.
+        }
       }
       return jsonResponse(status, { error: reasonCode }, origin);
     };
