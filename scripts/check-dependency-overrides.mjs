@@ -22,11 +22,39 @@ const checks = [
     bunPackageName: 'minimatch',
   },
   {
+    label: 'cross-spawn ESLint-compatible security pin',
+    configuredVersion: rootOverrides['cross-spawn'],
+    npmPath: 'node_modules/eslint/node_modules/cross-spawn',
+    bunLockKey: 'cross-spawn',
+    bunPackageName: 'cross-spawn',
+  },
+  {
     label: 'filelist minimatch compatibility pin',
     configuredVersion: rootOverrides.filelist?.minimatch,
     npmPath: 'node_modules/filelist/node_modules/minimatch',
     bunLockKey: 'filelist/minimatch',
     bunPackageName: 'minimatch',
+  },
+  {
+    label: 'DOMPurify security pin',
+    configuredVersion: rootOverrides.dompurify,
+    npmPath: 'node_modules/dompurify',
+    bunLockKey: 'dompurify',
+    bunPackageName: 'dompurify',
+  },
+  {
+    label: 'websocket-driver security pin',
+    configuredVersion: rootOverrides['websocket-driver'],
+    npmPath: 'node_modules/websocket-driver',
+    bunLockKey: 'websocket-driver',
+    bunPackageName: 'websocket-driver',
+  },
+  {
+    label: 'ws security pin',
+    configuredVersion: rootOverrides.ws,
+    npmPath: 'node_modules/ws',
+    bunLockKey: 'ws',
+    bunPackageName: 'ws',
   },
 ];
 
