@@ -114,9 +114,11 @@ jobs:
         id: install
         run: npm ci --no-audit --no-fund --legacy-peer-deps --verbose 2>&1 | tee artifacts/logs/npm-ci.log
 
-      - name: Gate 3.1b — Audit locked Edge dependencies
+      - name: Gate 3.1b — Audit locked Edge dependencies and provenance
         id: dependency_audit
-        run: npm audit --audit-level=moderate 2>&1 | tee artifacts/logs/npm-audit.log
+        run: |
+          npm audit --audit-level=moderate 2>&1 | tee artifacts/logs/npm-audit.log
+          npm audit signatures 2>&1 | tee artifacts/logs/npm-audit-signatures.log
 
       - name: Gate 3.1a — Validate manual Cloudflare Staging automation syntax
         run: |
