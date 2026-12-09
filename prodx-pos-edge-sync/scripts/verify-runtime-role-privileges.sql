@@ -371,7 +371,10 @@ BEGIN
     SELECT 1 FROM pg_proc p
     WHERE p.oid='public.guard_terminal_sequence_cross_ledger()'::regprocedure
       AND NOT p.prosecdef
-      AND p.proconfig @> ARRAY['search_path=pg_catalog, public, pg_temp']
+      AND EXISTS (
+        SELECT 1 FROM unnest(p.proconfig) AS setting(value)
+         WHERE replace(setting.value,' ','')='search_path=pg_catalog,public,pg_temp'
+      )
   ) THEN
     RAISE EXCEPTION 'STAGING_TERMINAL_SEQUENCE_GUARD_FUNCTION_SECURITY_MISMATCH';
   END IF;
