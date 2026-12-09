@@ -175,8 +175,12 @@ describe("PRODX Edge sync Durable Object", () => {
 
     const tied=prepared("strict-hlc-tied-key","b".repeat(64),2);
     tied.sale.hlc={physical_ms:1_000,logical:2};
-    await expect(stub.submitBatch(submission([tied]))).rejects.toThrow("INVALID_HLC_REGRESSION");
-    await runInDO(stub,async (_instance:any,state:any)=>{
+    await runInDO(stub,async (instance:any,state:any)=>{
+      let rejection:unknown;
+      try { await instance.submitBatch(submission([tied])); }
+      catch(error) { rejection=error; }
+      expect(rejection).toBeInstanceOf(Error);
+      expect((rejection as Error).message).toBe("INVALID_HLC_REGRESSION");
       expect(state.storage.sql.exec(
         "SELECT COUNT(*) AS count FROM idempotency WHERE idempotency_key=?",
         tied.sale.idempotency_key
