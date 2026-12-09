@@ -5,48 +5,39 @@ const packageJson = JSON.parse(readFileSync('package.json', 'utf8'));
 const npmLock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
 const bunLock = readFileSync('bun.lock', 'utf8');
 
-const rootOverrides = packageJson.overrides;
-const checks = [
-  {
-    label: 'glob',
-    configuredVersion: rootOverrides.glob,
-    npmPath: 'node_modules/glob',
-    bunLockKey: 'glob',
-    bunPackageName: 'glob',
-  },
-  {
-    label: 'minimatch',
-    configuredVersion: rootOverrides.minimatch,
-    npmPath: 'node_modules/minimatch',
-    bunLockKey: 'minimatch',
-    bunPackageName: 'minimatch',
-  },
-  {
-    label: 'filelist minimatch compatibility pin',
-    configuredVersion: rootOverrides.filelist?.minimatch,
-    npmPath: 'node_modules/filelist/node_modules/minimatch',
-    bunLockKey: 'filelist/minimatch',
-    bunPackageName: 'minimatch',
-  },
-];
+function collectOverrides(overrides, parent = null, result = []) {
+  for (const [name, value] of Object.entries(overrides ?? {})) {
+    if (typeof value === 'string') {
+      const bunLockKey = parent ? `${parent}/${name}` : name;
+      const npmPath = parent
+        ? `node_modules/${parent}/node_modules/${name}`
+        : `node_modules/${name}`;
+      result.push({ bunLockKey, npmPath, packageName: name, version: value });
+      continue;
+    }
 
-for (const check of checks) {
+    assert.ok(value && typeof value === 'object' && !Array.isArray(value),
+      `Unsupported override shape for ${parent ? `${parent}/` : ''}${name}.`);
+    collectOverrides(value, parent ? `${parent}/${name}` : name, result);
+  }
+  return result;
+}
+
+const overrides = collectOverrides(packageJson.overrides);
+assert.ok(overrides.length > 0, 'package.json must define at least one dependency override.');
+
+for (const override of overrides) {
   assert.equal(
-    typeof check.configuredVersion,
-    'string',
-    `package.json is missing the ${check.label} override.`,
-  );
-  assert.equal(
-    npmLock.packages[check.npmPath]?.version,
-    check.configuredVersion,
-    `package-lock.json does not resolve ${check.label} to ${check.configuredVersion}.`,
+    npmLock.packages[override.npmPath]?.version,
+    override.version,
+    `package-lock.json does not resolve ${override.bunLockKey} to ${override.version}.`,
   );
 
-  const expectedBunEntry = `"${check.bunLockKey}": ["${check.bunPackageName}@${check.configuredVersion}",`;
+  const expectedBunEntry = `"${override.bunLockKey}": ["${override.packageName}@${override.version}",`;
   assert.ok(
     bunLock.includes(expectedBunEntry),
-    `bun.lock does not resolve ${check.label} to ${check.configuredVersion}.`,
+    `bun.lock does not resolve ${override.bunLockKey} to ${override.version}.`,
   );
 }
 
-console.log('Dependency override parity verified across package.json, package-lock.json, and bun.lock.');
+console.log(`Dependency override parity verified for ${overrides.length} overrides across package.json, package-lock.json, and bun.lock.`);

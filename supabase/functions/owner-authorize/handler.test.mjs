@@ -39,11 +39,14 @@ function makeDeps(overrides = {}) {
   };
 
   const denials = [];
+  const auditFailures = [];
   return {
     denials,
+    auditFailures,
     getEnv: (name) => env[name],
     createAuthClient: overrides.createAuthClient ?? (() => defaultClient),
     recordDenied: overrides.recordDenied ?? (async (event) => { denials.push(event); }),
+    onAuditFailure: overrides.onAuditFailure ?? ((reasonCode) => { auditFailures.push(reasonCode); }),
   };
 }
 
@@ -317,6 +320,8 @@ describe("owner-authorize Edge Function handler", () => {
     );
     assert.equal(res.status, 403);
     assert.deepEqual(await res.json(), { error: "owner_role_required" });
+    assert.deepEqual(deps.auditFailures, ["owner_role_required"]);
+    assert.deepEqual(deps.denials, []);
   });
 
   it("returns 403 when owner has no active verified TOTP factor", async () => {
