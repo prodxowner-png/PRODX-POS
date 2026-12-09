@@ -46,11 +46,30 @@ SELECT resolution_id,tenant_id,terminal_id,terminal_seq_no,generation
   FROM ranked
 ON CONFLICT (resolution_id) DO NOTHING;
 
-SELECT setval(
-  'public.terminal_sequence_resolution_generation_seq',
-  GREATEST(COALESCE((SELECT MAX(generation) FROM public.terminal_sequence_resolution_order),0),1),
-  COALESCE((SELECT MAX(generation) FROM public.terminal_sequence_resolution_order),0)>0
-);
+DO $sequence_sync$
+DECLARE
+  max_generation bigint;
+  sequence_last_value bigint;
+  sequence_is_called boolean;
+BEGIN
+  SELECT COALESCE(MAX(generation),0)
+    INTO max_generation
+    FROM public.terminal_sequence_resolution_order;
+  SELECT last_value,is_called
+    INTO sequence_last_value,sequence_is_called
+    FROM public.terminal_sequence_resolution_generation_seq;
+
+  -- Never move the sequence backwards: rolled-back INSERTs may have consumed
+  -- values that do not appear in the append-only order table.
+  IF max_generation>sequence_last_value OR (max_generation>0 AND NOT sequence_is_called) THEN
+    PERFORM pg_catalog.setval(
+      'public.terminal_sequence_resolution_generation_seq'::regclass,
+      GREATEST(max_generation,sequence_last_value),
+      true
+    );
+  END IF;
+END
+$sequence_sync$;
 
 CREATE OR REPLACE FUNCTION public.record_terminal_sequence_resolution_order()
 RETURNS trigger
