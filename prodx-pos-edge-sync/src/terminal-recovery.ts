@@ -168,10 +168,11 @@ export async function readTerminalCheckpoint(
        FROM candidate_ids c
        JOIN terminal_sequence_failures f ON f.id=c.id
        LEFT JOIN LATERAL (
-         SELECT resolution_id,disposition
-           FROM terminal_sequence_resolutions
-          WHERE failure_id=f.id
-          ORDER BY created_at DESC,resolution_id DESC
+         SELECT r.resolution_id,r.disposition
+           FROM terminal_sequence_resolutions r
+           JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
+          WHERE r.failure_id=f.id
+          ORDER BY o.generation DESC
           LIMIT 1
        ) r ON true
        LEFT JOIN LATERAL (
@@ -304,10 +305,11 @@ export async function readTerminalFailureHistoryPage(
             rf.failure_code AS retry_failure_code
        FROM terminal_sequence_failures f
        LEFT JOIN LATERAL (
-         SELECT resolution_id,disposition,created_at
-           FROM terminal_sequence_resolutions
-          WHERE failure_id=f.id
-          ORDER BY created_at DESC,resolution_id DESC
+         SELECT r.resolution_id,r.disposition,r.created_at
+           FROM terminal_sequence_resolutions r
+           JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
+          WHERE r.failure_id=f.id
+          ORDER BY o.generation DESC
           LIMIT 1
        ) r ON true
        LEFT JOIN LATERAL (
@@ -580,10 +582,11 @@ export async function recordFailedSequence(
           prior.hlc_logical === message.sale.hlc.logical &&
           prior.failure_metadata?.edge_received_at === message.edge_received_at) {
         const latest = await client.query<{ resolution_id: string; disposition: string }>(
-          `SELECT resolution_id::text AS resolution_id,disposition
-             FROM terminal_sequence_resolutions
-            WHERE failure_id=$1
-            ORDER BY created_at DESC,resolution_id DESC LIMIT 1`,
+          `SELECT r.resolution_id::text AS resolution_id,r.disposition
+             FROM terminal_sequence_resolutions r
+             JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
+            WHERE r.failure_id=$1
+            ORDER BY o.generation DESC LIMIT 1`,
           [prior.id]
         );
         const current = latest.rows[0];
@@ -660,10 +663,11 @@ export async function recordFailedSequence(
       );
     }
     const latestResolution = await client.query<{ resolution_id: string; disposition: string }>(
-      `SELECT resolution_id::text AS resolution_id,disposition
-         FROM terminal_sequence_resolutions
-        WHERE failure_id=$1
-        ORDER BY created_at DESC,resolution_id DESC LIMIT 1`,
+      `SELECT r.resolution_id::text AS resolution_id,r.disposition
+         FROM terminal_sequence_resolutions r
+         JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
+        WHERE r.failure_id=$1
+        ORDER BY o.generation DESC LIMIT 1`,
       [row.id]
     );
     const current = latestResolution.rows[0];
@@ -800,9 +804,10 @@ export async function resolveFailedSequence(
     }
 
     const latest = await client.query<{ disposition: string }>(
-      `SELECT disposition FROM terminal_sequence_resolutions
-        WHERE failure_id=$1
-        ORDER BY created_at DESC,resolution_id DESC
+      `SELECT r.disposition FROM terminal_sequence_resolutions r
+        JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
+        WHERE r.failure_id=$1
+        ORDER BY o.generation DESC
         LIMIT 1`,
       [failure.id]
     );
