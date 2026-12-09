@@ -106,6 +106,7 @@ TO prodx_reconciliation_admin;
 
 -- Trigger functions are executable only by the roles that can cause their triggers.
 GRANT EXECUTE ON FUNCTION apply_inventory_ledger_delta() TO prodx_pos_worker,prodx_inventory_admin;
+GRANT EXECUTE ON FUNCTION record_terminal_sequence_resolution_order() TO prodx_pos_recovery;
 GRANT EXECUTE ON FUNCTION increment_product_version() TO prodx_catalog_writer;
 GRANT EXECUTE ON FUNCTION bump_tenant_catalog_version() TO prodx_catalog_writer;
 
