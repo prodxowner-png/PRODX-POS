@@ -292,6 +292,11 @@ BEGIN
       violation.table_name,violation.privilege;
   END LOOP;
 
+  IF NOT has_function_privilege('prodx_pos_recovery','public.record_terminal_sequence_resolution_order()','EXECUTE')
+     OR has_function_privilege('prodx_pos_worker','public.record_terminal_sequence_resolution_order()','EXECUTE') THEN
+    RAISE EXCEPTION 'STAGING_TERMINAL_RESOLUTION_ORDER_FUNCTION_GRANTS_MISMATCH';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM pg_proc p
     WHERE p.oid='public.record_terminal_sequence_resolution_order()'::regprocedure
