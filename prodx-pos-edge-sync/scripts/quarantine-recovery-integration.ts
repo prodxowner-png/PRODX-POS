@@ -186,6 +186,135 @@ try{
   if(missingQuarantineAudit.rowCount)
     throw new Error("QUARANTINE_VOID_AUDIT_RECONCILIATION_FAILED");
 
+  // Quarantine and sale INSERTs must serialize at the database boundary.
+  // Hold the quarantine transaction open while a separate Worker connection attempts
+  // the same sequence; the sale INSERT must wait on the shared advisory transaction lock.
+  const insertRaceTerminal=randomUUID();
+  await admin.query("BEGIN");
+  await admin.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
+  await admin.query(`INSERT INTO terminal_devices(tenant_id,terminal_id,store_id,cert_fingerprint_sha256,active)
+    VALUES($1,$2,$3,$4,true)`,
+    [tenantId,insertRaceTerminal,storeId,randomUUID().replace(/-/g,"").padEnd(64,"0")]);
+  await admin.query(`INSERT INTO terminal_sync_state(tenant_id,terminal_id,store_id)
+    VALUES($1,$2,$3)`,[tenantId,insertRaceTerminal,storeId]);
+  await admin.query("COMMIT");
+
+  const quarantineWriter=new Client({connectionString:runtimeUrl});
+  const saleWriter=new Client({
+    connectionString:runtimeUrl,
+    application_name:"prodx_quarantine_sale_insert_race"
+  });
+  let quarantineWriterConnected=false,saleWriterConnected=false;
+  let quarantineWriterInTransaction=false,saleWriterInTransaction=false;
+  try{
+    await quarantineWriter.connect();quarantineWriterConnected=true;
+    await saleWriter.connect();saleWriterConnected=true;
+    await quarantineWriter.query("BEGIN");quarantineWriterInTransaction=true;
+    await quarantineWriter.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
+    await quarantineWriter.query(`INSERT INTO terminal_sequence_quarantines
+      (tenant_id,terminal_id,idempotency_key,receipt_id,terminal_seq_no,payload_hash,
+       failure_code,failure_metadata,store_id,sale_id,hlc_physical_ms,hlc_logical,edge_received_at)
+      VALUES($1,$2,$3,$4,1,$5,'CI_POISON','{"race_fixture":true}'::jsonb,$6,$7,1700000000000,0,now())`,
+      [tenantId,insertRaceTerminal,`ci-insert-race-${randomUUID()}`,randomUUID(),"a".repeat(64),storeId,randomUUID()]);
+
+    await saleWriter.query("BEGIN");saleWriterInTransaction=true;
+    await saleWriter.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
+    const competingSaleInsert=saleWriter.query(`INSERT INTO sales
+      (sale_id,tenant_id,terminal_id,terminal_seq_no,currency,total_minor,catalog_version,
+       hlc_physical_ms,hlc_logical,client_recorded_at,edge_received_at,store_id)
+      VALUES($1,$2,$3,1,'THB',100,1,1700000000001,0,now(),now(),$4)`,
+      [randomUUID(),tenantId,insertRaceTerminal,storeId]);
+
+    let contenderBlockedOnAdvisoryLock=false;
+    for(let attempt=0;attempt<500;attempt++){
+      const waiting=await admin.query(
+        `SELECT 1 FROM pg_stat_activity
+          WHERE application_name='prodx_quarantine_sale_insert_race'
+            AND wait_event_type='Lock' AND wait_event='advisory'
+            AND state='active' LIMIT 1`
+      );
+      if(waiting.rowCount){contenderBlockedOnAdvisoryLock=true;break;}
+      await new Promise(resolve=>setTimeout(resolve,10));
+    }
+    if(!contenderBlockedOnAdvisoryLock){
+      await Promise.all([
+        quarantineWriter.query("ROLLBACK").catch(()=>undefined),
+        saleWriter.query("ROLLBACK").catch(()=>undefined)
+      ]);
+      quarantineWriterInTransaction=false;saleWriterInTransaction=false;
+      await competingSaleInsert.catch(()=>undefined);
+      throw new Error("QUARANTINE_SALE_INSERT_DID_NOT_SHARE_ADVISORY_LOCK");
+    }
+
+    await quarantineWriter.query("COMMIT");quarantineWriterInTransaction=false;
+    let saleRejectedByQuarantine=false;
+    try{await competingSaleInsert;}
+    catch(error){
+      const e=error as {code?:string;message?:string};
+      saleRejectedByQuarantine=e.code==="23514"&&String(e.message).includes("POS_SALE_SEQUENCE_QUARANTINED");
+    }
+    if(!saleRejectedByQuarantine) throw new Error("SALE_INSERT_COMMITTED_OVER_QUARANTINE_SEQUENCE");
+    await saleWriter.query("ROLLBACK");saleWriterInTransaction=false;
+  }finally{
+    if(quarantineWriterInTransaction) await quarantineWriter.query("ROLLBACK").catch(()=>undefined);
+    if(saleWriterInTransaction) await saleWriter.query("ROLLBACK").catch(()=>undefined);
+    if(quarantineWriterConnected) await quarantineWriter.end().catch(()=>undefined);
+    if(saleWriterConnected) await saleWriter.end().catch(()=>undefined);
+  }
+
+  const insertRaceOutcome=await admin.query<{quarantines:string;sales:string}>(
+    `SELECT
+       (SELECT count(*)::text FROM terminal_sequence_quarantines
+         WHERE tenant_id=$1 AND terminal_id=$2 AND terminal_seq_no=1) AS quarantines,
+       (SELECT count(*)::text FROM sales
+         WHERE tenant_id=$1 AND terminal_id=$2 AND terminal_seq_no=1) AS sales`,
+    [tenantId,insertRaceTerminal]
+  );
+  if(insertRaceOutcome.rows[0]?.quarantines!=="1"||insertRaceOutcome.rows[0]?.sales!=="0")
+    throw new Error("QUARANTINE_SALE_INSERT_RACE_LEFT_DUAL_OR_MISSING_OWNERSHIP");
+
+  // Reverse direction: a sale INSERT already holding the same lock must reject a
+  // quarantine INSERT in that transaction. Roll back the fixture so no sale is
+  // retained without its financial/inventory/audit ledgers.
+  const saleFirstTerminal=randomUUID();
+  await admin.query("BEGIN");
+  await admin.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
+  await admin.query(`INSERT INTO terminal_devices(tenant_id,terminal_id,store_id,cert_fingerprint_sha256,active)
+    VALUES($1,$2,$3,$4,true)`,
+    [tenantId,saleFirstTerminal,storeId,randomUUID().replace(/-/g,"").padEnd(64,"0")]);
+  await admin.query(`INSERT INTO terminal_sync_state(tenant_id,terminal_id,store_id)
+    VALUES($1,$2,$3)`,[tenantId,saleFirstTerminal,storeId]);
+  await admin.query("COMMIT");
+  const reverseWriter=new Client({connectionString:runtimeUrl});
+  await reverseWriter.connect();
+  let reverseTransaction=false,reverseQuarantineRejected=false;
+  try{
+    await reverseWriter.query("BEGIN");reverseTransaction=true;
+    await reverseWriter.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
+    await reverseWriter.query(`INSERT INTO sales
+      (sale_id,tenant_id,terminal_id,terminal_seq_no,currency,total_minor,catalog_version,
+       hlc_physical_ms,hlc_logical,client_recorded_at,edge_received_at,store_id)
+      VALUES($1,$2,$3,1,'THB',100,1,1700000000001,0,now(),now(),$4)`,
+      [randomUUID(),tenantId,saleFirstTerminal,storeId]);
+    await reverseWriter.query("SAVEPOINT quarantine_after_sale");
+    try{
+      await reverseWriter.query(`INSERT INTO terminal_sequence_quarantines
+        (tenant_id,terminal_id,idempotency_key,receipt_id,terminal_seq_no,payload_hash,
+         failure_code,failure_metadata,store_id,sale_id,hlc_physical_ms,hlc_logical,edge_received_at)
+        VALUES($1,$2,$3,$4,1,$5,'CI_POISON','{"reverse_fixture":true}'::jsonb,$6,$7,1700000000000,0,now())`,
+        [tenantId,saleFirstTerminal,`ci-sale-first-${randomUUID()}`,randomUUID(),"b".repeat(64),storeId,randomUUID()]);
+    }catch(error){
+      const e=error as {code?:string;message?:string};
+      reverseQuarantineRejected=e.code==="23514"&&String(e.message).includes("POS_QUARANTINE_SEQUENCE_ALREADY_COMMITTED");
+      await reverseWriter.query("ROLLBACK TO SAVEPOINT quarantine_after_sale");
+    }
+    await reverseWriter.query("ROLLBACK");reverseTransaction=false;
+  }finally{
+    if(reverseTransaction) await reverseWriter.query("ROLLBACK").catch(()=>undefined);
+    await reverseWriter.end().catch(()=>undefined);
+  }
+  if(!reverseQuarantineRejected) throw new Error("QUARANTINE_INSERT_COMMITTED_OVER_SALE_SEQUENCE");
+
   await recovery.connect();recoveryConnected=true;
   await recovery.query("BEGIN");
   await recovery.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
