@@ -345,4 +345,35 @@ BEGIN
     RAISE EXCEPTION 'STAGING_INVENTORY_ADMIN_PRIVILEGE_MISMATCH: table %, privilege %',
       violation.table_name,violation.privilege;
   END LOOP;
+
+  -- Cross-ledger sequence ownership must be enforced in both INSERT directions.
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger t
+    JOIN pg_class c ON c.oid=t.tgrelid
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relname='sales'
+      AND t.tgname='trg_guard_terminal_sequence_cross_ledger_sales'
+      AND t.tgfoid='public.guard_terminal_sequence_cross_ledger()'::regprocedure
+      AND NOT t.tgisinternal AND t.tgenabled='O'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger t
+    JOIN pg_class c ON c.oid=t.tgrelid
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relname='terminal_sequence_quarantines'
+      AND t.tgname='trg_guard_terminal_sequence_cross_ledger_quarantines'
+      AND t.tgfoid='public.guard_terminal_sequence_cross_ledger()'::regprocedure
+      AND NOT t.tgisinternal AND t.tgenabled='O'
+  ) THEN
+    RAISE EXCEPTION 'STAGING_TERMINAL_SEQUENCE_CROSS_LEDGER_INSERT_GUARDS_MISSING';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    WHERE p.oid='public.guard_terminal_sequence_cross_ledger()'::regprocedure
+      AND NOT p.prosecdef
+      AND p.proconfig @> ARRAY['search_path=pg_catalog, public, pg_temp']
+  ) THEN
+    RAISE EXCEPTION 'STAGING_TERMINAL_SEQUENCE_GUARD_FUNCTION_SECURITY_MISMATCH';
+  END IF;
+
 END $least_privilege_gate$;
