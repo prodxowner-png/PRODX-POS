@@ -170,6 +170,8 @@ jobs:
           psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/008_quarantine_void_disposition.sql 2>&1 | tee artifacts/logs/quarantine-void-disposition-migration-rerun.log
           psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/009_quarantine_sale_insert_serialization.sql 2>&1 | tee artifacts/logs/quarantine-sale-insert-serialization-migration.log
           psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/009_quarantine_sale_insert_serialization.sql 2>&1 | tee artifacts/logs/quarantine-sale-insert-serialization-migration-rerun.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/009_quarantine_sale_insert_serialization.sql 2>&1 | tee artifacts/logs/quarantine-sale-insert-serialization-migration.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/009_quarantine_sale_insert_serialization.sql 2>&1 | tee artifacts/logs/quarantine-sale-insert-serialization-migration-rerun.log
 
       - name: Gate 4.2 — Create isolated CI database roles
         id: create_roles
