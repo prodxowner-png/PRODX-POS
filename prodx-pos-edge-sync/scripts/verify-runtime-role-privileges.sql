@@ -277,6 +277,8 @@ BEGIN
       ('terminal_sequence_quarantines','INSERT'),('terminal_sequence_quarantines','UPDATE'),('terminal_sequence_quarantines','DELETE'),('terminal_sequence_quarantines','TRUNCATE'),('terminal_sequence_quarantines','REFERENCES'),('terminal_sequence_quarantines','TRIGGER'),
       ('terminal_sequence_quarantine_resolutions','UPDATE'),('terminal_sequence_quarantine_resolutions','DELETE'),
       ('terminal_sequence_quarantine_resolutions','TRUNCATE'),('terminal_sequence_quarantine_resolutions','REFERENCES'),('terminal_sequence_quarantine_resolutions','TRIGGER'),
+      ('terminal_sequence_resolution_order','UPDATE'),('terminal_sequence_resolution_order','DELETE'),
+      ('terminal_sequence_resolution_order','TRUNCATE'),('terminal_sequence_resolution_order','REFERENCES'),('terminal_sequence_resolution_order','TRIGGER'),
       ('sales','INSERT'),('sales','UPDATE'),('sales','DELETE'),('sales','TRUNCATE'),('sales','REFERENCES'),('sales','TRIGGER'),
       ('sale_lines','INSERT'),('sale_lines','UPDATE'),('sale_lines','DELETE'),('sale_lines','TRUNCATE'),('sale_lines','REFERENCES'),('sale_lines','TRIGGER'),
       ('pos_idempotency','INSERT'),('pos_idempotency','UPDATE'),('pos_idempotency','DELETE'),('pos_idempotency','TRUNCATE'),
