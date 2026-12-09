@@ -34,6 +34,8 @@ GRANT SELECT ON terminal_sequence_quarantine_resolutions,terminal_sequence_resol
 REVOKE INSERT ON terminal_sequence_resolutions FROM prodx_pos_worker;
 GRANT SELECT ON terminal_sequence_resolutions TO prodx_pos_worker;
 GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO prodx_pos_worker;
+-- The resolution-order generation sequence is reserved for the Recovery trigger.
+REVOKE ALL ON SEQUENCE public.terminal_sequence_resolution_generation_seq FROM prodx_pos_worker;
 
 -- Worker can advance only committed checkpoint columns. The migration trigger
 -- advances resolved columns in lockstep for an actual next-sequence commit.
@@ -51,13 +53,19 @@ GRANT UPDATE (store_id,last_committed_seq_no,last_hlc_physical_ms,last_hlc_logic
 
 -- Recovery connection: only the signed Recovery Admin route receives this binding.
 -- It can append resolution/audit rows and advance only the resolved checkpoint fields.
+-- Clear prior broad grants so this script remains least-privilege on reruns.
+REVOKE ALL PRIVILEGES ON TABLE terminal_sequence_resolution_order FROM prodx_pos_recovery;
+REVOKE INSERT (resolution_id,tenant_id,terminal_id,terminal_seq_no,generation)
+  ON terminal_sequence_resolution_order FROM prodx_pos_recovery;
+REVOKE ALL PRIVILEGES ON SEQUENCE public.terminal_sequence_resolution_generation_seq FROM prodx_pos_recovery;
 GRANT SELECT ON terminal_devices,pos_stores,sales,terminal_sync_state,
   terminal_sequence_failures,terminal_sequence_resolutions,terminal_sequence_retry_failures,
   terminal_sequence_quarantines,terminal_sequence_quarantine_resolutions,terminal_sequence_resolution_order
 TO prodx_pos_recovery;
-GRANT INSERT ON terminal_sequence_resolutions,terminal_sequence_quarantine_resolutions,
-  terminal_sequence_resolution_order,audit_logs TO prodx_pos_recovery;
-GRANT USAGE,SELECT ON SEQUENCE public.terminal_sequence_resolution_generation_seq TO prodx_pos_recovery;
+GRANT INSERT ON terminal_sequence_resolutions,terminal_sequence_quarantine_resolutions,audit_logs TO prodx_pos_recovery;
+GRANT INSERT (resolution_id,tenant_id,terminal_id,terminal_seq_no)
+  ON terminal_sequence_resolution_order TO prodx_pos_recovery;
+GRANT USAGE ON SEQUENCE public.terminal_sequence_resolution_generation_seq TO prodx_pos_recovery;
 GRANT INSERT (tenant_id,terminal_id,store_id) ON TABLE terminal_sync_state TO prodx_pos_recovery;
 GRANT UPDATE (last_resolved_seq_no,last_resolved_hlc_physical_ms,last_resolved_hlc_logical,updated_at)
   ON TABLE terminal_sync_state TO prodx_pos_recovery;
