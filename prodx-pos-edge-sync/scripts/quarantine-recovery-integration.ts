@@ -20,15 +20,16 @@ const env={
   HYPERDRIVE_RECOVERY:{connectionString:recoveryUrl}
 } as unknown as Env;
 
-async function seedQuarantine(sequence:number, trusted=true, targetTerminal=terminalId):Promise<string>{
+async function seedQuarantine(sequence:number, trusted=true, targetTerminal=terminalId,
+  hlcPhysicalMs=1700000000000,hlcLogical=0):Promise<string>{
   const quarantineId=randomUUID(),saleId=randomUUID(),receiptId=randomUUID(),key=`ci-quarantine-${sequence}-${randomUUID()}`;
   await admin.query(
     `INSERT INTO terminal_sequence_quarantines
       (quarantine_id,tenant_id,terminal_id,idempotency_key,receipt_id,terminal_seq_no,payload_hash,
        failure_code,failure_metadata,store_id,sale_id,hlc_physical_ms,hlc_logical,edge_received_at)
-     VALUES($1,$2,$3,$4,$5,$6,$7,'CI_POISON','{"ci_fixture":true}'::jsonb,$8,$9,1700000000000,0,now())`,
+     VALUES($1,$2,$3,$4,$5,$6,$7,'CI_POISON','{"ci_fixture":true}'::jsonb,$8,$9,$10,$11,now())`,
     [quarantineId,tenantId,targetTerminal,key,receiptId,sequence,trusted?"a".repeat(64):null,
-      trusted?storeId:null,trusted?saleId:null]
+      trusted?storeId:null,trusted?saleId:null,hlcPhysicalMs,hlcLogical]
   );
   return quarantineId;
 }
@@ -51,6 +52,35 @@ try{
     VALUES($1,$2,$3,0,0,0)`,[tenantId,terminalId,storeId]);
   await seedQuarantine(1,true);
   await admin.query("COMMIT");
+
+  // A lower physical HLC with a higher logical component must not be
+  // merged component-wise into the existing checkpoint tuple.
+  const olderHlcTerminalId=randomUUID();
+  await admin.query("BEGIN");
+  await admin.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
+  await admin.query(`INSERT INTO terminal_devices(tenant_id,terminal_id,store_id,cert_fingerprint_sha256,active)
+    VALUES($1,$2,$3,$4,true)`,[tenantId,olderHlcTerminalId,storeId,randomUUID().replace(/-/g,"").padEnd(64,"0")]);
+  await admin.query(`INSERT INTO terminal_sync_state
+    (tenant_id,terminal_id,store_id,last_resolved_seq_no,last_resolved_hlc_physical_ms,last_resolved_hlc_logical)
+    VALUES($1,$2,$3,0,0,0)`,[tenantId,olderHlcTerminalId,storeId]);
+  await admin.query("COMMIT");
+  await seedQuarantine(1,true,olderHlcTerminalId,1700000000100,5);
+  const firstHlcVoid=await resolveQuarantinedSequence(env,{tenantId,terminalId:olderHlcTerminalId,
+    terminalSeqNo:1,requestId:randomUUID(),actorSubject,reason:"Seed a valid prior HLC checkpoint"});
+  if(firstHlcVoid.checkpoint.last_resolved_seq_no!==1||
+     firstHlcVoid.checkpoint.last_resolved_hlc_physical_ms!==1700000000100||
+     firstHlcVoid.checkpoint.last_resolved_hlc_logical!==5)
+    throw new Error("QUARANTINE_VOID_PRIOR_HLC_FIXTURE_FAILED");
+  await seedQuarantine(2,true,olderHlcTerminalId,1700000000000,10);
+  const olderHlcVoid=await resolveQuarantinedSequence(env,{tenantId,terminalId:olderHlcTerminalId,
+    terminalSeqNo:2,requestId:randomUUID(),actorSubject,reason:"Preserve lexicographic HLC checkpoint"});
+  const olderHlcState=await admin.query<{physical:string;logical:number}>(
+    `SELECT last_resolved_hlc_physical_ms::text AS physical,last_resolved_hlc_logical AS logical
+       FROM terminal_sync_state WHERE tenant_id=$1 AND terminal_id=$2`,[tenantId,olderHlcTerminalId]);
+  if(olderHlcVoid.checkpoint.last_resolved_hlc_physical_ms!==1700000000100||
+     olderHlcVoid.checkpoint.last_resolved_hlc_logical!==5||
+     olderHlcState.rows[0]?.physical!=="1700000000100"||olderHlcState.rows[0]?.logical!==5)
+    throw new Error("QUARANTINE_VOID_CORRUPTED_LEXICOGRAPHIC_HLC_CHECKPOINT");
 
   const firstRequest=randomUUID();
   const first=await resolveQuarantinedSequence(env,{tenantId,terminalId,terminalSeqNo:1,requestId:firstRequest,
