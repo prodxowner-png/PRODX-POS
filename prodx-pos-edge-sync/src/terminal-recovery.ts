@@ -172,6 +172,8 @@ export async function readTerminalCheckpoint(
            FROM terminal_sequence_resolutions r
            JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
           WHERE r.failure_id=f.id
+            AND r.tenant_id=f.tenant_id AND r.terminal_id=f.terminal_id
+            AND r.terminal_seq_no=f.terminal_seq_no
           ORDER BY o.generation DESC
           LIMIT 1
        ) r ON true
@@ -585,9 +587,9 @@ export async function recordFailedSequence(
           `SELECT r.resolution_id::text AS resolution_id,r.disposition
              FROM terminal_sequence_resolutions r
              JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
-            WHERE r.failure_id=$1
+            WHERE r.failure_id=$1 AND r.tenant_id=$2 AND r.terminal_id=$3 AND r.terminal_seq_no=$4
             ORDER BY o.generation DESC LIMIT 1`,
-          [prior.id]
+          [prior.id,message.tenant_id,message.terminal_id,message.sale.terminal_seq_no]
         );
         const current = latest.rows[0];
         if (current?.disposition === "RETRY" &&
@@ -666,9 +668,9 @@ export async function recordFailedSequence(
       `SELECT r.resolution_id::text AS resolution_id,r.disposition
          FROM terminal_sequence_resolutions r
          JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
-        WHERE r.failure_id=$1
+        WHERE r.failure_id=$1 AND r.tenant_id=$2 AND r.terminal_id=$3 AND r.terminal_seq_no=$4
         ORDER BY o.generation DESC LIMIT 1`,
-      [row.id]
+      [row.id,message.tenant_id,message.terminal_id,message.sale.terminal_seq_no]
     );
     const current = latestResolution.rows[0];
     if (current?.disposition === "RETRY" &&
@@ -807,10 +809,10 @@ export async function resolveFailedSequence(
     const latest = await client.query<{ disposition: string }>(
       `SELECT r.disposition FROM terminal_sequence_resolutions r
         JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
-        WHERE r.failure_id=$1
+        WHERE r.failure_id=$1 AND r.tenant_id=$2 AND r.terminal_id=$3 AND r.terminal_seq_no=$4
         ORDER BY o.generation DESC
         LIMIT 1`,
-      [failure.id]
+      [failure.id,input.tenantId,input.terminalId,input.terminalSeqNo]
     );
     if (latest.rows[0]?.disposition === "VOID") {
       if (input.disposition !== "VOID") throw new Error("TERMINAL_SEQUENCE_ALREADY_VOIDED");
