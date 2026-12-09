@@ -204,6 +204,8 @@ WITH
          FROM terminal_sequence_resolutions r
          JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
         WHERE r.failure_id=f.id
+          AND r.tenant_id=f.tenant_id AND r.terminal_id=f.terminal_id
+          AND r.terminal_seq_no=f.terminal_seq_no
         ORDER BY o.generation DESC
         LIMIT 1
      ) r ON TRUE
