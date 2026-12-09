@@ -62,11 +62,18 @@ try{
     VALUES($1,$2,$3,$4,true)`,[tenantId,olderHlcTerminalId,storeId,randomUUID().replace(/-/g,"").padEnd(64,"0")]);
   await admin.query(`INSERT INTO terminal_sync_state
     (tenant_id,terminal_id,store_id,last_resolved_seq_no,last_resolved_hlc_physical_ms,last_resolved_hlc_logical)
-    VALUES($1,$2,$3,0,1700000000100,5)`,[tenantId,olderHlcTerminalId,storeId]);
+    VALUES($1,$2,$3,0,0,0)`,[tenantId,olderHlcTerminalId,storeId]);
   await admin.query("COMMIT");
-  await seedQuarantine(1,true,olderHlcTerminalId,1700000000000,10);
+  await seedQuarantine(1,true,olderHlcTerminalId,1700000000100,5);
+  const firstHlcVoid=await resolveQuarantinedSequence(env,{tenantId,terminalId:olderHlcTerminalId,
+    terminalSeqNo:1,requestId:randomUUID(),actorSubject,reason:"Seed a valid prior HLC checkpoint"});
+  if(firstHlcVoid.checkpoint.last_resolved_seq_no!==1||
+     firstHlcVoid.checkpoint.last_resolved_hlc_physical_ms!==1700000000100||
+     firstHlcVoid.checkpoint.last_resolved_hlc_logical!==5)
+    throw new Error("QUARANTINE_VOID_PRIOR_HLC_FIXTURE_FAILED");
+  await seedQuarantine(2,true,olderHlcTerminalId,1700000000000,10);
   const olderHlcVoid=await resolveQuarantinedSequence(env,{tenantId,terminalId:olderHlcTerminalId,
-    terminalSeqNo:1,requestId:randomUUID(),actorSubject,reason:"Preserve lexicographic HLC checkpoint"});
+    terminalSeqNo:2,requestId:randomUUID(),actorSubject,reason:"Preserve lexicographic HLC checkpoint"});
   const olderHlcState=await admin.query<{physical:string;logical:number}>(
     `SELECT last_resolved_hlc_physical_ms::text AS physical,last_resolved_hlc_logical AS logical
        FROM terminal_sync_state WHERE tenant_id=$1 AND terminal_id=$2`,[tenantId,olderHlcTerminalId]);
