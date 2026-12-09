@@ -4,7 +4,7 @@ import { assertDisposableCiDatabaseTriple } from "./test-database-guard.js";
 import { canonicalize, sha256Hex } from "../src/canonical.js";
 import { signCatalogPriceProofs } from "../src/catalog-crypto.js";
 import { commitSale, PermanentDataError } from "../src/postgres.js";
-import { recordFailedSequence, resolveFailedSequence } from "../src/terminal-recovery.js";
+import { readTerminalCheckpoint, recordFailedSequence, resolveFailedSequence } from "../src/terminal-recovery.js";
 import { verifyTerminalCertificate } from "../src/auth.js";
 import type { OfflineSale, QueueSale } from "../src/contracts.js";
 
@@ -188,6 +188,16 @@ try{
   const retryMessage=await makeRecoveryMessage(2);
   await expectRecoverableStockFailure(retryMessage);
 
+  // A durable failure blocks a sale until an exact, current RETRY authorization
+  // is attached to the original immutable Queue envelope.
+  let unauthorisedRetryRejected=false;
+  try { await commitSale(runtimeEnv,retryMessage); }
+  catch(error) {
+    unauthorisedRetryRejected=error instanceof PermanentDataError &&
+      error.message==="TERMINAL_SEQUENCE_RETRY_AUTHORIZATION_REQUIRED";
+  }
+  if(!unauthorisedRetryRejected) throw new Error("FAILED_SEQUENCE_COMMITTED_WITHOUT_RETRY_AUTHORIZATION");
+
   // The separate Recovery login must retain FORCE RLS and must not see another tenant's failure.
   const recoveryRlsProbe=new Client({connectionString:recoveryUrl});
   try {
@@ -279,6 +289,14 @@ try{
     throw new Error("SECOND_RETRY_AUTHORIZATION_DID_NOT_SUPERSEDE_FAILED_ATTEMPT");
   }
   if(!retryAgainResolution.resolution_id) throw new Error("SECOND_RETRY_RESOLUTION_ID_MISSING");
+  // The prior RETRY generation is stale even though its payload identity is exact.
+  let staleRetryCommitRejected=false;
+  try { await commitSale(runtimeEnv,retryMessage); }
+  catch(error) {
+    staleRetryCommitRejected=error instanceof PermanentDataError &&
+      error.message==="TERMINAL_SEQUENCE_RETRY_AUTHORIZATION_REQUIRED";
+  }
+  if(!staleRetryCommitRejected) throw new Error("STALE_RETRY_GENERATION_COMMITTED_SALE");
   const staleRetryDelivery=await recordFailedSequence(runtimeEnv,retryMessage,"INSUFFICIENT_STOCK");
   if(staleRetryDelivery!=="retry") throw new Error("STALE_RETRY_GENERATION_WAS_NOT_FENCED");
   retryMessage.recovery_resolution_id=retryAgainResolution.resolution_id;
