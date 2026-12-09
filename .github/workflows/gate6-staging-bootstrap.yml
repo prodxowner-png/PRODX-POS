@@ -144,6 +144,7 @@ jobs:
             'prodx-pos-edge-sync/migrations/005_terminal_failure_sale_snapshot.sql',
             'prodx-pos-edge-sync/migrations/008_quarantine_void_disposition.sql',
             'prodx-pos-edge-sync/migrations/009_quarantine_sale_insert_serialization.sql',
+            'prodx-pos-edge-sync/migrations/010_terminal_sequence_resolution_generation.sql',
             'prodx-pos-edge-sync/scripts/grant-runtime-role.sql',
             'prodx-pos-edge-sync/scripts/verify-runtime-role-privileges.sql',
             'prodx-pos-edge-sync/scripts/rls-smoke.sql',
