@@ -568,18 +568,20 @@ try{
     commitSale(runtimeEnv,commitRetryMessage),
     resolveFailedSequence(runtimeEnv,commitRetryInput)
   ]);
-  if (commitRetrySettled.status==="rejected") {
-    throw new Error(`COMMIT_VS_RETRY_COMMIT_FAILED:${commitRetrySettled.reason instanceof Error?commitRetrySettled.reason.message:"unknown"}`);
+  if (commitRetrySettled.status!=="rejected" ||
+      !(commitRetrySettled.reason instanceof PermanentDataError) ||
+      commitRetrySettled.reason.message!=="TERMINAL_SEQUENCE_RETRY_AUTHORIZATION_REQUIRED") {
+    throw new Error("COMMIT_VS_RETRY_RACE_ALLOWED_UNAUTHORIZED_SALE");
   }
-  if (retryRaceSettled.status==="rejected") {
-    throw new Error(`COMMIT_VS_RETRY_RESOLUTION_FAILED:${retryRaceSettled.reason instanceof Error?retryRaceSettled.reason.message:"unknown"}`);
+  if (retryRaceSettled.status!=="fulfilled" || retryRaceSettled.value.outcome!=="RETRY" ||
+      !retryRaceSettled.value.resolution_id) {
+    throw new Error(`COMMIT_VS_RETRY_RESOLUTION_FAILED:${retryRaceSettled.status==="rejected"&&retryRaceSettled.reason instanceof Error?retryRaceSettled.reason.message:"missing RETRY resolution"}`);
   }
-  const commitRetryResult=commitRetrySettled.value;
   const retryRaceResult=retryRaceSettled.value;
-  if ((commitRetryResult!=="committed" && commitRetryResult!=="duplicate") ||
-      (retryRaceResult.outcome!=="RETRY" && retryRaceResult.outcome!=="COMMITTED")) {
-    throw new Error("COMMIT_VS_RETRY_RACE_DID_NOT_CONVERGE");
-  }
+  commitRetryMessage.recovery_resolution_id=retryRaceResult.resolution_id;
+  const authorizedRetryResult=await commitSale(runtimeEnv,commitRetryMessage);
+  if(authorizedRetryResult!=="committed"&&authorizedRetryResult!=="duplicate")
+    throw new Error("AUTHORIZED_RETRY_DID_NOT_COMMIT");
   const retryRaceReplay=await resolveFailedSequence(runtimeEnv,commitRetryInput);
   const retryRaceState=await admin.query(
     `SELECT COUNT(*)::int AS sales,
