@@ -221,7 +221,7 @@ WITH
         OR EXISTS (
           SELECT 1 FROM prior_sequence_failure f
            WHERE f.disposition='RETRY'
-             AND f.resolution_id=$18::uuid
+             AND f.resolution_id=$18::uuid::text
              AND f.idempotency_key=$3
              AND f.payload_hash=$5
              AND f.sale_id=$6::uuid::text
