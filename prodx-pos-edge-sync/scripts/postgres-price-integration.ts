@@ -578,7 +578,7 @@ try{
     throw new Error(`COMMIT_VS_RETRY_RESOLUTION_FAILED:${retryRaceSettled.status==="rejected"&&retryRaceSettled.reason instanceof Error?retryRaceSettled.reason.message:"missing RETRY resolution"}`);
   }
   const retryRaceResult=retryRaceSettled.value;
-  commitRetryMessage.recovery_resolution_id=retryRaceResult.resolution_id;
+  commitRetryMessage.recovery_resolution_id=retryRaceResult.resolution_id!;
   const authorizedRetryResult=await commitSale(runtimeEnv,commitRetryMessage);
   if(authorizedRetryResult!=="committed"&&authorizedRetryResult!=="duplicate")
     throw new Error("AUTHORIZED_RETRY_DID_NOT_COMMIT");
