@@ -760,6 +760,66 @@ try{
     await generationReader.end().catch(()=>undefined);
   }
 
+  // Reconciliation must inspect the latest disposition, not accept any historic
+  // VOID. A later RETRY on a snapshotless failure is an integrity anomaly.
+  const staleVoidMessage=await makeRecoveryMessage(10);
+  await admin.query("BEGIN");
+  try{
+    await admin.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
+    const staleVoidFailure=await admin.query<{id:string}>(
+      `INSERT INTO terminal_sequence_failures
+        (tenant_id,terminal_id,store_id,terminal_seq_no,sale_id,idempotency_key,receipt_id,
+         payload_hash,hlc_physical_ms,hlc_logical,failure_code,failure_metadata,failed_at)
+       VALUES($1,$2,$3,10,$4,$5,$6,$7,$8,$9,'LEGACY_SNAPSHOTLESS_ORDER_CI',
+         $10::jsonb,now()) RETURNING id::text AS id`,
+      [tenantId,terminalId,storeId,staleVoidMessage.sale.sale_id,staleVoidMessage.idempotency_key,
+       staleVoidMessage.receipt_id,staleVoidMessage.payload_hash,staleVoidMessage.sale.hlc.physical_ms,
+       staleVoidMessage.sale.hlc.logical,JSON.stringify({
+         edge_received_at:staleVoidMessage.edge_received_at,do_name:staleVoidMessage.do_name,
+         store_id:storeId,terminal_id:terminalId,sale_id:staleVoidMessage.sale.sale_id,
+         idempotency_key:staleVoidMessage.idempotency_key,receipt_id:staleVoidMessage.receipt_id,
+         failure_code:"LEGACY_SNAPSHOTLESS_ORDER_CI"
+       })]
+    );
+    const staleVoidFailureId=staleVoidFailure.rows[0]?.id;
+    if(!staleVoidFailureId) throw new Error("SNAPSHOTLESS_LATEST_DISPOSITION_FIXTURE_MISSING");
+    for(const disposition of ["VOID","RETRY"] as const){
+      await admin.query(
+        `INSERT INTO terminal_sequence_resolutions
+          (tenant_id,terminal_id,terminal_seq_no,failure_id,idempotency_key,payload_hash,
+           disposition,request_id,actor_id,actor_subject,reason,created_at)
+         VALUES($1,$2,10,$3,$4,$5,$6,$7,$8,$9,$10,now())`,
+        [tenantId,terminalId,staleVoidFailureId,staleVoidMessage.idempotency_key,
+         staleVoidMessage.payload_hash,disposition,randomUUID(),randomUUID(),
+         `ci-snapshotless-${disposition.toLowerCase()}`,
+         `fixture for latest disposition check: ${disposition}`]
+      );
+    }
+    const staleVoidCheck=await admin.query<{count:number}>(
+      `SELECT COUNT(*)::int AS count
+         FROM terminal_sequence_failures f
+        WHERE f.tenant_id=$1 AND f.terminal_id=$2 AND f.terminal_seq_no=10
+          AND f.sale_snapshot IS NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM sales s
+             WHERE s.tenant_id=f.tenant_id AND s.terminal_id=f.terminal_id
+               AND s.terminal_seq_no=f.terminal_seq_no AND s.sale_id=f.sale_id
+          )
+          AND COALESCE((
+            SELECT r.disposition
+              FROM terminal_sequence_resolutions r
+              JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
+             WHERE r.failure_id=f.id
+             ORDER BY o.generation DESC LIMIT 1
+          ),'') <> 'VOID'`,
+      [tenantId,terminalId]
+    );
+    if(Number(staleVoidCheck.rows[0]?.count)!==1)
+      throw new Error("RECONCILIATION_ACCEPTED_HISTORIC_VOID_WITH_LATER_SNAPSHOTLESS_RETRY");
+  }finally{
+    await admin.query("ROLLBACK").catch(()=>undefined);
+  }
+
   const recoveryAudit=await admin.query(
     `SELECT action FROM audit_logs WHERE tenant_id=$1
       AND action IN ('POS_TERMINAL_SEQUENCE_FAILED','POS_TERMINAL_SEQUENCE_RETRY_AUTHORIZED',
