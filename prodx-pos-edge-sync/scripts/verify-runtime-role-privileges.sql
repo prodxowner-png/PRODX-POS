@@ -293,6 +293,18 @@ BEGIN
   END LOOP;
 
   IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    WHERE p.oid='public.record_terminal_sequence_resolution_order()'::regprocedure
+      AND NOT p.prosecdef
+      AND EXISTS (
+        SELECT 1 FROM unnest(p.proconfig) AS setting(value)
+         WHERE replace(setting.value,' ','')='search_path=pg_catalog,public,pg_temp'
+      )
+  ) THEN
+    RAISE EXCEPTION 'STAGING_TERMINAL_RESOLUTION_ORDER_FUNCTION_SECURITY_MISMATCH';
+  END IF;
+
+  IF NOT EXISTS (
     SELECT 1 FROM pg_trigger t
     JOIN pg_class c ON c.oid=t.tgrelid
     JOIN pg_namespace n ON n.oid=c.relnamespace
