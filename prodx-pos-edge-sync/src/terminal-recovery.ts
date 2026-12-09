@@ -391,7 +391,7 @@ async function recordRetryAttemptFailure(
   }
 }
 
-/** Persist minimal immutable evidence for a poison receipt that cannot enter sequence recovery. */
+/** Persist minimal immutable evidence plus independently validated identifiers for a poison receipt. */
 export async function recordQuarantinedFailure(
   env: Env,
   message: Partial<QueueSale>,
@@ -403,12 +403,14 @@ export async function recordQuarantinedFailure(
       message.idempotency_key.length < 16 || message.idempotency_key.length > 200) {
     throw new Error("UNROUTABLE_QUARANTINE_IDENTITY");
   }
-  const receiptId = typeof message.receipt_id === "string" && UUID.test(message.receipt_id)
-    ? message.receipt_id : null;
-  const sequence = safeInteger(message.sale?.terminal_seq_no, 1)
-    ? message.sale.terminal_seq_no : null;
-  const payloadHash = typeof message.payload_hash === "string" && HASH.test(message.payload_hash)
-    ? message.payload_hash : null;
+  const receiptId = typeof message.receipt_id === "string" && UUID.test(message.receipt_id) ? message.receipt_id : null;
+  const sequence = safeInteger(message.sale?.terminal_seq_no, 1) ? message.sale.terminal_seq_no : null;
+  const saleId = typeof message.sale?.sale_id === "string" && UUID.test(message.sale.sale_id) ? message.sale.sale_id : null;
+  const payloadHash = typeof message.payload_hash === "string" && HASH.test(message.payload_hash) ? message.payload_hash : null;
+  const physical = safeInteger(message.sale?.hlc?.physical_ms) ? message.sale.hlc.physical_ms : null;
+  const logical = safeInteger(message.sale?.hlc?.logical) ? message.sale.hlc.logical : null;
+  const edgeTime = typeof message.edge_received_at === "string" && Number.isFinite(Date.parse(message.edge_received_at))
+    ? new Date(message.edge_received_at).toISOString() : null;
   const failureCode = normalizedFailureCode(rawFailureCode);
   const metadata = {
     recovery_eligible: false,
@@ -421,36 +423,40 @@ export async function recordQuarantinedFailure(
     await client.connect();
     await client.query("BEGIN");
     await client.query("SELECT set_config('app.current_tenant_id',$1,true)", [message.tenant_id]);
+    const mapping = await client.query<{store_id:string}>(
+      `SELECT DISTINCT d.store_id::text AS store_id FROM terminal_devices d
+         JOIN pos_stores st ON st.tenant_id=d.tenant_id AND st.id=d.store_id AND st.active=true
+        WHERE d.tenant_id=$1 AND d.terminal_id=$2`,
+      [message.tenant_id,message.terminal_id]
+    );
+    const storeId = mapping.rows.length === 1 ? mapping.rows[0]!.store_id : null;
     await client.query(
       `INSERT INTO terminal_sequence_quarantines
          (tenant_id,terminal_id,idempotency_key,receipt_id,terminal_seq_no,payload_hash,
-          failure_code,failure_metadata,quarantined_at)
-       VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb,now())
+          failure_code,failure_metadata,quarantined_at,store_id,sale_id,hlc_physical_ms,hlc_logical,edge_received_at)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb,now(),$9,$10,$11,$12,$13)
        ON CONFLICT (tenant_id,terminal_id,idempotency_key) DO NOTHING`,
       [message.tenant_id,message.terminal_id,message.idempotency_key,receiptId,sequence,payloadHash,
-       failureCode,JSON.stringify(metadata)]
+       failureCode,JSON.stringify(metadata),storeId,saleId,physical,physical===null||logical===null?null:logical,edgeTime]
     );
     const existing = await client.query<{
-      receipt_id: string | null; terminal_seq_no: string | null; payload_hash: string | null;
+      receipt_id:string|null;terminal_seq_no:string|null;payload_hash:string|null;store_id:string|null;sale_id:string|null;
     }>(
-      `SELECT receipt_id::text AS receipt_id,terminal_seq_no::text AS terminal_seq_no,payload_hash
+      `SELECT receipt_id::text AS receipt_id,terminal_seq_no::text AS terminal_seq_no,payload_hash,
+              store_id::text AS store_id,sale_id::text AS sale_id
          FROM terminal_sequence_quarantines
         WHERE tenant_id=$1 AND terminal_id=$2 AND idempotency_key=$3`,
       [message.tenant_id,message.terminal_id,message.idempotency_key]
     );
-    const row = existing.rows[0];
-    if (!row || (receiptId && row.receipt_id !== receiptId) ||
-        (sequence !== null && Number(row.terminal_seq_no) !== sequence) ||
-        (payloadHash && row.payload_hash?.trim() !== payloadHash)) {
-      throw new Error("TERMINAL_SEQUENCE_QUARANTINE_IDENTITY_CONFLICT");
-    }
+    const row=existing.rows[0];
+    if(!row||(receiptId&&row.receipt_id!==receiptId)||(sequence!==null&&Number(row.terminal_seq_no)!==sequence)||
+       (payloadHash&&row.payload_hash?.trim()!==payloadHash)||(saleId&&row.sale_id!==saleId)||
+       (storeId&&row.store_id!==storeId)) throw new Error("TERMINAL_SEQUENCE_QUARANTINE_IDENTITY_CONFLICT");
     await client.query("COMMIT");
-  } catch (error) {
-    await client.query("ROLLBACK").catch(() => undefined);
+  } catch(error) {
+    await client.query("ROLLBACK").catch(()=>undefined);
     throw error;
-  } finally {
-    await client.end().catch(() => undefined);
-  }
+  } finally { await client.end().catch(()=>undefined); }
 }
 
 export async function recordFailedSequence(

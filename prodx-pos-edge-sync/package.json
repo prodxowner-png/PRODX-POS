@@ -15,14 +15,15 @@
     "integration:postgres": "tsx scripts/postgres-price-integration.ts",
     "integration:inventory": "tsx scripts/inventory-integrity-integration.ts",
     "export:do-health": "tsx scripts/export-do-health.ts",
-    "verify:ci": "npm run typecheck && npm run test:edge && npm run migration:preflight && npm run integration:postgres && npm run integration:inventory && npm run integration:terminal-recovery && npm run chaos",
+    "verify:ci": "npm run typecheck && npm run test:edge && npm run migration:preflight && npm run integration:postgres && npm run integration:inventory && npm run integration:terminal-recovery && npm run integration:quarantine-recovery && npm run chaos",
     "migration:preflight": "tsx scripts/store-migration-preflight-integration.ts",
-    "integration:terminal-recovery": "tsx scripts/terminal-recovery-checkpoint-integration.ts"
+    "integration:terminal-recovery": "tsx scripts/terminal-recovery-checkpoint-integration.ts",
+    "integration:quarantine-recovery": "tsx scripts/quarantine-recovery-integration.ts"
   },
   "dependencies": {
     "jose": "^6.1.0",
     "pg": "^8.16.3",
-    "undici": "^7.16.0"
+    "undici": "7.30.4"
   },
   "devDependencies": {
     "@types/pg": "^8.15.5",
@@ -32,5 +33,9 @@
     "vitest": "^4.1.0",
     "tsx": "^4.20.0",
     "@types/node": "^22.19.0"
+  },
+  "overrides": {
+    "undici": "7.30.4",
+    "ws": "8.23.1"
   }
 }
