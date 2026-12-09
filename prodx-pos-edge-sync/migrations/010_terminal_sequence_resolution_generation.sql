@@ -32,6 +32,10 @@ FOR EACH ROW EXECUTE FUNCTION public.prevent_ledger_mutation();
 REVOKE ALL ON TABLE public.terminal_sequence_resolution_order FROM PUBLIC;
 REVOKE ALL ON SEQUENCE public.terminal_sequence_resolution_generation_seq FROM PUBLIC;
 
+-- Prevent concurrent resolution INSERTs from slipping between backfill and
+-- installation of the AFTER INSERT mapping trigger.
+LOCK TABLE public.terminal_sequence_resolutions IN SHARE ROW EXCLUSIVE MODE;
+
 -- Backfill order without mutating the original append-only resolution ledger.
 -- Existing rows preserve the previous created_at/resolution_id order; new rows
 -- receive a strictly increasing global generation from the dedicated sequence.
