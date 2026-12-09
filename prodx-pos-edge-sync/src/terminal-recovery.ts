@@ -778,9 +778,10 @@ export async function resolveFailedSequence(
     const failureResult = await client.query<{
       id: string; store_id: string; sale_id: string; idempotency_key: string; receipt_id: string;
       payload_hash: string; hlc_physical_ms: string; hlc_logical: number; failure_code: string;
+      sale_snapshot: QueueSale["sale"] | null;
     }>(
       `SELECT id::text AS id,store_id::text AS store_id,sale_id::text AS sale_id,idempotency_key,receipt_id::text AS receipt_id,
-              payload_hash,hlc_physical_ms::text AS hlc_physical_ms,hlc_logical,failure_code
+              payload_hash,hlc_physical_ms::text AS hlc_physical_ms,hlc_logical,failure_code,sale_snapshot
          FROM terminal_sequence_failures
         WHERE tenant_id=$1 AND terminal_id=$2 AND terminal_seq_no=$3`,
       [input.tenantId,input.terminalId,input.terminalSeqNo]
@@ -816,6 +817,9 @@ export async function resolveFailedSequence(
       const checkpoint = await readTerminalCheckpoint(client,input.tenantId,input.terminalId,storeId,[{terminal_seq_no:input.terminalSeqNo}]);
       await client.query("COMMIT");
       return { resolution_id: null, outcome: "VOIDED", checkpoint };
+    }
+    if (input.disposition === "RETRY" && !failure.sale_snapshot) {
+      throw new Error("TERMINAL_SEQUENCE_RETRY_SNAPSHOT_MISSING");
     }
     const lastResolved = Number(state.last_resolved_seq_no);
     if (lastResolved !== input.terminalSeqNo - 1) {
