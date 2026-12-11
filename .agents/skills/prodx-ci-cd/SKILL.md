@@ -31,5 +31,11 @@ description: Reviews PRODX-POS CI/CD workflows, security checks, migration gates
 - [ ] Migrations, smoke tests, rollback, and post-deploy verification are defined.
 - [ ] Ruleset enforcement is active and cannot be bypassed by normal merges.
 
+## Failure cases
+- A required workflow is skipped, weakened, cancelled, or green only for a commit other than the candidate HEAD.
+- A deployment artifact cannot be traced to the reviewed source commit or dependency lockfile.
+- A migration or deployment partially succeeds and the rollback/compensation path is unsafe for persisted data.
+- A fork or untrusted workflow gains access to privileged runners, deployment credentials, or repository secrets.
+
 ## Evidence contract
 Cite workflow/run IDs, exact SHA, branch/ruleset state, deployment ID/commit, and post-deploy probes. If ruleset enforcement is disabled or production smoke fails, report the release gate as **FAIL/BLOCKED** as appropriate; do not declare release-ready based on passing unit/code workflows alone.

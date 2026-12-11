@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   validate:
-    name: Validate engineering skill metadata and evidence contracts
+    name: Validate engineering skill metadata, checklists, failure cases, and evidence contracts
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -38,7 +38,7 @@ jobs:
         run: python3 -B .agents/skills/ui-ux-pro-max/scripts/test_regressions.py
       - name: Run Frontend Design script regression tests
         run: node --test .agents/skills/frontend-design/scripts/frontend-design-scripts.test.mjs
-      - name: Validate skill pack
+      - name: Validate skill metadata, index coverage, evidence vocabulary, checklists, and failure cases
         run: node scripts/validate-engineering-skills.mjs
       - name: Run validator regression tests
         run: node --test scripts/validate-engineering-skills.test.mjs

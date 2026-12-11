@@ -29,5 +29,11 @@ description: Audits PRODX-POS logs, metrics, traces, request correlation, audit 
 - [ ] Alerts are configured, tested, and have runbooks/owners.
 - [ ] Audit events are durable and independently queryable.
 
+## Failure cases
+- Logs, traces, metrics, or alerts expose credentials, tokens, payment data, or sensitive customer payloads.
+- A readiness probe reports healthy while a required database/provider dependency is unavailable.
+- Missing correlation identifiers prevent a financial, inventory, or sync event from being traced end-to-end.
+- An alert is configured but delivery, ownership, escalation, and runbook execution have never been verified.
+
 ## Evidence contract
 Provide representative safe log records, test names, metric/alert configuration, and a verified alert delivery or operational drill. Code that emits a log is not proof that an alert fires. Mark missing runtime wiring **UNVERIFIED** or **BLOCKED**.
