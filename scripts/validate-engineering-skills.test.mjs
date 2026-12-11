@@ -107,3 +107,24 @@ test('rejects a missing status from the shared evidence vocabulary', () => {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('rejects a first-party skill without an evidence or review output contract', () => {
+  const root = fixture();
+  try {
+    const skills = path.join(root, '.agents', 'skills');
+    const oldDir = path.join(skills, 'sample-skill');
+    const newDir = path.join(skills, 'prodx-sample');
+    fs.renameSync(oldDir, newDir);
+    fs.writeFileSync(
+      path.join(skills, 'README.md'),
+      '# Skills\n## Required evidence vocabulary\nPASS FAIL BLOCKED UNVERIFIED NOT APPLICABLE\n- [prodx-sample](prodx-sample/SKILL.md)\n',
+    );
+    fs.writeFileSync(
+      path.join(newDir, 'SKILL.md'),
+      '---\nname: prodx-sample\ndescription: A test skill.\n---\n\n## Checklist\n- [ ] Check it.\n\n## Failure cases\n- Duplicate request.\n',
+    );
+    assert.ok(validateSkills(root).some((error) => error.includes('missing Evidence contract or review Output Contract section')));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
