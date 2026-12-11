@@ -124,9 +124,14 @@ export async function resolveQuarantinedSequence(env:Env,input:QuarantineVoidInp
        actorIdFor(input.tenantId,input.actorSubject.trim()),input.actorSubject.trim(),input.reason.trim()]);
     const resolutionId=inserted.rows[0]!.resolution_id;
     await client.query(`UPDATE terminal_sync_state SET last_resolved_seq_no=$3,
-      last_resolved_hlc_physical_ms=GREATEST(last_resolved_hlc_physical_ms,COALESCE($4::bigint,last_resolved_hlc_physical_ms)),
-      last_resolved_hlc_logical=CASE WHEN COALESCE($4::bigint,last_resolved_hlc_physical_ms)>last_resolved_hlc_physical_ms
-        THEN COALESCE($5::integer,0) ELSE GREATEST(last_resolved_hlc_logical,COALESCE($5::integer,0)) END,
+      last_resolved_hlc_physical_ms=CASE
+        WHEN $4::bigint IS NOT NULL
+         AND (last_resolved_hlc_physical_ms,last_resolved_hlc_logical)<($4::bigint,$5::integer)
+        THEN $4::bigint ELSE last_resolved_hlc_physical_ms END,
+      last_resolved_hlc_logical=CASE
+        WHEN $4::bigint IS NOT NULL
+         AND (last_resolved_hlc_physical_ms,last_resolved_hlc_logical)<($4::bigint,$5::integer)
+        THEN $5::integer ELSE last_resolved_hlc_logical END,
       updated_at=now() WHERE tenant_id=$1 AND terminal_id=$2`,
       [input.tenantId,input.terminalId,input.terminalSeqNo,row.hlc_physical_ms,row.hlc_logical]);
     await client.query(`INSERT INTO audit_logs(tenant_id,actor_type,actor_id,action,entity_type,entity_id,payload_hash,

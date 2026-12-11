@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import { assertDisposableCiDatabaseTriple } from "./test-database-guard.js";
 import { resolveQuarantinedSequence } from "../src/quarantine-recovery.js";
-import { recordQuarantinedFailure } from "../src/terminal-recovery.js";
+import { recordQuarantinedFailure, resolveFailedSequence } from "../src/terminal-recovery.js";
 
 const {adminUrl,runtimeUrl,recoveryUrl}=assertDisposableCiDatabaseTriple(
   process.env.ADMIN_DATABASE_URL ?? process.env.DATABASE_URL,
@@ -20,17 +20,41 @@ const env={
   HYPERDRIVE_RECOVERY:{connectionString:recoveryUrl}
 } as unknown as Env;
 
-async function seedQuarantine(sequence:number, trusted=true, targetTerminal=terminalId):Promise<string>{
+async function seedQuarantine(sequence:number, trusted=true, targetTerminal=terminalId,
+  hlcPhysicalMs=1700000000000,hlcLogical=0):Promise<string>{
   const quarantineId=randomUUID(),saleId=randomUUID(),receiptId=randomUUID(),key=`ci-quarantine-${sequence}-${randomUUID()}`;
   await admin.query(
     `INSERT INTO terminal_sequence_quarantines
       (quarantine_id,tenant_id,terminal_id,idempotency_key,receipt_id,terminal_seq_no,payload_hash,
        failure_code,failure_metadata,store_id,sale_id,hlc_physical_ms,hlc_logical,edge_received_at)
-     VALUES($1,$2,$3,$4,$5,$6,$7,'CI_POISON','{"ci_fixture":true}'::jsonb,$8,$9,1700000000000,0,now())`,
+     VALUES($1,$2,$3,$4,$5,$6,$7,'CI_POISON','{"ci_fixture":true}'::jsonb,$8,$9,$10,$11,now())`,
     [quarantineId,tenantId,targetTerminal,key,receiptId,sequence,trusted?"a".repeat(64):null,
-      trusted?storeId:null,trusted?saleId:null]
+      trusted?storeId:null,trusted?saleId:null,hlcPhysicalMs,hlcLogical]
   );
   return quarantineId;
+}
+
+async function seedResolutionFixture(
+  fixtureTenantId:string,fixtureTerminalId:string,fixtureStoreId:string,marker:string
+):Promise<string>{
+  const failureId=randomUUID(),saleId=randomUUID(),receiptId=randomUUID();
+  const requestId=randomUUID();
+  const edgeReceivedAt=new Date().toISOString();
+  const doName=`${fixtureTenantId}:${fixtureTerminalId}`;
+  const idempotencyKey=`ci-rls-${marker}-${randomUUID()}`;
+  const payloadHash=(marker==="own"?"f":"e").repeat(64);
+  await admin.query(
+    `INSERT INTO terminal_sequence_failures
+      (id,tenant_id,terminal_id,store_id,terminal_seq_no,sale_id,idempotency_key,receipt_id,
+       payload_hash,hlc_physical_ms,hlc_logical,failure_code,failure_metadata,failed_at)
+     VALUES($1,$2,$3,$4,1,$5,$6,$7,$8,1700000000999,0,'CI_RLS_FIXTURE',$9::jsonb,now())`,
+    [failureId,fixtureTenantId,fixtureTerminalId,fixtureStoreId,saleId,idempotencyKey,receiptId,
+      payloadHash,JSON.stringify({
+        ci_fixture:true,tenant_scope:marker,edge_received_at:edgeReceivedAt,
+        do_name:doName,store_id:fixtureStoreId
+      })]
+  );
+  return requestId;
 }
 
 let adminConnected=false,recoveryConnected=false,workerConnected=false;
@@ -51,6 +75,35 @@ try{
     VALUES($1,$2,$3,0,0,0)`,[tenantId,terminalId,storeId]);
   await seedQuarantine(1,true);
   await admin.query("COMMIT");
+
+  // A lower physical HLC with a higher logical component must not be
+  // merged component-wise into the existing checkpoint tuple.
+  const olderHlcTerminalId=randomUUID();
+  await admin.query("BEGIN");
+  await admin.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
+  await admin.query(`INSERT INTO terminal_devices(tenant_id,terminal_id,store_id,cert_fingerprint_sha256,active)
+    VALUES($1,$2,$3,$4,true)`,[tenantId,olderHlcTerminalId,storeId,randomUUID().replace(/-/g,"").padEnd(64,"0")]);
+  await admin.query(`INSERT INTO terminal_sync_state
+    (tenant_id,terminal_id,store_id,last_resolved_seq_no,last_resolved_hlc_physical_ms,last_resolved_hlc_logical)
+    VALUES($1,$2,$3,0,0,0)`,[tenantId,olderHlcTerminalId,storeId]);
+  await admin.query("COMMIT");
+  await seedQuarantine(1,true,olderHlcTerminalId,1700000000100,5);
+  const firstHlcVoid=await resolveQuarantinedSequence(env,{tenantId,terminalId:olderHlcTerminalId,
+    terminalSeqNo:1,requestId:randomUUID(),actorSubject,reason:"Seed a valid prior HLC checkpoint"});
+  if(firstHlcVoid.checkpoint.last_resolved_seq_no!==1||
+     firstHlcVoid.checkpoint.last_resolved_hlc_physical_ms!==1700000000100||
+     firstHlcVoid.checkpoint.last_resolved_hlc_logical!==5)
+    throw new Error("QUARANTINE_VOID_PRIOR_HLC_FIXTURE_FAILED");
+  await seedQuarantine(2,true,olderHlcTerminalId,1700000000000,10);
+  const olderHlcVoid=await resolveQuarantinedSequence(env,{tenantId,terminalId:olderHlcTerminalId,
+    terminalSeqNo:2,requestId:randomUUID(),actorSubject,reason:"Preserve lexicographic HLC checkpoint"});
+  const olderHlcState=await admin.query<{physical:string;logical:number}>(
+    `SELECT last_resolved_hlc_physical_ms::text AS physical,last_resolved_hlc_logical AS logical
+       FROM terminal_sync_state WHERE tenant_id=$1 AND terminal_id=$2`,[tenantId,olderHlcTerminalId]);
+  if(olderHlcVoid.checkpoint.last_resolved_hlc_physical_ms!==1700000000100||
+     olderHlcVoid.checkpoint.last_resolved_hlc_logical!==5||
+     olderHlcState.rows[0]?.physical!=="1700000000100"||olderHlcState.rows[0]?.logical!==5)
+    throw new Error("QUARANTINE_VOID_CORRUPTED_LEXICOGRAPHIC_HLC_CHECKPOINT");
 
   const firstRequest=randomUUID();
   const first=await resolveQuarantinedSequence(env,{tenantId,terminalId,terminalSeqNo:1,requestId:firstRequest,
@@ -270,12 +323,122 @@ try{
   if(missingQuarantineAudit.rowCount)
     throw new Error("QUARANTINE_VOID_AUDIT_RECONCILIATION_FAILED");
 
+  // Seed real rows for two tenants so Recovery RLS checks cannot pass merely
+  // because a random foreign tenant has no data. Create each resolution through
+  // the production Recovery use case so VOID audit/checkpoint invariants remain valid.
+  const ownResolutionTerminalId=randomUUID();
+  const otherTenantId=randomUUID(),otherTerminalId=randomUUID(),otherStoreId=randomUUID();
+  const foreignResolutionTerminalId=randomUUID();
+  const foreignQuarantineId=randomUUID(),foreignSaleId=randomUUID(),foreignReceiptId=randomUUID();
+  const foreignQuarantineKey=`ci-quarantine-foreign-${randomUUID()}`;
+  let ownResolutionId:string,foreignResolutionId:string;
+  let ownResolutionRequestId:string,foreignResolutionRequestId:string;
+  await admin.query("BEGIN");
+  await admin.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
+  await admin.query(
+    `INSERT INTO terminal_devices(tenant_id,terminal_id,store_id,cert_fingerprint_sha256,active)
+     VALUES($1,$2,$3,$4,true)`,
+    [tenantId,ownResolutionTerminalId,storeId,randomUUID().replace(/-/g,"").padEnd(64,"0")]
+  );
+  await admin.query(
+    `INSERT INTO terminal_sync_state
+      (tenant_id,terminal_id,store_id,last_resolved_seq_no,last_resolved_hlc_physical_ms,last_resolved_hlc_logical)
+     VALUES($1,$2,$3,0,0,0)`,
+    [tenantId,ownResolutionTerminalId,storeId]
+  );
+  ownResolutionRequestId=await seedResolutionFixture(tenantId,ownResolutionTerminalId,storeId,"own");
+
+  await admin.query("SELECT set_config('app.current_tenant_id',$1,true)",[otherTenantId]);
+  await admin.query(
+    `INSERT INTO pos_stores(id,tenant_id,name,is_default,active)
+     VALUES($1,$2,'Foreign tenant Recovery RLS fixture',true,true)`,
+    [otherStoreId,otherTenantId]
+  );
+  await admin.query(
+    `INSERT INTO terminal_devices(tenant_id,terminal_id,store_id,cert_fingerprint_sha256,active)
+     VALUES($1,$2,$3,$4,true),($1,$5,$3,$6,true)`,
+    [otherTenantId,otherTerminalId,otherStoreId,
+      randomUUID().replace(/-/g,"").padEnd(64,"0"),foreignResolutionTerminalId,
+      randomUUID().replace(/-/g,"").padEnd(64,"0")]
+  );
+  await admin.query(
+    `INSERT INTO terminal_sync_state
+      (tenant_id,terminal_id,store_id,last_resolved_seq_no,last_resolved_hlc_physical_ms,last_resolved_hlc_logical)
+     VALUES($1,$2,$3,0,0,0),($1,$4,$3,0,0,0)`,
+    [otherTenantId,otherTerminalId,otherStoreId,foreignResolutionTerminalId]
+  );
+  await admin.query(
+    `INSERT INTO terminal_sequence_quarantines
+      (quarantine_id,tenant_id,terminal_id,idempotency_key,receipt_id,terminal_seq_no,payload_hash,
+       failure_code,failure_metadata,store_id,sale_id,hlc_physical_ms,hlc_logical,edge_received_at)
+     VALUES($1,$2,$3,$4,$5,99,$6,'CI_RLS_FOREIGN_FIXTURE','{"ci_fixture":true}'::jsonb,
+       $7,$8,1700000000999,0,now())`,
+    [foreignQuarantineId,otherTenantId,otherTerminalId,foreignQuarantineKey,foreignReceiptId,
+      "d".repeat(64),otherStoreId,foreignSaleId]
+  );
+  foreignResolutionRequestId=await seedResolutionFixture(
+    otherTenantId,foreignResolutionTerminalId,otherStoreId,"foreign"
+  );
+  await admin.query("COMMIT");
+
+  const ownResolutionResult=await resolveFailedSequence(env,{
+    tenantId,terminalId:ownResolutionTerminalId,terminalSeqNo:1,
+    requestId:ownResolutionRequestId,disposition:"VOID",actorSubject,
+    reason:"Recovery RLS own-tenant visibility fixture"
+  });
+  const foreignResolutionResult=await resolveFailedSequence(env,{
+    tenantId:otherTenantId,terminalId:foreignResolutionTerminalId,terminalSeqNo:1,
+    requestId:foreignResolutionRequestId,disposition:"VOID",actorSubject,
+    reason:"Recovery RLS foreign-tenant visibility fixture"
+  });
+  if(ownResolutionResult.outcome!=="VOIDED"||!ownResolutionResult.resolution_id||
+     foreignResolutionResult.outcome!=="VOIDED"||!foreignResolutionResult.resolution_id)
+    throw new Error("RECOVERY_RLS_VOID_FIXTURE_NOT_CREATED");
+  ownResolutionId=ownResolutionResult.resolution_id;
+  foreignResolutionId=foreignResolutionResult.resolution_id;
+  const adminFixtureVisibility=await admin.query(
+    `SELECT
+       (SELECT count(*)::int FROM terminal_sequence_quarantines WHERE quarantine_id=$1) AS foreign_quarantine,
+       (SELECT count(*)::int FROM terminal_sequence_resolutions WHERE resolution_id=$2) AS own_resolution,
+       (SELECT count(*)::int FROM terminal_sequence_resolutions WHERE resolution_id=$3) AS foreign_resolution,
+       (SELECT count(*)::int FROM terminal_sequence_resolution_order WHERE resolution_id=$2) AS own_order,
+       (SELECT count(*)::int FROM terminal_sequence_resolution_order WHERE resolution_id=$3) AS foreign_order`,
+    [foreignQuarantineId,ownResolutionId,foreignResolutionId]
+  );
+  const visible=adminFixtureVisibility.rows[0];
+  if(Number(visible?.foreign_quarantine)!==1||Number(visible?.own_resolution)!==1||
+     Number(visible?.foreign_resolution)!==1||Number(visible?.own_order)!==1||
+     Number(visible?.foreign_order)!==1)
+    throw new Error("RECOVERY_RLS_CROSS_TENANT_FIXTURE_NOT_PERSISTED");
+
   await recovery.connect();recoveryConnected=true;
   await recovery.query("BEGIN");
   await recovery.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
-  const otherTenant=await recovery.query(
-    "SELECT 1 FROM terminal_sequence_quarantines WHERE tenant_id=$1 AND terminal_id=$2",[randomUUID(),terminalId]);
-  if(otherTenant.rowCount!==0) throw new Error("QUARANTINE_RLS_TENANT_ISOLATION_FAILED");
+  const ownQuarantine=await recovery.query(
+    "SELECT 1 FROM terminal_sequence_quarantines WHERE tenant_id=$1 AND terminal_id=$2 AND terminal_seq_no=1",
+    [tenantId,terminalId]
+  );
+  if(ownQuarantine.rowCount!==1) throw new Error("RECOVERY_RLS_OWN_QUARANTINE_ROW_HIDDEN");
+  const foreignQuarantine=await recovery.query(
+    "SELECT 1 FROM terminal_sequence_quarantines WHERE quarantine_id=$1",[foreignQuarantineId]
+  );
+  if(foreignQuarantine.rowCount!==0) throw new Error("RECOVERY_RLS_CROSS_TENANT_QUARANTINE_LEAK");
+  const ownResolution=await recovery.query(
+    "SELECT 1 FROM terminal_sequence_resolutions WHERE resolution_id=$1",[ownResolutionId]
+  );
+  if(ownResolution.rowCount!==1) throw new Error("RECOVERY_RLS_OWN_RESOLUTION_ROW_HIDDEN");
+  const foreignResolution=await recovery.query(
+    "SELECT 1 FROM terminal_sequence_resolutions WHERE resolution_id=$1",[foreignResolutionId]
+  );
+  if(foreignResolution.rowCount!==0) throw new Error("RECOVERY_RLS_CROSS_TENANT_RESOLUTION_LEAK");
+  const ownResolutionOrder=await recovery.query(
+    "SELECT 1 FROM terminal_sequence_resolution_order WHERE resolution_id=$1",[ownResolutionId]
+  );
+  if(ownResolutionOrder.rowCount!==1) throw new Error("RECOVERY_RLS_OWN_RESOLUTION_ORDER_ROW_HIDDEN");
+  const foreignResolutionOrder=await recovery.query(
+    "SELECT 1 FROM terminal_sequence_resolution_order WHERE resolution_id=$1",[foreignResolutionId]
+  );
+  if(foreignResolutionOrder.rowCount!==0) throw new Error("RECOVERY_RLS_CROSS_TENANT_RESOLUTION_ORDER_LEAK");
   let mutationDenied=false;
   try{await recovery.query("UPDATE terminal_sequence_quarantine_resolutions SET reason='tampered' WHERE tenant_id=$1",[tenantId]);}
   catch{mutationDenied=true;}

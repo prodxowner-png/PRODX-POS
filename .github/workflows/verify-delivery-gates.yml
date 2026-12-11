@@ -172,6 +172,8 @@ jobs:
           psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/008_quarantine_void_disposition.sql 2>&1 | tee artifacts/logs/quarantine-void-disposition-migration-rerun.log
           psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/009_quarantine_sale_insert_serialization.sql 2>&1 | tee artifacts/logs/quarantine-sale-insert-serialization-migration.log
           psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/009_quarantine_sale_insert_serialization.sql 2>&1 | tee artifacts/logs/quarantine-sale-insert-serialization-migration-rerun.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/010_terminal_sequence_resolution_generation.sql 2>&1 | tee artifacts/logs/terminal-sequence-resolution-generation-migration.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/010_terminal_sequence_resolution_generation.sql 2>&1 | tee artifacts/logs/terminal-sequence-resolution-generation-migration-rerun.log
 
       - name: Gate 4.2 — Create isolated CI database roles
         id: create_roles
@@ -197,6 +199,10 @@ jobs:
       - name: Gate 4.4 — Verify RLS with NOBYPASSRLS auditor
         id: rls
         run: psql "$RLS_AUDIT_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/rls-smoke.sql 2>&1 | tee artifacts/logs/rls-smoke.log
+
+      - name: Gate 4.4b — Verify Recovery role tenant isolation and FORCE RLS
+        id: recovery_rls
+        run: psql "$RECOVERY_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/recovery-rls-smoke.sql 2>&1 | tee artifacts/logs/recovery-rls-smoke.log
 
       - name: Gate 4.5 — PostgreSQL 16 signed offline price & CTE integration
         id: postgres_integration
