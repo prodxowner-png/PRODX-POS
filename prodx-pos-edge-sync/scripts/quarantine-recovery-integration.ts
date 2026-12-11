@@ -39,6 +39,8 @@ async function seedResolutionFixture(
 ):Promise<string>{
   const failureId=randomUUID(),saleId=randomUUID(),receiptId=randomUUID();
   const requestId=randomUUID();
+  const edgeReceivedAt=new Date().toISOString();
+  const doName=`${fixtureTenantId}:${fixtureTerminalId}`;
   const idempotencyKey=`ci-rls-${marker}-${randomUUID()}`;
   const payloadHash=(marker==="own"?"f":"e").repeat(64);
   await admin.query(
@@ -47,7 +49,10 @@ async function seedResolutionFixture(
        payload_hash,hlc_physical_ms,hlc_logical,failure_code,failure_metadata,failed_at)
      VALUES($1,$2,$3,$4,1,$5,$6,$7,$8,1700000000999,0,'CI_RLS_FIXTURE',$9::jsonb,now())`,
     [failureId,fixtureTenantId,fixtureTerminalId,fixtureStoreId,saleId,idempotencyKey,receiptId,
-      payloadHash,JSON.stringify({ci_fixture:true,tenant_scope:marker})]
+      payloadHash,JSON.stringify({
+        ci_fixture:true,tenant_scope:marker,edge_received_at:edgeReceivedAt,
+        do_name:doName,store_id:fixtureStoreId
+      })]
   );
   return requestId;
 }
