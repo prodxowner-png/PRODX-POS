@@ -32,5 +32,11 @@ Networks may deliver a request more than once. Require exactly-once *effect* thr
 - [ ] Retries after uncertain outcomes reconcile before repeating external effects.
 - [ ] Retention/cleanup cannot reopen a duplicate-effect window.
 
+## Failure cases
+- Two concurrent requests with the same key both commit a sale, payment, refund, stock movement, or external effect.
+- The same key is accepted with a different payload, tenant, store, or operation scope.
+- Key expiry or cleanup reopens a duplicate-effect window while a delayed retry can still arrive.
+- A crash after commit but before acknowledgment causes a retry to repeat the effect instead of returning the durable result.
+
 ## Evidence contract
 PASS requires exact integration/concurrency tests and database constraints on the exact commit. If only sequential unit tests exist, mark **UNVERIFIED**. If a provider or database is unavailable, mark **BLOCKED**. Never weaken a unique constraint or skip race tests to make the gate green.

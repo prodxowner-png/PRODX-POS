@@ -39,5 +39,11 @@ description: Designs risk-based unit, API, PostgreSQL integration, concurrency, 
 - [ ] No blanket skip, weakened assertion, or mock-only production claim exists.
 - [ ] CI exact-head checks and logs have been inspected.
 
+## Failure cases
+- Mock-only tests pass while the production route, adapter, database constraint, or transaction path is broken.
+- Tests assert only response shape and miss persisted financial/inventory effects after retry or rollback.
+- Timing-dependent race tests are flaky or do not prove the invariant under simultaneous writers.
+- CI skips, quarantines, or weakens a failing test instead of exposing the regression.
+
 ## Evidence contract
 Report each gate as **PASS**, **FAIL**, **BLOCKED**, **UNVERIFIED**, or **NOT APPLICABLE**, with command/run URL and exact SHA. Never translate an infrastructure failure or unexecuted command into PASS.

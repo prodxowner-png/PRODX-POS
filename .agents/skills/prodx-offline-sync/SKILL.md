@@ -31,5 +31,11 @@ description: Verifies durable offline outbox lifecycle, server-authoritative rep
 - [ ] Retry/fail/terminal transitions are recoverable and observable.
 - [ ] Restart and duplicate replay preserve exactly-once effect.
 
+## Failure cases
+- A command is acknowledged as queued before it is durably persisted, or as applied before server commit.
+- A timeout after server commit followed by replay creates a duplicate sale, payment, refund, or inventory movement.
+- Out-of-order commands, conflicting edits, or stale schema payloads silently overwrite authoritative server state.
+- A received command remains stuck indefinitely, or a permanent authorization/validation error is retried forever.
+
 ## Evidence contract
 A local outbox implementation or UI indicator is not integration evidence. PASS requires end-to-end tests spanning durable client queue and real API/database effects. If that environment is absent, report **BLOCKED** or **UNVERIFIED** and list the missing evidence; do not claim production sync readiness.

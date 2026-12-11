@@ -11,7 +11,7 @@ function fixture() {
   fs.mkdirSync(skillDir, { recursive: true });
   fs.writeFileSync(
     path.join(root, '.agents', 'skills', 'README.md'),
-    '# Skills\n- [sample-skill](sample-skill/SKILL.md)\n',
+    '# Skills\n## Required evidence vocabulary\nPASS FAIL BLOCKED UNVERIFIED NOT APPLICABLE\n- [sample-skill](sample-skill/SKILL.md)\n',
   );
   fs.writeFileSync(
     path.join(skillDir, 'SKILL.md'),
@@ -50,6 +50,80 @@ test('rejects an index link whose target does not exist', () => {
     const index = path.join(root, '.agents', 'skills', 'README.md');
     fs.appendFileSync(index, '- [missing](missing/SKILL.md)\n');
     assert.ok(validateSkills(root).some((error) => error.includes('index link target does not exist')));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('rejects a first-party skill without an explicit checklist', () => {
+  const root = fixture();
+  try {
+    const skills = path.join(root, '.agents', 'skills');
+    const oldDir = path.join(skills, 'sample-skill');
+    const newDir = path.join(skills, 'prodx-sample');
+    fs.renameSync(oldDir, newDir);
+    fs.writeFileSync(
+      path.join(skills, 'README.md'),
+      '# Skills\n## Required evidence vocabulary\nPASS FAIL BLOCKED UNVERIFIED NOT APPLICABLE\n- [prodx-sample](prodx-sample/SKILL.md)\n',
+    );
+    fs.writeFileSync(
+      path.join(newDir, 'SKILL.md'),
+      '---\nname: prodx-sample\ndescription: A test skill.\n---\n\n## Failure cases\n- Duplicate request.\n\n## Evidence contract\nPASS FAIL BLOCKED UNVERIFIED\n',
+    );
+    assert.ok(validateSkills(root).some((error) => error.includes('missing a review or implementation checklist')));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('rejects a first-party skill without explicit failure cases', () => {
+  const root = fixture();
+  try {
+    const skills = path.join(root, '.agents', 'skills');
+    const oldDir = path.join(skills, 'sample-skill');
+    const newDir = path.join(skills, 'prodx-sample');
+    fs.renameSync(oldDir, newDir);
+    fs.writeFileSync(
+      path.join(skills, 'README.md'),
+      '# Skills\n## Required evidence vocabulary\nPASS FAIL BLOCKED UNVERIFIED NOT APPLICABLE\n- [prodx-sample](prodx-sample/SKILL.md)\n',
+    );
+    fs.writeFileSync(
+      path.join(newDir, 'SKILL.md'),
+      '---\nname: prodx-sample\ndescription: A test skill.\n---\n\n## Checklist\n- [ ] Check it.\n\n## Evidence contract\nPASS FAIL BLOCKED UNVERIFIED\n',
+    );
+    assert.ok(validateSkills(root).some((error) => error.includes('missing an explicit failure-case or hard-stop section')));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('rejects a missing status from the shared evidence vocabulary', () => {
+  const root = fixture();
+  try {
+    const index = path.join(root, '.agents', 'skills', 'README.md');
+    fs.writeFileSync(index, '# Skills\n## Required evidence vocabulary\nPASS FAIL BLOCKED UNVERIFIED\n- [sample-skill](sample-skill/SKILL.md)\n');
+    assert.ok(validateSkills(root).some((error) => error.includes('required evidence vocabulary is missing NOT APPLICABLE')));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('rejects a first-party skill without an evidence or review output contract', () => {
+  const root = fixture();
+  try {
+    const skills = path.join(root, '.agents', 'skills');
+    const oldDir = path.join(skills, 'sample-skill');
+    const newDir = path.join(skills, 'prodx-sample');
+    fs.renameSync(oldDir, newDir);
+    fs.writeFileSync(
+      path.join(skills, 'README.md'),
+      '# Skills\n## Required evidence vocabulary\nPASS FAIL BLOCKED UNVERIFIED NOT APPLICABLE\n- [prodx-sample](prodx-sample/SKILL.md)\n',
+    );
+    fs.writeFileSync(
+      path.join(newDir, 'SKILL.md'),
+      '---\nname: prodx-sample\ndescription: A test skill.\n---\n\n## Checklist\n- [ ] Check it.\n\n## Failure cases\n- Duplicate request.\n',
+    );
+    assert.ok(validateSkills(root).some((error) => error.includes('missing Evidence contract or review Output Contract section')));
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

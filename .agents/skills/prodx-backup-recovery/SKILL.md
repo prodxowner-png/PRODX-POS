@@ -31,5 +31,11 @@ description: Validates PRODX-POS PostgreSQL backup coverage, encryption/access c
 - [ ] Alerts and recovery ownership are tested.
 - [ ] DR drill findings have owners and closure evidence.
 
+## Failure cases
+- A backup job reports success but the artifact is missing, incomplete, unreadable, or cannot be decrypted.
+- A restore completes while schema, tenant isolation, financial ledgers, or inventory balances fail integrity checks.
+- Point-in-time recovery is unavailable or measured data loss exceeds the approved RPO.
+- Restore duration exceeds the approved RTO, or the recovery procedure depends on unavailable credentials or personnel.
+
 ## Evidence contract
 Require a dated restore log, isolated target details, integrity-test results, and measured recovery timings. A documented plan without an executed drill is **PLANNED/UNVERIFIED**, not PASS. If no safe target or backup is available, mark **BLOCKED** and do not attempt a production restore.
