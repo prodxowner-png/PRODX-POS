@@ -5,6 +5,9 @@ description: Designs risk-based unit, API, PostgreSQL integration, concurrency, 
 
 # PRODX-POS Testing Engineering
 
+## Scope
+Covers risk-based verification across unit, API/contract, PostgreSQL integration, concurrency, failure-injection, architecture/security, and production-wired E2E suites.
+
 ## Non-negotiable rules
 - Tests must assert business invariants and persisted outcomes, not merely that a function was called.
 - Unit tests are useful but do not replace real PostgreSQL, API-boundary, provider-contract, or end-to-end evidence where applicable.

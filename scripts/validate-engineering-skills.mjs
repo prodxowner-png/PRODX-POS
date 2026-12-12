@@ -74,6 +74,19 @@ export function validateSkills(root) {
       if (!hasFailureCases) {
         errors.push(relativeSkillPath + ': missing an explicit failure-case or hard-stop section');
       }
+
+      if (hasEvidenceContract) {
+        for (const status of ['PASS', 'FAIL', 'BLOCKED', 'UNVERIFIED']) {
+          if (!new RegExp(`\\b${status}\\b`).test(content)) {
+            errors.push(`${relativeSkillPath}: evidence contract is missing explicit ${status} criteria`);
+          }
+        }
+      }
+
+      const hasProductionWiringCheck = /\b(production wiring|production path|production routes?|wired production|real implementation|real runtime routes|real application)\b/i.test(content);
+      if (!hasProductionWiringCheck) {
+        errors.push(`${relativeSkillPath}: missing explicit production wiring verification requirement`);
+      }
     }
   }
 

@@ -27,6 +27,7 @@ description: Audits PRODX-POS logs, metrics, traces, request correlation, audit 
 - [ ] Readiness checks real required dependencies and liveness remains appropriately narrow.
 - [ ] Metrics avoid unbounded cardinality and include actionable failure signals.
 - [ ] Alerts are configured, tested, and have runbooks/owners.
+- [ ] Production wiring proves middleware, readiness probes, structured loggers, and audit writers execute on real runtime routes, not just standalone helpers.
 - [ ] Audit events are durable and independently queryable.
 
 ## Failure cases
@@ -36,4 +37,4 @@ description: Audits PRODX-POS logs, metrics, traces, request correlation, audit 
 - An alert is configured but delivery, ownership, escalation, and runbook execution have never been verified.
 
 ## Evidence contract
-Provide representative safe log records, test names, metric/alert configuration, and a verified alert delivery or operational drill. Code that emits a log is not proof that an alert fires. Mark missing runtime wiring **UNVERIFIED** or **BLOCKED**.
+Scope covers structured logs, correlation IDs, metrics, readiness/liveness probes, audit records, and alert routing. Provide representative safe log records, test names, metric/alert configuration, and a verified alert delivery or operational drill. Use **PASS** only when wired runtime outputs and alert verification prove the criteria; **FAIL** when secret leakage, false-healthy readiness, or missing correlation/audit wiring is demonstrated; **BLOCKED** when live telemetry/alerting access is unavailable; and **UNVERIFIED** when only code that emits a log exists without runtime proof.

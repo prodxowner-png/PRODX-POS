@@ -128,3 +128,49 @@ test('rejects a first-party skill without an evidence or review output contract'
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('rejects a first-party skill missing explicit FAIL or UNVERIFIED evidence criteria', () => {
+  const root = fixture();
+  try {
+    const skills = path.join(root, '.agents', 'skills');
+    const oldDir = path.join(skills, 'sample-skill');
+    const newDir = path.join(skills, 'prodx-sample');
+    fs.renameSync(oldDir, newDir);
+    fs.writeFileSync(
+      path.join(skills, 'README.md'),
+      '# Skills\n## Required evidence vocabulary\nPASS FAIL BLOCKED UNVERIFIED NOT APPLICABLE\n- [prodx-sample](prodx-sample/SKILL.md)\n',
+    );
+    fs.writeFileSync(
+      path.join(newDir, 'SKILL.md'),
+      '---\nname: prodx-sample\ndescription: A test skill.\n---\n\n## Checklist\n- [ ] Verify production wiring.\n\n## Failure cases\n- Duplicate request.\n\n## Evidence contract\nPASS and BLOCKED only.\n',
+    );
+    const errors = validateSkills(root);
+    assert.ok(errors.some((error) => error.includes('missing explicit FAIL criteria')));
+    assert.ok(errors.some((error) => error.includes('missing explicit UNVERIFIED criteria')));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('rejects a first-party skill missing production wiring verification requirement', () => {
+  const root = fixture();
+  try {
+    const skills = path.join(root, '.agents', 'skills');
+    const oldDir = path.join(skills, 'sample-skill');
+    const newDir = path.join(skills, 'prodx-sample');
+    fs.renameSync(oldDir, newDir);
+    fs.writeFileSync(
+      path.join(skills, 'README.md'),
+      '# Skills\n## Required evidence vocabulary\nPASS FAIL BLOCKED UNVERIFIED NOT APPLICABLE\n- [prodx-sample](prodx-sample/SKILL.md)\n',
+    );
+    fs.writeFileSync(
+      path.join(newDir, 'SKILL.md'),
+      '---\nname: prodx-sample\ndescription: A test skill.\n---\n\n## Checklist\n- [ ] Check files exist.\n\n## Failure cases\n- Duplicate request.\n\n## Evidence contract\nPASS FAIL BLOCKED UNVERIFIED\n',
+    );
+    assert.ok(
+      validateSkills(root).some((error) => error.includes('missing explicit production wiring verification requirement')),
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

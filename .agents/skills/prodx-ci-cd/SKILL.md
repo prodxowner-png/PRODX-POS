@@ -29,6 +29,7 @@ description: Reviews PRODX-POS CI/CD workflows, security checks, migration gates
 - [ ] Build/deploy artifacts are traceable to reviewed commits.
 - [ ] Secrets are scoped and never printed.
 - [ ] Migrations, smoke tests, rollback, and post-deploy verification are defined.
+- [ ] Production wiring of CI/CD gates is verified in live workflow runs on the exact candidate SHA, not assumed from YAML presence alone.
 - [ ] Ruleset enforcement is active and cannot be bypassed by normal merges.
 
 ## Failure cases
@@ -38,4 +39,4 @@ description: Reviews PRODX-POS CI/CD workflows, security checks, migration gates
 - A fork or untrusted workflow gains access to privileged runners, deployment credentials, or repository secrets.
 
 ## Evidence contract
-Cite workflow/run IDs, exact SHA, branch/ruleset state, deployment ID/commit, and post-deploy probes. If ruleset enforcement is disabled or production smoke fails, report the release gate as **FAIL/BLOCKED** as appropriate; do not declare release-ready based on passing unit/code workflows alone.
+Cite workflow/run IDs, exact SHA, branch/ruleset state, deployment ID/commit, and post-deploy probes. Use **PASS** only when required workflows, ruleset checks, and deployment probes succeed on the exact candidate SHA; **FAIL** when a check fails, is weakened, or exposes unsafe permissions/secrets; **BLOCKED** when external platform/runner/provisioning prerequisites prevent execution; and **UNVERIFIED** when runs are stale, skipped, or inspected only statically. Do not declare release-ready based on passing unit/code workflows alone.
