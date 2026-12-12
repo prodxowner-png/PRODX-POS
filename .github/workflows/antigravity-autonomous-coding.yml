@@ -1,7 +1,8 @@
 name: Antigravity Autonomous Production Executor
 
 on:
-  pull_request:
+  # Run from the trusted base branch; never let a PR redefine its own trust gate.
+  pull_request_target:
     types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
     inputs:
@@ -38,6 +39,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
           EVENT_PR: ${{ github.event.pull_request.number || inputs.pr_number || '' }}
           EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha || inputs.expected_head_sha || '' }}
           EVENT_BASE_REF: ${{ github.event.pull_request.base.ref || '' }}
@@ -49,14 +51,21 @@ jobs:
           [[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
           [[ "$EVENT_PR" =~ ^[1-9][0-9]*$ ]]
 
-          if [ "$EVENT_NAME" = "pull_request" ]; then
+          if [ "$EVENT_NAME" = "pull_request_target" ]; then
             test "$EVENT_BASE_REPO" = "$REPO"
             test "$EVENT_HEAD_REPO" = "$REPO"
             [[ "$EVENT_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
             [[ "$EVENT_BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
             test -n "$EVENT_BASE_REF"
-          elif [ -n "$EVENT_HEAD_SHA" ]; then
-            [[ "$EVENT_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            # Manual dispatch must use the default-branch workflow.
+            test "$EVENT_REF" = "refs/heads/main"
+            if [ -n "$EVENT_HEAD_SHA" ]; then
+              [[ "$EVENT_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+            fi
+          else
+            echo "Unsupported event: $EVENT_NAME" >&2
+            exit 1
           fi
 
           metadata="$(gh pr view "$EVENT_PR" --repo "$REPO" --json number,state,url,isCrossRepository,headRepositoryOwner,headRepository,headRefName,headRefOid,baseRefName,baseRefOid)"
@@ -96,11 +105,14 @@ jobs:
             echo "base_sha=$base_sha"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Checkout CI validator scripts only (no app source or credentials)
+      - name: Checkout trusted base-branch validator scripts only (no PR source or credentials)
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || steps.gate.outputs.head_sha }}
-          sparse-checkout: scripts/ci
+          # pull_request_target exposes the base branch SHA; workflow_dispatch is restricted to main.
+          ref: ${{ github.sha }}
+          sparse-checkout: |
+            .github/workflows/antigravity-autonomous-coding.yml
+            scripts/ci
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
@@ -109,10 +121,10 @@ jobs:
         with:
           node-version: 24.12.0
 
-      - name: Run Autonomous Executor PR validation contract tests
-        run: node --test scripts/ci/validate-antigravity-pr.test.mjs
+      - name: Run trusted workflow and PR validation contract tests
+        run: node --test scripts/ci/validate-antigravity-pr.test.mjs scripts/ci/validate-antigravity-workflow.test.mjs
 
-      - name: Validate stacked PR base dependency and inspect checks
+      - name: Validate stacked PR base dependency and capture check snapshot
         id: pr
         env:
           GH_TOKEN: ${{ github.token }}

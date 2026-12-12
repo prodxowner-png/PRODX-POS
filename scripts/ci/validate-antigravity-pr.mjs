@@ -371,6 +371,25 @@ export function validateAndInspectPr({
     expectedBaseSha: resolution.target.baseRefOid,
   });
 
+  // Re-fetch every stacked base PR as well. Rechecking only the leaf PR leaves
+  // a TOCTOU window in which a parent can close or move after chain validation.
+  for (const base of resolution.baseChain) {
+    const recheckedBasePr = fetchPr(base.number);
+    const validatedBase = validatePullRequestMetadata(recheckedBasePr, {
+      repo,
+      expectedPrNumber: base.number,
+      expectedHeadSha: base.headRefOid,
+      expectedBaseRef: base.baseRefName,
+      expectedBaseSha: base.baseRefOid,
+    });
+    if (validatedBase.headRefName !== base.headRefName) {
+      throw new PrValidationError(
+        'STALE_BASE_REF',
+        `Base PR #${base.number} head branch changed during validation.`,
+      );
+    }
+  }
+
   return {
     number: recheckedPr.number,
     title: recheckedPr.title ?? '',
@@ -443,7 +462,7 @@ function createGhClient(repo) {
         '--head',
         branchName,
         '--limit',
-        '10',
+        '100',
         '--json',
         listFields,
       ]);
@@ -522,7 +541,7 @@ function main() {
     console.log(
       `PASS: validated PR #${report.number} (${report.headRefName}@${report.headRefOid})${chainSummary}.`,
     );
-    console.log('Validated PR metadata, base dependency chain, and checks only.');
+    console.log('Validated PR metadata and base dependency chain; captured check rollup for reporting only.');
     console.log('No PR-controlled application source was executed.');
   } catch (error) {
     const code = error instanceof PrValidationError ? error.code : 'UNEXPECTED_ERROR';
