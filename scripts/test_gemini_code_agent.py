@@ -638,5 +638,38 @@ class ArtifactTests(unittest.TestCase):
                 os.chdir(old)
             self.assertEqual(outside_target.read_text(), 'trusted: true\n')
 
+
+class WorkflowTrustBoundaryTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        root = pathlib.Path(__file__).resolve().parents[1]
+        cls.workflow = (root / '.github' / 'workflows' / 'gemini-autonomous-coding.yml').read_text(encoding='utf-8')
+        cls.verify_job = cls.workflow.split('  verify:\n', 1)[1].split('  draft-pr:\n', 1)[0]
+        cls.draft_job = cls.workflow.split('  draft-pr:\n', 1)[1]
+
+    def test_privileged_verify_job_runs_only_trusted_agent_contract_tests(self):
+        self.assertIn('Verify trusted coding-agent contract (no candidate execution)', self.verify_job)
+        self.assertIn("python3 -m unittest discover -s scripts -p 'test_gemini_code_agent.py' -v", self.verify_job)
+        self.assertNotIn('gemini-candidate', self.verify_job)
+        self.assertNotIn('apply --artifact', self.verify_job)
+        for command in ('bun install', 'bun run', 'npm install', 'npm ci', 'psql '):
+            self.assertNotIn(command, self.verify_job)
+
+    def test_write_scoped_draft_job_applies_candidate_as_data_without_executing_it(self):
+        self.assertIn('Download untrusted candidate', self.draft_job)
+        self.assertIn('Apply validated candidate as data (do not execute)', self.draft_job)
+        self.assertIn('python3 scripts/gemini_code_agent.py apply --artifact candidate.json', self.draft_job)
+        self.assertNotIn('GEMINI_API_KEY', self.draft_job)
+        self.assertNotIn('bun ', self.draft_job)
+        self.assertNotIn('npm ', self.draft_job)
+        self.assertNotIn('psql ', self.draft_job)
+        self.assertIn('Candidate source was not executed by the privileged workflow.', self.draft_job)
+        self.assertIn('Normal pull_request CI is responsible', self.draft_job)
+
+    def test_candidate_is_uploaded_and_downloaded_as_untrusted_data(self):
+        self.assertIn('Upload untrusted candidate for Draft PR creation', self.workflow)
+        self.assertIn('Download untrusted candidate', self.draft_job)
+        self.assertNotIn('gemini-verified-change', self.workflow)
+
 if __name__ == '__main__':
     unittest.main()
