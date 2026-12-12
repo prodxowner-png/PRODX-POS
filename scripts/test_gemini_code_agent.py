@@ -666,6 +666,14 @@ class WorkflowTrustBoundaryTests(unittest.TestCase):
         self.assertIn('Candidate source was not executed by the privileged workflow.', self.draft_job)
         self.assertIn('Normal pull_request CI is responsible', self.draft_job)
 
+    def test_pull_request_build_workflows_use_read_only_tokens_and_do_not_persist_checkout_credentials(self):
+        root = pathlib.Path(__file__).resolve().parents[1]
+        for name in ('auth-security.yml', 'ci.yml'):
+            with self.subTest(workflow=name):
+                content = (root / '.github' / 'workflows' / name).read_text(encoding='utf-8')
+                self.assertIn('permissions:\n  contents: read\n', content)
+                self.assertIn('persist-credentials: false', content)
+
     def test_candidate_is_uploaded_and_downloaded_as_untrusted_data(self):
         self.assertIn('Upload untrusted candidate for Draft PR creation', self.workflow)
         self.assertIn('Download untrusted candidate', self.draft_job)
