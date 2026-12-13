@@ -335,7 +335,7 @@ BEGIN
       violation.table_name,violation.privilege;
   END LOOP;
 
-  -- Migration 009 replaces the sale-only quarantine trigger with bidirectional advisory-lock guards.
+  -- Migration 009 drops the sale-only trigger and installs guard_terminal_sequence_cross_ledger() on both INSERT paths.
   -- Cross-ledger sequence ownership must be enforced in both INSERT directions.
   IF NOT EXISTS (
     SELECT 1 FROM pg_trigger t
