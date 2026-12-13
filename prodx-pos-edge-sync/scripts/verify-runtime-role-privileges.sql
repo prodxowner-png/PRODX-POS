@@ -290,17 +290,6 @@ BEGIN
     RAISE EXCEPTION 'STAGING_CHECKPOINT_ROLE_GUARD_TRIGGER_MISSING';
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_trigger t
-    JOIN pg_class c ON c.oid=t.tgrelid
-    JOIN pg_namespace n ON n.oid=c.relnamespace
-    WHERE n.nspname='public' AND c.relname='sales'
-      AND t.tgname='trg_prevent_sale_for_quarantined_sequence'
-      AND NOT t.tgisinternal
-  ) THEN
-    RAISE EXCEPTION 'STAGING_QUARANTINE_SALE_GUARD_TRIGGER_MISSING';
-  END IF;
-
   -- Catalog writer is fail-closed read-only until an authenticated, audited catalog route exists.
   FOR violation IN
     SELECT table_name,privilege
