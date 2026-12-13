@@ -143,6 +143,23 @@ test('safeErrorDiagnostic returns only allowlisted fields and omits messages and
   });
   assert.equal('hostname' in diag, false);
   assert.equal('message' in diag, false);
+
+  for (const stage of [
+    'oidc_token',
+    'broker_config',
+    'broker_fetch',
+    'broker_http',
+    'broker_response',
+    'broker_target',
+    'tls_config',
+    'database_query',
+  ]) {
+    assert.equal(safeErrorDiagnostic(Object.assign(new Error('ignored'), { stage })).stage, stage);
+  }
+  assert.equal(
+    'stage' in safeErrorDiagnostic(Object.assign(new Error('ignored'), { stage: 'untrusted_stage' })),
+    false,
+  );
 });
 
 test('graceful shutdown closes server, ends pool, is idempotent, and forces exit on timeout', async () => {

@@ -61,6 +61,69 @@ export const normalizeApprovedPoolerConnectionString = (databaseUrl: string): st
   return parsed.toString();
 };
 
+export type DatabaseInitializationStage =
+  | 'oidc_token'
+  | 'broker_config'
+  | 'broker_fetch'
+  | 'broker_http'
+  | 'broker_response'
+  | 'broker_target'
+  | 'tls_config';
+
+type DatabaseInitializationError = Error & {
+  stage: DatabaseInitializationStage;
+  code: string;
+  syscall?: 'getaddrinfo' | 'connect' | 'read' | 'write';
+  port?: number;
+};
+
+const createDatabaseInitializationError = (
+  message: string,
+  details: {
+    stage: DatabaseInitializationStage;
+    code: string;
+    syscall?: 'getaddrinfo' | 'connect' | 'read' | 'write';
+    port?: number;
+  },
+): DatabaseInitializationError => {
+  const error = new Error(message) as DatabaseInitializationError;
+  error.stage = details.stage;
+  error.code = details.code;
+  if (details.syscall) error.syscall = details.syscall;
+  if (details.port !== undefined) error.port = details.port;
+  return error;
+};
+
+const extractSafeNetworkDetails = (
+  error: unknown,
+): { code?: string; syscall?: 'getaddrinfo' | 'connect' | 'read' | 'write'; port?: number } => {
+  const outer = error && typeof error === 'object' ? error as Record<string, unknown> : {};
+  const cause = outer.cause && typeof outer.cause === 'object' ? outer.cause as Record<string, unknown> : {};
+  const rawCode = typeof cause.code === 'string' ? cause.code : typeof outer.code === 'string' ? outer.code : undefined;
+  const rawSyscall = cause.syscall ?? outer.syscall;
+  const rawPort = cause.port ?? outer.port;
+
+  const result: { code?: string; syscall?: 'getaddrinfo' | 'connect' | 'read' | 'write'; port?: number } = {};
+  if (rawCode && /^[A-Z0-9_]{1,40}$/.test(rawCode)) {
+    result.code = rawCode;
+  }
+  if (rawSyscall === 'getaddrinfo' || rawSyscall === 'connect' || rawSyscall === 'read' || rawSyscall === 'write') {
+    result.syscall = rawSyscall;
+  }
+  if (typeof rawPort === 'number' && Number.isInteger(rawPort) && rawPort >= 1 && rawPort <= 65535) {
+    result.port = rawPort;
+  }
+  return result;
+};
+
+const DEFAULT_DB_BROKER_TIMEOUT_MS = 5_000;
+
+const resolvePositiveTimeoutEnvMs = (rawValue: string | undefined, fallbackMs: number): number => {
+  if (rawValue === undefined || rawValue.trim() === '') return fallbackMs;
+  const parsed = Number.parseInt(rawValue, 10);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallbackMs;
+};
+
 export const resolveProductionDatabaseUrl = async (
   vercelOidcToken?: string,
 ): Promise<string | undefined> => {
@@ -70,32 +133,98 @@ export const resolveProductionDatabaseUrl = async (
 
   const oidcToken = vercelOidcToken ?? process.env.VERCEL_OIDC_TOKEN;
   if (!oidcToken) {
-    throw new Error('Vercel OIDC token is required to resolve the production PostgreSQL connection.');
+    throw createDatabaseInitializationError(
+      'Vercel OIDC token is required to resolve the production PostgreSQL connection.',
+      { stage: 'oidc_token', code: 'OIDC_TOKEN_MISSING' },
+    );
   }
 
   // Require an explicitly approved endpoint; never silently target a retired project.
   const brokerUrl = process.env.PRODX_DB_BROKER_URL?.trim();
   if (!brokerUrl) {
-    throw new Error('PRODX_DB_BROKER_URL is required to resolve the production PostgreSQL connection.');
+    throw createDatabaseInitializationError(
+      'PRODX_DB_BROKER_URL is required to resolve the production PostgreSQL connection.',
+      { stage: 'broker_config', code: 'BROKER_URL_MISSING' },
+    );
   }
-  const response = await fetch(brokerUrl, {
-    method: 'GET',
-    headers: {
-      authorization: `Bearer ${oidcToken}`,
-      accept: 'application/json',
-    },
-  });
+  let parsedBrokerUrl: URL;
+  try {
+    parsedBrokerUrl = new URL(brokerUrl);
+  } catch {
+    throw createDatabaseInitializationError(
+      'PRODX_DB_BROKER_URL must be a valid HTTPS URL.',
+      { stage: 'broker_config', code: 'BROKER_URL_INVALID' },
+    );
+  }
+  if (parsedBrokerUrl.protocol !== 'https:') {
+    throw createDatabaseInitializationError(
+      'PRODX_DB_BROKER_URL must be a valid HTTPS URL.',
+      { stage: 'broker_config', code: 'BROKER_URL_INVALID' },
+    );
+  }
+
+  const timeoutMs = resolvePositiveTimeoutEnvMs(
+    process.env.PRODX_DB_BROKER_TIMEOUT_MS,
+    DEFAULT_DB_BROKER_TIMEOUT_MS,
+  );
+  let response: Response;
+  try {
+    response = await fetch(brokerUrl, {
+      method: 'GET',
+      headers: {
+        authorization: `Bearer ${oidcToken}`,
+        accept: 'application/json',
+      },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (error: unknown) {
+    const errorName = error && typeof error === 'object' ? (error as { name?: unknown }).name : undefined;
+    if (errorName === 'TimeoutError' || errorName === 'AbortError') {
+      throw createDatabaseInitializationError(
+        'Production database broker request timed out.',
+        { stage: 'broker_fetch', code: 'BROKER_FETCH_TIMEOUT' },
+      );
+    }
+    const network = extractSafeNetworkDetails(error);
+    throw createDatabaseInitializationError(
+      'Production database broker request failed.',
+      {
+        stage: 'broker_fetch',
+        code: network.code ?? 'BROKER_FETCH_FAILED',
+        syscall: network.syscall,
+        port: network.port,
+      },
+    );
+  }
 
   if (!response.ok) {
-    throw new Error(`Production database broker rejected the request with HTTP ${response.status}.`);
+    throw createDatabaseInitializationError(
+      `Production database broker rejected the request with HTTP ${response.status}.`,
+      { stage: 'broker_http', code: `BROKER_HTTP_${response.status}` },
+    );
   }
 
-  const payload = await response.json() as { databaseUrl?: unknown };
-  if (typeof payload.databaseUrl !== 'string' || payload.databaseUrl.length === 0) {
-    throw new Error('Production database broker returned no database URL.');
+  let payload: { databaseUrl?: unknown };
+  try {
+    payload = await response.json() as { databaseUrl?: unknown };
+  } catch {
+    throw createDatabaseInitializationError(
+      'Production database broker returned an invalid JSON payload.',
+      { stage: 'broker_response', code: 'BROKER_RESPONSE_INVALID' },
+    );
+  }
+
+  if (!payload || typeof payload !== 'object' || typeof payload.databaseUrl !== 'string' || payload.databaseUrl.length === 0) {
+    throw createDatabaseInitializationError(
+      'Production database broker returned no database URL.',
+      { stage: 'broker_response', code: 'BROKER_DATABASE_URL_MISSING' },
+    );
   }
   if (classifyProductionDatabaseTarget(payload.databaseUrl) !== 'supabase_session_pooler') {
-    throw new Error('Production database broker returned an unapproved database target.');
+    throw createDatabaseInitializationError(
+      'Production database broker returned an unapproved database target.',
+      { stage: 'broker_target', code: 'BROKER_TARGET_UNAPPROVED' },
+    );
   }
 
   return payload.databaseUrl;
@@ -154,12 +283,18 @@ export const createProductionPostgresPool = async (
 
   if (isVercelProduction) {
     if (classifyProductionDatabaseTarget(resolvedUrl) !== 'supabase_session_pooler') {
-      throw new Error('Production database broker returned an unapproved database target.');
+      throw createDatabaseInitializationError(
+        'Production database broker returned an unapproved database target.',
+        { stage: 'broker_target', code: 'BROKER_TARGET_UNAPPROVED' },
+      );
     }
 
     const ca = process.env.SUPABASE_DB_CA_CERT?.trim();
     if (!ca || !ca.includes('-----BEGIN CERTIFICATE-----') || !ca.includes('-----END CERTIFICATE-----')) {
-      throw new Error('SUPABASE_DB_CA_CERT must contain the trusted Supabase PostgreSQL root CA certificate.');
+      throw createDatabaseInitializationError(
+        'SUPABASE_DB_CA_CERT must contain the trusted Supabase PostgreSQL root CA certificate.',
+        { stage: 'tls_config', code: 'TLS_CA_MISSING' },
+      );
     }
 
     // Explicit CA + strict hostname/chain validation. Never fall back to rejectUnauthorized:false.
