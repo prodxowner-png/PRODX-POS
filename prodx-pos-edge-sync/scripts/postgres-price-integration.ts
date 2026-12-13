@@ -658,23 +658,43 @@ try{
   );
   await admin.query("COMMIT");
   snapshotlessMessage.recovery_resolution_id=legacyRetryResolutionId;
-  let snapshotlessLegacyCommitRejected=false;
-  try{await commitSale(runtimeEnv,snapshotlessMessage);}
-  catch(error){snapshotlessLegacyCommitRejected=error instanceof PermanentDataError&&
-    error.message==="TERMINAL_SEQUENCE_RETRY_AUTHORIZATION_REQUIRED";}
-  const snapshotlessCommitEffects=await admin.query(
+  const readSnapshotlessCommitEffects=()=>admin.query(
     `SELECT
        (SELECT count(*)::int FROM sales WHERE tenant_id=$1 AND terminal_id=$2 AND terminal_seq_no=8) AS sales,
        (SELECT count(*)::int FROM pos_idempotency WHERE tenant_id=$1 AND terminal_id=$2 AND idempotency_key=$3) AS idempotency,
        (SELECT count(*)::int FROM sale_lines WHERE tenant_id=$1 AND sale_id=$4) AS sale_lines,
-       (SELECT count(*)::int FROM inventory_ledger WHERE tenant_id=$1 AND reference_id=$4) AS inventory`,
+       (SELECT count(*)::int FROM inventory_ledger WHERE tenant_id=$1 AND reference_id=$4) AS inventory,
+       (SELECT count(*)::int FROM audit_logs
+         WHERE tenant_id=$1 AND entity_id=$4 AND action='POS_SALE_COMMITTED') AS sale_committed_audit,
+       st.store_id::text AS checkpoint_store_id,
+       st.last_committed_seq_no::text AS checkpoint_last_committed_seq_no,
+       st.last_resolved_seq_no::text AS checkpoint_last_resolved_seq_no,
+       st.last_hlc_physical_ms::text AS checkpoint_last_hlc_physical_ms,
+       st.last_hlc_logical::text AS checkpoint_last_hlc_logical,
+       st.last_resolved_hlc_physical_ms::text AS checkpoint_last_resolved_hlc_physical_ms,
+       st.last_resolved_hlc_logical::text AS checkpoint_last_resolved_hlc_logical,
+       st.updated_at::text AS checkpoint_updated_at
+      FROM terminal_sync_state st
+     WHERE st.tenant_id=$1 AND st.terminal_id=$2`,
     [tenantId,terminalId,snapshotlessMessage.idempotency_key,snapshotlessMessage.sale.sale_id]
   );
-  const blockedEffects=snapshotlessCommitEffects.rows[0];
-  if(!snapshotlessLegacyCommitRejected||Number(blockedEffects?.sales)!==0||
-     Number(blockedEffects?.idempotency)!==0||Number(blockedEffects?.sale_lines)!==0||
-     Number(blockedEffects?.inventory)!==0)
-    throw new Error("SNAPSHOTLESS_LEGACY_RETRY_COMMITTED_FINANCIAL_EFFECTS");
+  const snapshotlessEffectsBefore=await readSnapshotlessCommitEffects();
+  if(snapshotlessEffectsBefore.rows.length!==1)
+    throw new Error("SNAPSHOTLESS_BASELINE_CHECKPOINT_MISSING");
+  let snapshotlessLegacyCommitRejected=false;
+  try{await commitSale(runtimeEnv,snapshotlessMessage);}
+  catch(error){snapshotlessLegacyCommitRejected=error instanceof PermanentDataError&&
+    error.message==="TERMINAL_SEQUENCE_RETRY_AUTHORIZATION_REQUIRED";}
+  const snapshotlessEffectsAfter=await readSnapshotlessCommitEffects();
+  const beforeBlockedEffects=snapshotlessEffectsBefore.rows[0];
+  const afterBlockedEffects=snapshotlessEffectsAfter.rows[0];
+  const checkpointUnchanged=!!afterBlockedEffects&&
+    JSON.stringify(beforeBlockedEffects)===JSON.stringify(afterBlockedEffects);
+  if(!snapshotlessLegacyCommitRejected||!afterBlockedEffects||
+     Number(afterBlockedEffects.sales)!==0||Number(afterBlockedEffects.idempotency)!==0||
+     Number(afterBlockedEffects.sale_lines)!==0||Number(afterBlockedEffects.inventory)!==0||
+     Number(afterBlockedEffects.sale_committed_audit)!==0||!checkpointUnchanged)
+    throw new Error("SNAPSHOTLESS_LEGACY_RETRY_COMMITTED_FINANCIAL_AUDIT_OR_CHECKPOINT_EFFECTS");
 
   const snapshotlessVoid=await resolveFailedSequence(runtimeEnv,{
     ...snapshotlessRetryInput,disposition:"VOID",requestId:randomUUID(),
