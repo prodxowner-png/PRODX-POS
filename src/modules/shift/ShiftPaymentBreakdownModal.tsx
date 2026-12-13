@@ -19,6 +19,7 @@ import { formatMoney } from '../../domain/money';
 import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
 import { playScannerSound } from '../../services/soundService';
+import { applyShiftPrintReportFields, SHIFT_PRINT_DOCUMENT_HTML } from './shiftPrintReport';
 
 interface ShiftPaymentBreakdownModalProps {
   isOpen: boolean;
@@ -110,74 +111,27 @@ export const ShiftPaymentBreakdownModal: React.FC<ShiftPaymentBreakdownModalProp
         return;
       }
 
-      const htmlContent = `
-        <!DOCTYPE html>
-        <html>
-          <head>
-            <title>Shift Summary Report - ${shift.id}</title>
-            <style>
-              body { font-family: 'Courier New', monospace; font-size: 12px; width: 300px; margin: 0 auto; padding: 12px; color: #000; }
-              .center { text-align: center; }
-              .bold { font-weight: bold; }
-              .line { border-bottom: 1px dashed #000; margin: 8px 0; }
-              .row { display: flex; justify-content: space-between; margin: 4px 0; }
-              .right { text-align: right; }
-            </style>
-          </head>
-          <body>
-            <div class="center bold" style="font-size: 14px;">PRODX RETAIL POS</div>
-            <div class="center">SHIFT PAYMENT BREAKDOWN REPORT</div>
-            <div class="line"></div>
-            <div>Shift ID: ${shift.id}</div>
-            <div>Register: Terminal ${shift.registerId}</div>
-            <div>Cashier: ${shift.cashierName}</div>
-            <div>Opened: ${new Date(shift.openedAt).toLocaleString()}</div>
-            <div>Closed: ${shift.closedAt ? new Date(shift.closedAt).toLocaleString() : 'Active Shift'}</div>
-            <div class="line"></div>
-            <div class="bold">PAYMENT METHOD BREAKDOWN:</div>
-            <div class="row">
-              <span>1. Cash (${breakdown.cash.count} txns):</span>
-              <span class="bold">${formatMoney({ amountInCents: breakdown.cash.cents, currency })}</span>
-            </div>
-            <div class="row" style="padding-left: 10px; font-size: 11px; color: #555;">
-              <span>Share: ${breakdown.cash.pct.toFixed(1)}%</span>
-            </div>
-
-            <div class="row" style="margin-top: 6px;">
-              <span>2. Card (${breakdown.card.count} txns):</span>
-              <span class="bold">${formatMoney({ amountInCents: breakdown.card.cents, currency })}</span>
-            </div>
-            <div class="row" style="padding-left: 10px; font-size: 11px; color: #555;">
-              <span>Share: ${breakdown.card.pct.toFixed(1)}%</span>
-            </div>
-
-            <div class="row" style="margin-top: 6px;">
-              <span>3. Digital/QR (${breakdown.digital.count} txns):</span>
-              <span class="bold">${formatMoney({ amountInCents: breakdown.digital.cents, currency })}</span>
-            </div>
-            <div class="row" style="padding-left: 10px; font-size: 11px; color: #555;">
-              <span>Share: ${breakdown.digital.pct.toFixed(1)}%</span>
-            </div>
-
-            <div class="line"></div>
-            <div class="row bold" style="font-size: 13px;">
-              <span>TOTAL REVENUE:</span>
-              <span>${formatMoney({ amountInCents: breakdown.totalCents, currency })}</span>
-            </div>
-            <div class="row">
-              <span>Total Orders:</span>
-              <span>${breakdown.totalCount}</span>
-            </div>
-            <div class="line"></div>
-            <div class="center" style="font-size: 10px; margin-top: 10px;">
-              *** END OF SHIFT SUMMARY REPORT ***
-            </div>
-          </body>
-        </html>
-      `;
-
-      printWindow.document.write(htmlContent);
+      printWindow.document.write(SHIFT_PRINT_DOCUMENT_HTML);
       printWindow.document.close();
+      applyShiftPrintReportFields(printWindow.document, {
+        reportTitle: `Shift Summary Report - ${shift.id}`,
+        shiftId: String(shift.id),
+        registerId: String(shift.registerId),
+        cashierName: String(shift.cashierName),
+        openedAt: new Date(shift.openedAt).toLocaleString(),
+        closedAt: shift.closedAt ? new Date(shift.closedAt).toLocaleString() : 'Active Shift',
+        cashCount: String(breakdown.cash.count),
+        cashAmount: formatMoney({ amountInCents: breakdown.cash.cents, currency }),
+        cashPct: `${breakdown.cash.pct.toFixed(1)}%`,
+        cardCount: String(breakdown.card.count),
+        cardAmount: formatMoney({ amountInCents: breakdown.card.cents, currency }),
+        cardPct: `${breakdown.card.pct.toFixed(1)}%`,
+        digitalCount: String(breakdown.digital.count),
+        digitalAmount: formatMoney({ amountInCents: breakdown.digital.cents, currency }),
+        digitalPct: `${breakdown.digital.pct.toFixed(1)}%`,
+        totalAmount: formatMoney({ amountInCents: breakdown.totalCents, currency }),
+        totalCount: String(breakdown.totalCount),
+      });
       printWindow.focus();
       setTimeout(() => {
         printWindow.print();
