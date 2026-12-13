@@ -2,11 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { Product } from '../../domain/catalog';
 import { formatMoney, createMoney } from '../../domain/money';
 import {
-  PurchaseOrder,
-  PurchaseOrderLineItem,
-  SupplierInfo,
   DEFAULT_SUPPLIERS,
-  PurchaseOrderStatus,
 } from '../../domain/purchaseOrder';
 import { Modal } from '../../components/common/Modal';
 import { Button } from '../../components/common/Button';
@@ -15,7 +11,6 @@ import { SearchInput } from '../../components/common/SearchInput';
 import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
-import { createCatalogApi } from '../../adapters/catalogApiFactory';
 import {
   FileText,
   Printer,
@@ -65,12 +60,10 @@ export const DraftPurchaseOrderModal: React.FC<DraftPurchaseOrderModalProps> = (
   availableProducts,
   categories,
   lowStockThreshold,
-  onPoSubmittedOrReceived,
 }) => {
   const { language } = useLanguage();
   const { addToast } = useToast();
   const { session } = useAuth();
-  const inventoryAdjustmentApi = useMemo(() => createCatalogApi(session?.token ?? ''), [session?.token]);
 
   // PO Identification
   const [poNumber, setPoNumber] = useState('');
@@ -107,8 +100,6 @@ export const DraftPurchaseOrderModal: React.FC<DraftPurchaseOrderModalProps> = (
   // Add Product Search in PO
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
   const [productSearchQuery, setProductSearchQuery] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [poStatus, setPoStatus] = useState<PurchaseOrderStatus>('draft');
 
   const categoryMap = useMemo(() => {
     return new Map(categories.map((c) => [c.id, c.name]));
@@ -120,7 +111,6 @@ export const DraftPurchaseOrderModal: React.FC<DraftPurchaseOrderModalProps> = (
       const dateCode = new Date().toISOString().slice(0, 10).replace(/-/g, '');
       const randomSuffix = Math.floor(1000 + Math.random() * 9000);
       setPoNumber(`PO-${dateCode}-${randomSuffix}`);
-      setPoStatus('draft');
 
       const mapped = initialItems.map((it, idx) => ({
         id: `po-item-${it.product.id}-${idx}`,
@@ -323,133 +313,42 @@ export const DraftPurchaseOrderModal: React.FC<DraftPurchaseOrderModalProps> = (
     window.print();
   };
 
-  // Save as Draft PO
+  // Draft persistence is intentionally unavailable until a server-authoritative
+  // purchase-order API with tenant/store authorization and audit is implemented.
   const handleSaveDraft = () => {
-    const draftPo: PurchaseOrder = {
-      id: `po-${Date.now()}`,
-      poNumber,
-      storeId: session?.currentStore.id || 'store-1',
-      storeName: session?.currentStore.name || 'Store',
-      storeAddress: session?.currentStore.address,
-      storePhone: session?.currentStore.phone,
-      createdByUserId: session?.currentUser.id || 'usr-1',
-      createdByUserName: session?.currentUser.name || 'Admin',
-      supplier: activeSupplier,
-      status: 'draft',
-      items: lineItems.map((it) => ({
-        id: it.id,
-        productId: it.productId,
-        sku: it.sku,
-        barcode: it.barcode,
-        productName: it.productName,
-        categoryName: it.categoryName,
-        unitOfMeasure: it.unitOfMeasure,
-        currentStock: it.currentStock,
-        reorderPoint: it.reorderPoint,
-        quantity: it.quantity,
-        unitCost: createMoney(it.unitCostCents, session?.currentStore.currency || 'THB'),
-        lineTotal: createMoney(it.quantity * it.unitCostCents, session?.currentStore.currency || 'THB'),
-        urgency: it.urgency,
-      })),
-      subtotal: financialTotals.subtotal,
-      taxRateBps: financialTotals.taxRateBps,
-      taxAmount: financialTotals.taxAmount,
-      shippingCost: financialTotals.shipping,
-      discountAmount: financialTotals.discount,
-      grandTotal: financialTotals.grandTotal,
-      createdAt: new Date().toISOString(),
-      expectedDeliveryDate,
-      notes: poNotes,
-      source: 'restock_report_bulk',
-    };
-
-    // Save to localStorage list of Purchase Orders
-    try {
-      const existingKey = 'prodx_purchase_orders_store_' + (session?.currentStore.id || 'default');
-      const stored = localStorage.getItem(existingKey);
-      const list: PurchaseOrder[] = stored ? JSON.parse(stored) : [];
-      localStorage.setItem(existingKey, JSON.stringify([draftPo, ...list]));
-    } catch (e) {
-      console.error('Failed to cache PO:', e);
-    }
-
-    playScannerSound('success');
     addToast({
-      title: language === 'th' ? 'บันทึกร่างใบสั่งซื้อแล้ว' : 'Draft PO Saved',
-      message: `${poNumber} (${lineItems.length} ${language === 'th' ? 'รายการ' : 'items'})`,
-      type: 'success',
+      title: language === 'th' ? 'ยังไม่สามารถบันทึกร่างได้' : 'Draft Saving Unavailable',
+      message:
+        language === 'th'
+          ? 'ระบบยังไม่มี API สำหรับบันทึกร่างใบสั่งซื้ออย่างปลอดภัย ข้อมูลยังไม่ถูกบันทึก'
+          : 'Secure server-side purchase order draft persistence is not configured. No data was saved.',
+      type: 'error',
     });
-    onClose();
   };
 
-  // Approve & Dispatch to Supplier
-  const handleApproveAndIssue = async () => {
-    setIsSubmitting(true);
-    playScannerSound('cash_drawer');
-
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setPoStatus('issued');
-
-      addToast({
-        title: language === 'th' ? 'อนุมัติและออกใบสั่งซื้อสำเร็จ' : 'Purchase Order Issued',
-        message: `${poNumber} ${language === 'th' ? 'ส่งไปยัง' : 'issued to'} ${activeSupplier.name}`,
-        type: 'success',
-      });
-
-      if (onPoSubmittedOrReceived) {
-        onPoSubmittedOrReceived();
-      }
-      onClose();
-    }, 600);
+  // Supplier issue is unavailable until a server-authoritative PO workflow exists.
+  const handleApproveAndIssue = () => {
+    addToast({
+      title: language === 'th' ? 'ยังไม่สามารถออกใบสั่งซื้อได้' : 'PO Issue Unavailable',
+      message:
+        language === 'th'
+          ? 'ระบบยังไม่มี API สำหรับอนุมัติและส่งใบสั่งซื้อ ไม่มีการส่งคำสั่งไปยังซัพพลายเออร์'
+          : 'The server-side purchase order approval and supplier dispatch workflow is not configured. Nothing was issued.',
+      type: 'error',
+    });
   };
 
-  // Direct Goods Receipt (รับเข้าคลังทันทีจาก PO)
-  const handleDirectReceiveStock = async () => {
-    if (!session || lineItems.length === 0) return;
-    setIsSubmitting(true);
-    playScannerSound('click');
-
-    try {
-      let count = 0;
-      for (const item of lineItems) {
-        if (item.quantity <= 0) continue;
-        await inventoryAdjustmentApi.adjustStock(
-          session.currentStore.id,
-          item.productId,
-          item.quantity,
-          'purchase_received',
-          session.currentUser.id,
-          language === 'th'
-            ? `รับสินค้าเข้าคลังตามใบสั่งซื้อ ${poNumber} (ซัพพลายเออร์: ${activeSupplier.name})`
-            : `Stock received via Purchase Order ${poNumber} (${activeSupplier.name})`
-        );
-        count++;
-      }
-
-      playScannerSound('success');
-      addToast({
-        title: language === 'th' ? 'รับสินค้าเข้าคลังสำเร็จ' : 'Stock Received & Adjusted',
-        message: language === 'th'
-          ? `อัปเดตยอดสต็อก ${count} รายการตามใบสั่งซื้อ ${poNumber} เรียบร้อยแล้ว`
-          : `Adjusted inventory for ${count} items based on PO ${poNumber}.`,
-        type: 'success',
-      });
-
-      if (onPoSubmittedOrReceived) {
-        onPoSubmittedOrReceived();
-      }
-      onClose();
-    } catch (err: any) {
-      playScannerSound('error');
-      addToast({
-        title: language === 'th' ? 'เกิดข้อผิดพลาดในการรับสินค้า' : 'Receiving Error',
-        message: err?.message || 'Failed to complete receiving.',
-        type: 'error',
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
+  // Multi-line receiving must be one server transaction. Per-item requests can
+  // partially commit and then double-adjust stock when the operator retries.
+  const handleDirectReceiveStock = () => {
+    addToast({
+      title: language === 'th' ? 'ยังไม่สามารถรับสินค้าเป็นชุดได้' : 'Bulk Receiving Unavailable',
+      message:
+        language === 'th'
+          ? 'ยังไม่มี API รับสินค้าหลายรายการแบบ atomic ไม่มีการเปลี่ยนแปลงสต็อก'
+          : 'An atomic multi-item purchase-order receiving endpoint is not configured. No inventory changes were made.',
+      type: 'error',
+    });
   };
 
   const filteredCatalogForAdd = useMemo(() => {
@@ -545,8 +444,7 @@ export const DraftPurchaseOrderModal: React.FC<DraftPurchaseOrderModalProps> = (
               variant="primary"
               size="sm"
               onClick={handleDirectReceiveStock}
-              disabled={isSubmitting || lineItems.length === 0}
-              isLoading={isSubmitting}
+              disabled={lineItems.length === 0}
               leftIcon={<PackageCheck className="h-4 w-4" />}
               className="text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700 shadow-xs cursor-pointer"
             >
@@ -558,8 +456,7 @@ export const DraftPurchaseOrderModal: React.FC<DraftPurchaseOrderModalProps> = (
               variant="primary"
               size="sm"
               onClick={handleApproveAndIssue}
-              disabled={isSubmitting || lineItems.length === 0}
-              isLoading={isSubmitting}
+              disabled={lineItems.length === 0}
               leftIcon={<Send className="h-4 w-4" />}
               className="text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta shadow-xs cursor-pointer"
             >

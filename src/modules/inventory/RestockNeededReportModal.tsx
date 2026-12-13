@@ -8,7 +8,6 @@ import { SearchInput } from '../../components/common/SearchInput';
 import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
-import { createCatalogApi } from '../../adapters/catalogApiFactory';
 import {
   AlertTriangle,
   FileSpreadsheet,
@@ -62,7 +61,6 @@ export const RestockNeededReportModal: React.FC<RestockNeededReportModalProps> =
   const { language } = useLanguage();
   const { addToast } = useToast();
   const { session, can } = useAuth();
-  const inventoryAdjustmentApi = useMemo(() => createCatalogApi(session?.token ?? ''), [session?.token]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -70,7 +68,6 @@ export const RestockNeededReportModal: React.FC<RestockNeededReportModalProps> =
   const [sortBy, setSortBy] = useState<'urgency' | 'stock_asc' | 'deficit_desc' | 'cost_desc' | 'name'>('urgency');
   const [customQuantities, setCustomQuantities] = useState<Record<string, number>>({});
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
-  const [isExecutingRestock, setIsExecutingRestock] = useState(false);
   const [isPrintPreview, setIsPrintPreview] = useState(false);
   const [isDraftPoModalOpen, setIsDraftPoModalOpen] = useState(false);
 
@@ -305,55 +302,17 @@ export const RestockNeededReportModal: React.FC<RestockNeededReportModalProps> =
     window.print();
   };
 
-  // Execute Direct Restock Replenishment
-  const handleExecuteBulkRestock = async () => {
-    if (!session || selectedProductIds.length === 0) return;
-    setIsExecutingRestock(true);
-    playScannerSound('click');
-
-    try {
-      const selectedList = restockItems.filter((i) => selectedProductIds.includes(i.product.id));
-      let successCount = 0;
-
-      for (const item of selectedList) {
-        if (item.activeQty <= 0) continue;
-
-        await inventoryAdjustmentApi.adjustStock(
-          session.currentStore.id,
-          item.product.id,
-          item.activeQty,
-          'purchase_received',
-          session.currentUser.id,
-          language === 'th'
-            ? `รับสินค้าเข้าตามรายงาน Restock Needed Report (เกณฑ์ <= ${lowStockThreshold})`
-            : `Replenished via Restock Needed Report (threshold <= ${lowStockThreshold})`
-        );
-        successCount++;
-      }
-
-      playScannerSound('success');
-      addToast({
-        title: language === 'th' ? 'ดำเนินการเติมสต็อกสำเร็จ' : 'Restock Executed',
-        message: language === 'th'
-          ? `อัปเดตและรับสินค้าเข้าคลังจำนวน ${successCount} รายการเรียบร้อยแล้ว`
-          : `Successfully replenished and adjusted stock balances for ${successCount} items.`,
-        type: 'success',
-      });
-
-      if (onRestockCompleted) {
-        onRestockCompleted();
-      }
-      onClose();
-    } catch (err: any) {
-      playScannerSound('error');
-      addToast({
-        title: language === 'th' ? 'เกิดข้อผิดพลาดในการเติมสต็อก' : 'Restock Failed',
-        message: err?.message || 'Failed to complete stock adjustment.',
-        type: 'error',
-      });
-    } finally {
-      setIsExecutingRestock(false);
-    }
+  // Per-item requests are not atomic as a batch and use independent idempotency keys.
+  // Do not expose bulk restock until the server supports one transaction for all lines.
+  const handleExecuteBulkRestock = () => {
+    addToast({
+      title: language === 'th' ? 'ยังไม่สามารถเติมสต็อกเป็นชุดได้' : 'Bulk Restock Unavailable',
+      message:
+        language === 'th'
+          ? 'ยังไม่มี API สำหรับปรับสต็อกหลายรายการแบบ atomic ไม่มีการเปลี่ยนแปลงสต็อก'
+          : 'An atomic multi-item inventory adjustment endpoint is not configured. No inventory changes were made.',
+      type: 'error',
+    });
   };
 
   // Stepper handlers
@@ -460,8 +419,7 @@ export const RestockNeededReportModal: React.FC<RestockNeededReportModalProps> =
               variant="secondary"
               size="sm"
               onClick={handleExecuteBulkRestock}
-              disabled={isExecutingRestock || reportStats.selectedCount === 0}
-              isLoading={isExecutingRestock}
+              disabled={reportStats.selectedCount === 0}
               leftIcon={<Check className="h-4 w-4 text-amber-500" />}
               className="text-xs font-bold border-amber-500/40 text-amber-900 dark:text-amber-200 hover:bg-amber-500/10 cursor-pointer"
             >
