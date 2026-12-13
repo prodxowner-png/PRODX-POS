@@ -1,13 +1,18 @@
 name: Antigravity Autonomous Production Executor
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
+  # Run from the trusted base branch; never let a PR redefine its own trust gate.
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
     inputs:
       pr_number:
         description: Pull request number to validate
         required: true
+        type: string
+      expected_head_sha:
+        description: Optional 40-character PR head SHA to guard against stale dispatches
+        required: false
         type: string
 
 permissions:
@@ -28,39 +33,113 @@ jobs:
     timeout-minutes: 10
 
     steps:
-      - name: Resolve target PR
+      - name: Pre-checkout PR trust gate
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
+          EVENT_PR: ${{ github.event.pull_request.number || inputs.pr_number || '' }}
+          EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha || inputs.expected_head_sha || '' }}
+          EVENT_BASE_REF: ${{ github.event.pull_request.base.ref || '' }}
+          EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
+          EVENT_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name || '' }}
+          EVENT_BASE_REPO: ${{ github.event.pull_request.base.repo.full_name || '' }}
+        run: |
+          set -euo pipefail
+          [[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
+          [[ "$EVENT_PR" =~ ^[1-9][0-9]*$ ]]
+
+          if [ "$EVENT_NAME" = "pull_request_target" ]; then
+            test "$EVENT_BASE_REPO" = "$REPO"
+            test "$EVENT_HEAD_REPO" = "$REPO"
+            [[ "$EVENT_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+            [[ "$EVENT_BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+            test -n "$EVENT_BASE_REF"
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            # Manual dispatch must use the default-branch workflow.
+            test "$EVENT_REF" = "refs/heads/main"
+            if [ -n "$EVENT_HEAD_SHA" ]; then
+              [[ "$EVENT_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+            fi
+          else
+            echo "Unsupported event: $EVENT_NAME" >&2
+            exit 1
+          fi
+
+          metadata="$(gh pr view "$EVENT_PR" --repo "$REPO" --json number,state,url,isCrossRepository,headRepositoryOwner,headRepository,headRefName,headRefOid,baseRefName,baseRefOid)"
+          test "$(jq -r '.number' <<<"$metadata")" = "$EVENT_PR"
+          test "$(jq -r '.state' <<<"$metadata")" = "OPEN"
+          test "$(jq -r '.isCrossRepository' <<<"$metadata")" = "false"
+          test "$(jq -r '.url' <<<"$metadata")" = "https://github.com/${REPO}/pull/${EVENT_PR}"
+
+          head_repo="$(jq -r '(.headRepositoryOwner.login // "") + "/" + (.headRepository.name // "")' <<<"$metadata")"
+          test "$head_repo" = "$REPO"
+
+          head_ref="$(jq -r '.headRefName // ""' <<<"$metadata")"
+          base_ref="$(jq -r '.baseRefName // ""' <<<"$metadata")"
+          test -n "$head_ref"
+          test -n "$base_ref"
+          test "$head_ref" != "$base_ref"
+
+          head_sha="$(jq -r '.headRefOid // ""' <<<"$metadata")"
+          base_sha="$(jq -r '.baseRefOid // ""' <<<"$metadata")"
+          [[ "$head_sha" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$base_sha" =~ ^[0-9a-f]{40}$ ]]
+
+          if [ -n "$EVENT_HEAD_SHA" ]; then
+            test "$head_sha" = "$EVENT_HEAD_SHA"
+          fi
+          if [ -n "$EVENT_BASE_REF" ]; then
+            test "$base_ref" = "$EVENT_BASE_REF"
+          fi
+          if [ -n "$EVENT_BASE_SHA" ]; then
+            test "$base_sha" = "$EVENT_BASE_SHA"
+          fi
+
+          {
+            echo "number=$EVENT_PR"
+            echo "head_sha=$head_sha"
+            echo "base_ref=$base_ref"
+            echo "base_sha=$base_sha"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Checkout trusted base-branch validator scripts only (no PR source or credentials)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # pull_request_target exposes the base branch SHA; workflow_dispatch is restricted to main.
+          ref: ${{ github.sha }}
+          sparse-checkout: |
+            .github/workflows/antigravity-autonomous-coding.yml
+            scripts/ci
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.12.0
+
+      - name: Run trusted workflow and PR validation contract tests
+        run: node --test scripts/ci/validate-antigravity-pr.test.mjs scripts/ci/validate-antigravity-workflow.test.mjs
+
+      - name: Validate stacked PR base dependency and capture check snapshot
         id: pr
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          EVENT_PR: ${{ github.event.pull_request.number || inputs.pr_number || '' }}
+          PR: ${{ steps.gate.outputs.number }}
+          HEAD_SHA: ${{ steps.gate.outputs.head_sha }}
+          BASE_REF: ${{ steps.gate.outputs.base_ref }}
+          BASE_SHA: ${{ steps.gate.outputs.base_sha }}
         run: |
           set -euo pipefail
-          test -n "${EVENT_PR:-}"
-          metadata="$(gh pr view "$EVENT_PR" --repo "$REPO" --json number,state,headRepositoryOwner,headRepository,headRefName,headRefOid,baseRefName)"
-          test "$(jq -r '.number' <<<"$metadata")" = "$EVENT_PR"
-          test "$(jq -r '.state' <<<"$metadata")" = "OPEN"
-          test "$(jq -r '.baseRefName' <<<"$metadata")" = "main"
-          head_repo="$(jq -r '.headRepositoryOwner.login + "/" + .headRepository.name' <<<"$metadata")"
-          test "$head_repo" = "$REPO"
-          head_ref="$(jq -r '.headRefName' <<<"$metadata")"
-          test -n "$head_ref"
-          head_sha="$(jq -r '.headRefOid' <<<"$metadata")"
-          test "${#head_sha}" -eq 40
-          echo "number=$EVENT_PR" >> "$GITHUB_OUTPUT"
-          echo "head_sha=$head_sha" >> "$GITHUB_OUTPUT"
-
-      - name: Inspect PR without executing PR code
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          PR: ${{ steps.pr.outputs.number }}
-          HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
-        run: |
-          set -euo pipefail
-          gh pr view "$PR" --repo "$REPO" --json number,title,state,body,headRefName,headRefOid,baseRefName,files,commits,reviews,statusCheckRollup > pr.json
-          test "$(jq -r '.headRefOid' pr.json)" = "$HEAD_SHA"
-          test "$(jq -r '.baseRefName' pr.json)" = "main"
-          jq '{number,title,state,headRefName,headRefOid,baseRefName,files,commits,statusCheckRollup}' pr.json > executor-report.json
-          echo "Validated PR metadata and checks only."
-          echo "No PR-controlled source was checked out or executed."
+          node scripts/ci/validate-antigravity-pr.mjs \
+            --repo "$REPO" \
+            --pr "$PR" \
+            --expected-head-sha "$HEAD_SHA" \
+            --expected-base-ref "$BASE_REF" \
+            --expected-base-sha "$BASE_SHA" \
+            --report executor-report.json \
+            --github-output "$GITHUB_OUTPUT"
