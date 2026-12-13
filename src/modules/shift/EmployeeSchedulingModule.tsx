@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
@@ -8,6 +8,7 @@ import { Modal } from '../../components/common/Modal';
 import { formatMoney, createMoney } from '../../domain/money';
 import { playScannerSound } from '../../services/soundService';
 import { triggerHaptic } from '../../services/hapticService';
+import { upsertShiftRosterEntry, type ShiftRosterEntry } from '../../domain/employeeScheduling';
 import {
   Calendar,
   Clock,
@@ -24,44 +25,20 @@ import {
   UserCheck
 } from 'lucide-react';
 
-export interface ShiftRosterEntry {
-  id: string;
-  staffId: string;
-  staffName: string;
-  role: string;
-  dateStr: string; // YYYY-MM-DD
-  shiftType: 'morning' | 'evening' | 'full' | 'off';
-  startTime: string; // HH:mm
-  endTime: string; // HH:mm
-  estLaborCostCents: number;
-}
-
-const STORAGE_KEY = 'prodx_employee_scheduling_roster';
-
 export const EmployeeSchedulingModule: React.FC = () => {
   const { session } = useAuth();
   const { language } = useLanguage();
   const { addToast } = useToast();
 
   const [currentWeekOffset, setCurrentWeekOffset] = useState(0);
-  const [roster, setRoster] = useState<ShiftRosterEntry[]>(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch (e) {}
-    }
-    return [];
-  });
+  // Keep roster data in memory only until server-authoritative persistence is wired.
+  // Employee schedules and labor costs must not be persisted in browser storage.
+  const [roster, setRoster] = useState<ShiftRosterEntry[]>([]);
 
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [selectedStaffId, setSelectedStaffId] = useState('');
   const [selectedDateStr, setSelectedDateStr] = useState('');
   const [selectedShiftType, setSelectedShiftType] = useState<'morning' | 'evening' | 'full' | 'off'>('morning');
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(roster));
-  }, [roster]);
 
   if (!session) return null;
 
@@ -136,10 +113,7 @@ export const EmployeeSchedulingModule: React.FC = () => {
       estLaborCostCents: hours * staff.hourlyRateCents,
     };
 
-    setRoster((prev) => {
-      const filtered = prev.filter((r) => !(r.staffId === staff.id && r.dateStr === selectedDateStr));
-      return [...filtered, newEntry];
-    });
+    setRoster((prev) => upsertShiftRosterEntry(prev, newEntry));
 
     setIsAssignModalOpen(false);
     playScannerSound('success');
