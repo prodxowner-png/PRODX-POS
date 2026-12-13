@@ -203,12 +203,15 @@ export const DEFAULT_STAFF_DIRECTORY: User[] = [
   { id:'usr-cashier-emily', name:'Emily Stone', email:'emily.stone@prodx.io', role:'cashier', employeeCode:'EMP-109', permissions:ROLE_PERMISSIONS.cashier, isActive:true, lastRoleAssignedAt:'2026-04-05T08:45:00.000Z', assignedBy:'Sarah Connor', roleAssignmentNote:'Registered cashier profile' },
 ];
 
-export const STAFF_STORAGE_KEY = 'prodx_pos_staff_directory';
 export const ROLE_PERMS_STORAGE_KEY = 'prodx_pos_role_permissions';
 export const ADMIN_CREDENTIAL_OVERRIDE_STORAGE_KEY = 'prodx_pos_admin_credential_override_v1';
 export const SYSTEM_OWNER_ADMIN_ID = 'usr-admin-kamkokaew';
 export const SYSTEM_OWNER_ADMIN_EMAIL = 'kamkokaewthodsawat@gmail.com';
 
+let volatileStaffDirectory: User[] = DEFAULT_STAFF_DIRECTORY.map((user) => ({
+  ...user,
+  permissions: [...user.permissions],
+}));
 let volatileStaffPins: Record<string, string> = {};
 let volatileStaffPasswords: Record<string, string> = {};
 
@@ -298,13 +301,22 @@ export function savePersistedAdminCredentialOverride(
   }
 }
 
+/**
+ * Development-only staff fixtures stay in memory. Names, emails, employee codes,
+ * and permission assignments must not be persisted in browser storage.
+ */
 export function getStoredStaffDirectory(): User[] {
-  try { const raw = localStorage.getItem(STAFF_STORAGE_KEY); if (raw) return JSON.parse(raw); } catch (e) { console.error('Failed to parse staff directory from storage', e); }
-  return DEFAULT_STAFF_DIRECTORY;
+  return volatileStaffDirectory.map((user) => ({
+    ...user,
+    permissions: [...user.permissions],
+  }));
 }
 
 export function saveStoredStaffDirectory(users: User[]): void {
-  try { localStorage.setItem(STAFF_STORAGE_KEY, JSON.stringify(users)); } catch (e) { console.error('Failed to save staff directory to storage', e); }
+  volatileStaffDirectory = users.map((user) => ({
+    ...user,
+    permissions: [...user.permissions],
+  }));
 }
 
 export function getStoredRolePermissions(): Record<Role, Permission[]> {
