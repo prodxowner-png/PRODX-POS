@@ -1,8 +1,10 @@
 name: PRODX POS — Verify Delivery Gates
 
 "on":
+  # The expensive chaos/reconciliation suite runs once per PR, and on mainline
+  # pushes. Running on every feature-branch push duplicated the PR run.
   push:
-    branches: ["**"]
+    branches: [main, master]
   pull_request:
   workflow_dispatch:
 
