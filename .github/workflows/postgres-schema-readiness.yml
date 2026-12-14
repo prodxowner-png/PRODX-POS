@@ -104,4 +104,4 @@ jobs:
             server/db/postgres-readiness.test.ts \
             server/db/postgres-readiness.integration.test.ts \
             2>&1 | tee /tmp/prodx-readiness-test.log
-          grep -Eq '^# skipped 0$' /tmp/prodx-readiness-test.log
+          grep -Eq '^ℹ skipped 0$' /tmp/prodx-readiness-test.log
