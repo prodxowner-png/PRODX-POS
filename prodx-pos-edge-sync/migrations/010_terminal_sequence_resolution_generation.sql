@@ -3,6 +3,48 @@
 -- rows are never UPDATEd to add a generation column.
 BEGIN;
 
+-- The legacy ledger records transaction-start timestamps, not serialized INSERT
+-- order. Multiple resolutions for one terminal sequence therefore cannot be safely
+-- ordered from created_at. Lock writers before the fail-closed preflight/backfill.
+LOCK TABLE public.terminal_sequence_resolutions IN SHARE ROW EXCLUSIVE MODE;
+
+DO $legacy_order_preflight$
+BEGIN
+  IF to_regclass('public.terminal_sequence_resolution_order') IS NOT NULL THEN
+    -- A previously completed run is safe to rerun only when its INSERT trigger is
+    -- present. A partially/manual-created mapping must not bypass the preflight.
+    IF NOT EXISTS (
+      SELECT 1
+        FROM pg_catalog.pg_trigger
+       WHERE tgrelid='public.terminal_sequence_resolutions'::regclass
+         AND tgname='trg_record_terminal_sequence_resolution_order'
+         AND NOT tgisinternal
+    ) OR EXISTS (
+      SELECT 1
+        FROM public.terminal_sequence_resolutions r
+        LEFT JOIN public.terminal_sequence_resolution_order o
+          ON o.resolution_id=r.resolution_id
+       WHERE o.resolution_id IS NULL
+    ) THEN
+      RAISE EXCEPTION USING
+        ERRCODE='55000',
+        MESSAGE='TERMINAL_SEQUENCE_RESOLUTION_ORDER_MAPPING_INCOMPLETE',
+        HINT='Reconcile the existing order mapping and INSERT trigger before rerunning migration 010.';
+    END IF;
+  ELSIF EXISTS (
+    SELECT 1
+      FROM public.terminal_sequence_resolutions
+     GROUP BY tenant_id,terminal_id,terminal_seq_no
+    HAVING count(*)>1
+  ) THEN
+    RAISE EXCEPTION USING
+      ERRCODE='55000',
+      MESSAGE='TERMINAL_SEQUENCE_RESOLUTION_ORDER_BACKFILL_AMBIGUOUS',
+      HINT='Multiple legacy resolutions exist for a terminal sequence; reconcile their order from independently verified evidence before applying migration 010.';
+  END IF;
+END
+$legacy_order_preflight$;
+
 CREATE SEQUENCE IF NOT EXISTS public.terminal_sequence_resolution_generation_seq AS bigint;
 
 CREATE TABLE IF NOT EXISTS public.terminal_sequence_resolution_order (
@@ -32,13 +74,9 @@ FOR EACH ROW EXECUTE FUNCTION public.prevent_ledger_mutation();
 REVOKE ALL ON TABLE public.terminal_sequence_resolution_order FROM PUBLIC;
 REVOKE ALL ON SEQUENCE public.terminal_sequence_resolution_generation_seq FROM PUBLIC;
 
--- Prevent concurrent resolution INSERTs from slipping between backfill and
--- installation of the AFTER INSERT mapping trigger.
-LOCK TABLE public.terminal_sequence_resolutions IN SHARE ROW EXCLUSIVE MODE;
-
--- Backfill order without mutating the original append-only resolution ledger.
--- Existing rows preserve the previous created_at/resolution_id order; new rows
--- receive a strictly increasing global generation from the dedicated sequence.
+-- Backfill only unambiguous legacy history without mutating the original
+-- append-only resolution ledger. New rows receive a strictly increasing global
+-- generation from the dedicated sequence after the INSERT trigger is installed.
 WITH ranked AS (
   SELECT r.resolution_id,r.tenant_id,r.terminal_id,r.terminal_seq_no,
          row_number() OVER (ORDER BY r.created_at ASC,r.resolution_id ASC)::bigint AS generation
