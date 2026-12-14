@@ -3,10 +3,12 @@ import test from 'node:test';
 import type { Pool } from 'pg';
 import { assertPostgresReady } from './postgres-readiness.ts';
 
-const fakePool = (query: (sql: string) => Promise<{ rows: Array<{ ok: number }> }>) =>
+type ReadinessRow = { ok: number; schema_ready: boolean };
+const readyRow: ReadinessRow = { ok: 1, schema_ready: true };
+const fakePool = (query: (sql: string) => Promise<{ rows: ReadinessRow[] }>) =>
   ({ query }) as unknown as Pick<Pool, 'query'>;
 
-test('probes the configured pool even when DATABASE_URL is absent', async () => {
+test('probes the configured pool and validates the production schema contract without DATABASE_URL', async () => {
   const previous = process.env.DATABASE_URL;
   delete process.env.DATABASE_URL;
   let receivedSql = '';
@@ -14,13 +16,32 @@ test('probes the configured pool even when DATABASE_URL is absent', async () => 
   try {
     await assertPostgresReady(fakePool(async (sql) => {
       receivedSql = sql;
-      return { rows: [{ ok: 1 }] };
+      return { rows: [readyRow] };
     }));
-    assert.equal(receivedSql, 'SELECT 1 AS ok');
+    assert.match(receivedSql, /SELECT\s+1 AS ok/);
+    assert.match(receivedSql, /prodx_payment_webhook_events/);
+    assert.match(receivedSql, /prodx_auth_renew_supabase_session/);
+    assert.match(receivedSql, /pos\.discount\.approve/);
+    assert.match(receivedSql, /prodx_validate_order_financial_invariants/);
+    assert.match(receivedSql, /prodx_security_audit_events_no_truncate_guard/);
+    assert.match(receivedSql, /relforcerowsecurity/);
   } finally {
     if (previous === undefined) delete process.env.DATABASE_URL;
     else process.env.DATABASE_URL = previous;
   }
+});
+
+test('fails closed with a sanitized schema-contract error when required migrations or objects are missing', async () => {
+  await assert.rejects(
+    assertPostgresReady(fakePool(async () => ({ rows: [{ ok: 1, schema_ready: false }] }))),
+    (error: unknown) => {
+      assert.ok(error instanceof Error);
+      assert.equal(error.message, 'PostgreSQL readiness check failed.');
+      assert.equal((error as Error & { code?: string }).code, 'SCHEMA_CONTRACT_MISMATCH');
+      assert.equal((error as Error & { stage?: string }).stage, 'database_query');
+      return true;
+    },
+  );
 });
 
 test('fails readiness on a PostgreSQL DNS error without exposing the host or connection details', async () => {
