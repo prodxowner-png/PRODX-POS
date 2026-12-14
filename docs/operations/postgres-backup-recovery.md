@@ -14,17 +14,19 @@ The GitHub Actions workflow `.github/workflows/postgres-recovery-drill.yml` perf
 pg_dump --format=custom --no-owner --no-acl
 ```
 
-The source connection is supplied only through the GitHub Actions secret:
+The source connection is supplied only through the protected GitHub Environment `production-recovery` secret:
 
 ```text
 PRODX_PRODUCTION_DATABASE_URL
 ```
 
-No database credential is stored in the repository.
+The environment requires an independent reviewer and branch policy. The workflow also requires the manual `I_APPROVE_PRODUCTION_BACKUP` dispatch input before it starts. Do not place a database URL in repository files or workflow logs.
+
+The source action is a read-only logical dump, but it copies Production data to an ephemeral GitHub-hosted runner. Only the sanitized restore report is uploaded; the raw dump is deleted in an `if: always()` cleanup step and is not uploaded.
 
 ## Restore verification
 
-The workflow restores the dump into an ephemeral PostgreSQL instance using `pg_restore --dbname="${TARGET_DATABASE_URL}" --clean --if-exists --no-owner --no-acl --exit-on-error` and fails on restore errors.
+The workflow restores the dump into an ephemeral PostgreSQL 17 instance (matching the Production major version) using `pg_restore --dbname="${TARGET_DATABASE_URL}" --clean --if-exists --no-owner --no-acl --exit-on-error` and fails on restore errors.
 
 It then verifies:
 
@@ -44,7 +46,7 @@ scripts/verify-postgres-backup-restore.sh \
   --target "postgresql://postgres:postgres@127.0.0.1:55433/prodx_dr_restore"
 ```
 
-A successful workflow run against production (with owner approval) is still required before production recovery readiness can be treated as verified.
+A successful workflow run against Production (with the protected environment reviewer approval and explicit dispatch confirmation) is still required before logical backup/restore readiness can be treated as verified. This does not prove provider-side PITR; verify that separately with Supabase provider evidence.
 
 ## Evidence required for Production Readiness
 
