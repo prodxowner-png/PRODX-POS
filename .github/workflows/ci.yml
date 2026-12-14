@@ -1,11 +1,10 @@
 name: CI/CD Pipeline
 
 on:
-  # Run the full application/database gate on remediation branches as well as
-  # mainline. Stacked PRs often target another fix/* branch, so limiting the
-  # pull_request filter to main/master silently skipped the production suite.
   push:
-    branches: [ main, master, 'fix/**', 'chore/**' ]
+    branches: [ main, master ]
+  # Run full application/database gates for every PR base branch. Stacked PRs
+  # often target another fix/* branch, so filtering to main/master skipped CI.
   pull_request:
 
 jobs:

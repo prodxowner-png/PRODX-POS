@@ -208,7 +208,7 @@ test('PostgreSQL void is atomic, reverses stock and cash, enforces immutability,
   const cardPaymentId = cardCheckoutRequest.payments[0].id;
   const cardSale = await checkout.checkout(cardCheckoutRequest);
   await pool.query(
-    "UPDATE prodx_payments SET method='card', provider='stripe', provider_reference=$1 WHERE id=$2 AND store_id=$3",
+    "UPDATE prodx_payments SET method='card', tendered_cash=NULL, change_given=NULL, provider='stripe', provider_reference=$1 WHERE id=$2 AND store_id=$3",
     [`pi_test_void_${runSuffix}`, cardPaymentId, id.store],
   );
   const stockBeforeCardVoid = (await pool.query('SELECT current_stock FROM prodx_products WHERE id=$1', [id.product])).rows[0].current_stock;
