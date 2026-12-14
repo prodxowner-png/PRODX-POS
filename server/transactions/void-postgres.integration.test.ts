@@ -33,7 +33,7 @@ const id = {
 };
 const runSuffix = id.org.replaceAll('-', '').slice(0, 12);
 
-const makeCheckout = (key: string, method: 'cash' | 'card' = 'cash'): CheckoutRequest => ({
+const makeCheckout = (key: string): CheckoutRequest => ({
   idempotencyKey: key,
   storeId: id.store,
   registerId: id.reg,
@@ -72,10 +72,10 @@ const makeCheckout = (key: string, method: 'cash' | 'card' = 'cash'): CheckoutRe
   },
   payments: [{
     id: randomUUID(),
-    method,
+    method: 'cash',
     amount: { amountInCents: 4500, currency: 'THB' },
-    tenderedCash: method === 'cash' ? { amountInCents: 4500, currency: 'THB' } : undefined,
-    changeGiven: method === 'cash' ? { amountInCents: 0, currency: 'THB' } : undefined,
+    tenderedCash: { amountInCents: 4500, currency: 'THB' },
+    changeGiven: { amountInCents: 0, currency: 'THB' },
     timestamp: '2026-11-23T10:00:00.000Z',
   }],
 });
@@ -127,7 +127,7 @@ test('PostgreSQL void is atomic, reverses stock and cash, enforces immutability,
   const voidService = createVoidService(db);
 
   // 1. Commit a cash sale (stock 20 -> 17)
-  const sale = await checkout.checkout(makeCheckout(`void-sale-1-${runSuffix}`, 'cash'));
+  const sale = await checkout.checkout(makeCheckout(`void-sale-1-${runSuffix}`));
   assert.equal((await pool.query('SELECT current_stock FROM prodx_products WHERE id=$1', [id.product])).rows[0].current_stock, 17);
 
   const requestContext = {
@@ -191,7 +191,7 @@ test('PostgreSQL void is atomic, reverses stock and cash, enforces immutability,
   await assert.rejects(pool.query('DELETE FROM prodx_voids WHERE id=$1', [concurrentResults[0].voidId]));
 
   // 4. Reusing same void idempotencyKey for a different order throws VoidConflictError
-  const sale2 = await checkout.checkout(makeCheckout(`void-sale-2-${runSuffix}`, 'cash'));
+  const sale2 = await checkout.checkout(makeCheckout(`void-sale-2-${runSuffix}`));
   const token2 = `void-token-2-${runSuffix}`;
   await grantVoidSupervisorToken(sale2.order.id, token2);
   await assert.rejects(
@@ -204,7 +204,13 @@ test('PostgreSQL void is atomic, reverses stock and cash, enforces immutability,
   );
 
   // 5. Non-cash (card) void fails closed with VoidProviderUnavailableError (HTTP 503 at route boundary)
-  const cardSale = await checkout.checkout(makeCheckout(`void-card-sale-${runSuffix}`, 'card'));
+  const cardCheckoutRequest = makeCheckout(`void-card-sale-${runSuffix}`);
+  const cardPaymentId = cardCheckoutRequest.payments[0].id;
+  const cardSale = await checkout.checkout(cardCheckoutRequest);
+  await pool.query(
+    "UPDATE prodx_payments SET method='card', provider='stripe', provider_reference=$1 WHERE id=$2 AND store_id=$3",
+    [`pi_test_void_${runSuffix}`, cardPaymentId, id.store],
+  );
   const stockBeforeCardVoid = (await pool.query('SELECT current_stock FROM prodx_products WHERE id=$1', [id.product])).rows[0].current_stock;
   const cardToken = `void-card-token-${runSuffix}`;
   await grantVoidSupervisorToken(cardSale.order.id, cardToken);
