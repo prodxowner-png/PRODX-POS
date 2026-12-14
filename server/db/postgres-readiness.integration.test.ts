@@ -1,8 +1,11 @@
 import test from 'node:test';
+import { assertDisposableTestDatabaseUrl } from './test-database-guard.ts';
 import type { Pool } from 'pg';
 import { assertPostgresReady } from './postgres-readiness.ts';
 
-const databaseUrl = process.env.DATABASE_URL;
+const databaseUrl = process.env.DATABASE_URL
+  ? assertDisposableTestDatabaseUrl(process.env.DATABASE_URL, 'PostgreSQL schema readiness integration test')
+  : undefined;
 
 test('PostgreSQL runtime role satisfies the production schema readiness contract after migrations', {
   skip: !databaseUrl,

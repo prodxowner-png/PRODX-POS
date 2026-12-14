@@ -71,8 +71,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          UPGRADE_DATABASE_URL=postgresql://prodx:prodx@127.0.0.1:5432/prodx_upgrade_from_0045
-          PGPASSWORD=prodx createdb --host=127.0.0.1 --username=prodx prodx_upgrade_from_0045
+          UPGRADE_DATABASE_URL=postgresql://prodx:prodx@127.0.0.1:5432/prodx_upgrade_0045_test
+          PGPASSWORD=prodx createdb --host=127.0.0.1 --username=prodx prodx_upgrade_0045_test
 
           # Recreate the currently observed Production migration baseline without
           # importing Production data or credentials.
@@ -97,7 +97,7 @@ jobs:
       - name: Verify readiness contract as restricted runtime role (no skips)
         shell: bash
         env:
-          DATABASE_URL: postgresql://prodx:prodx@127.0.0.1:5432/prodx_upgrade_from_0045
+          DATABASE_URL: postgresql://prodx:prodx@127.0.0.1:5432/prodx_upgrade_0045_test
         run: |
           set -euo pipefail
           node --experimental-strip-types --test \
