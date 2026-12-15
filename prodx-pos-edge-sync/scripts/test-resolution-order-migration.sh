@@ -150,8 +150,40 @@ INSERT INTO public.terminal_sequence_resolutions(
 );
 SQL
 assert_scalar "$SINGLE_URL" "SELECT (SELECT generation FROM public.terminal_sequence_resolution_order WHERE resolution_id='10000000-0000-4000-8000-00000000000a') > (SELECT generation FROM public.terminal_sequence_resolution_order WHERE resolution_id='10000000-0000-4000-8000-000000000007')" "t"
-# A pre-existing mapping with a missing trigger is not accepted as a completed
-# migration; otherwise the rerun could silently invent legacy ordering.
+
+# A pre-existing mapping must still match its source resolution. Simulate catalog
+# corruption as the disposable-database admin while bypassing the immutable trigger.
+psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q <<'SQL'
+ALTER TABLE public.terminal_sequence_resolution_order DISABLE TRIGGER trg_terminal_sequence_resolution_order_immutable;
+UPDATE public.terminal_sequence_resolution_order
+   SET terminal_seq_no=terminal_seq_no+1
+ WHERE resolution_id='10000000-0000-4000-8000-000000000007';
+ALTER TABLE public.terminal_sequence_resolution_order ENABLE TRIGGER trg_terminal_sequence_resolution_order_immutable;
+SQL
+ERROR_LOG="$(mktemp)"
+if psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 --set=VERBOSITY=verbose -f "$ROOT_DIR/migrations/010_terminal_sequence_resolution_generation.sql" >"$ERROR_LOG" 2>&1; then
+  cat "$ERROR_LOG" >&2
+  rm -f "$ERROR_LOG"
+  echo 'FAIL: mismatched existing mapping unexpectedly migrated.' >&2
+  exit 1
+fi
+if ! grep -q 'TERMINAL_SEQUENCE_RESOLUTION_ORDER_MAPPING_INCOMPLETE' "$ERROR_LOG" || ! grep -q '55000' "$ERROR_LOG"; then
+  cat "$ERROR_LOG" >&2
+  rm -f "$ERROR_LOG"
+  echo 'FAIL: mismatched mapping failed for an unexpected reason.' >&2
+  exit 1
+fi
+rm -f "$ERROR_LOG"
+psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q <<'SQL'
+ALTER TABLE public.terminal_sequence_resolution_order DISABLE TRIGGER trg_terminal_sequence_resolution_order_immutable;
+UPDATE public.terminal_sequence_resolution_order
+   SET terminal_seq_no=1
+ WHERE resolution_id='10000000-0000-4000-8000-000000000007';
+ALTER TABLE public.terminal_sequence_resolution_order ENABLE TRIGGER trg_terminal_sequence_resolution_order_immutable;
+SQL
+
+# A pre-existing mapping with a missing INSERT trigger is not accepted as a
+# completed migration; otherwise a rerun could silently stop recording order.
 psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -c 'DROP TRIGGER trg_record_terminal_sequence_resolution_order ON public.terminal_sequence_resolutions'
 ERROR_LOG="$(mktemp)"
 if psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 --set=VERBOSITY=verbose -f "$ROOT_DIR/migrations/010_terminal_sequence_resolution_generation.sql" >"$ERROR_LOG" 2>&1; then

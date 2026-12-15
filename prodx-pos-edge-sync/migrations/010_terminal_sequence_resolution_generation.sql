@@ -25,6 +25,9 @@ BEGIN
         LEFT JOIN public.terminal_sequence_resolution_order o
           ON o.resolution_id=r.resolution_id
        WHERE o.resolution_id IS NULL
+          OR o.tenant_id IS DISTINCT FROM r.tenant_id
+          OR o.terminal_id IS DISTINCT FROM r.terminal_id
+          OR o.terminal_seq_no IS DISTINCT FROM r.terminal_seq_no
     ) THEN
       RAISE EXCEPTION USING
         ERRCODE='55000',
