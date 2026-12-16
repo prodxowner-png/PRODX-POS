@@ -11,6 +11,12 @@ ALTER ROLE prodx_inventory_admin LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS;
 ALTER ROLE prodx_rls_auditor LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS;
 ALTER ROLE prodx_reconciliation_admin LOGIN NOINHERIT NOSUPERUSER BYPASSRLS;
 
+-- Internal migration attestation metadata is not part of any runtime contract.
+-- Keep it inaccessible even if default privileges or earlier grants are broadened.
+REVOKE ALL ON TABLE public.terminal_sequence_resolution_order_validation
+  FROM PUBLIC,prodx_pos_worker,prodx_pos_recovery,prodx_catalog_writer,prodx_device_admin,
+       prodx_inventory_admin,prodx_rls_auditor,prodx_reconciliation_admin;
+
 SELECT format('GRANT CONNECT ON DATABASE %I TO prodx_pos_worker',current_database()) \gexec
 SELECT format('GRANT CONNECT ON DATABASE %I TO prodx_pos_recovery',current_database()) \gexec
 SELECT format('GRANT CONNECT ON DATABASE %I TO prodx_catalog_writer',current_database()) \gexec
