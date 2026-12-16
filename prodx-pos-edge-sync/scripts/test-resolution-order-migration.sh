@@ -291,6 +291,9 @@ fi
 rm -f "$ERROR_LOG"
 assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT count(*) FROM public.terminal_sequence_resolutions" "2"
 assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT count(*) FROM public.terminal_sequence_resolution_order" "2"
+assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT to_regclass('public.terminal_sequence_resolution_order_validation') IS NULL" "t"
+assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT generation FROM public.terminal_sequence_resolution_order WHERE resolution_id='20000000-0000-4000-8000-000000000007'" "2"
+assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT generation FROM public.terminal_sequence_resolution_order WHERE resolution_id='20000000-0000-4000-8000-00000000000a'" "1"
 assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT count(*) FROM pg_trigger WHERE tgrelid='public.terminal_sequence_resolutions'::regclass AND tgname='trg_record_terminal_sequence_resolution_order' AND NOT tgisinternal" "1"
 printf '%s\\n' 'PASS: forward migration rejects ambiguous pre-existing mappings without mutating either append-only ledger.'
 
