@@ -129,6 +129,37 @@ psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/migrations/010_termina
 psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/migrations/010_terminal_sequence_resolution_generation.sql"
 psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/migrations/011_terminal_sequence_resolution_legacy_order_guard.sql"
 psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/migrations/011_terminal_sequence_resolution_legacy_order_guard.sql"
+
+# The validation watermark is internal append-only control metadata.
+ERROR_LOG="$(mktemp)"
+if psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -c "UPDATE public.terminal_sequence_resolution_order_validation SET validated_through_generation=0 WHERE id=true" >"$ERROR_LOG" 2>&1; then
+  cat "$ERROR_LOG" >&2
+  rm -f "$ERROR_LOG"
+  echo 'FAIL: validation watermark UPDATE unexpectedly succeeded.' >&2
+  exit 1
+fi
+if ! grep -q 'append-only table: mutation is forbidden' "$ERROR_LOG"; then
+  cat "$ERROR_LOG" >&2
+  rm -f "$ERROR_LOG"
+  echo 'FAIL: validation watermark UPDATE failed for an unexpected reason.' >&2
+  exit 1
+fi
+rm -f "$ERROR_LOG"
+ERROR_LOG="$(mktemp)"
+if psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -c "DELETE FROM public.terminal_sequence_resolution_order_validation WHERE id=true" >"$ERROR_LOG" 2>&1; then
+  cat "$ERROR_LOG" >&2
+  rm -f "$ERROR_LOG"
+  echo 'FAIL: validation watermark DELETE unexpectedly succeeded.' >&2
+  exit 1
+fi
+if ! grep -q 'append-only table: mutation is forbidden' "$ERROR_LOG"; then
+  cat "$ERROR_LOG" >&2
+  rm -f "$ERROR_LOG"
+  echo 'FAIL: validation watermark DELETE failed for an unexpected reason.' >&2
+  exit 1
+fi
+rm -f "$ERROR_LOG"
+assert_scalar "$SINGLE_URL" "SELECT validated_through_generation FROM public.terminal_sequence_resolution_order_validation WHERE id=true" "1"
 assert_scalar "$SINGLE_URL" "SELECT count(*) FROM public.terminal_sequence_resolution_order" "1"
 assert_scalar "$SINGLE_URL" "SELECT generation FROM public.terminal_sequence_resolution_order WHERE resolution_id='10000000-0000-4000-8000-000000000007'" "1"
 
