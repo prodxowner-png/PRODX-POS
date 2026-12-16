@@ -24,7 +24,7 @@ test("rejects non-loopback and non-PostgreSQL URLs", () => {
 });
 
 test("rejects URI parameters that can override libpq's network target", () => {
-  for (const parameter of ["host", "hostaddr", "port", "service", "servicefile"]) {
+  for (const parameter of ["host", "hostaddr", "port", "dbname", "service", "servicefile"]) {
     const url = new URL("postgres://postgres@localhost:5432/prodx_test");
     url.searchParams.set(parameter, "192.0.2.10");
     assert.throws(
@@ -36,7 +36,7 @@ test("rejects URI parameters that can override libpq's network target", () => {
 });
 
 test("rejects inherited libpq target overrides", () => {
-  for (const variable of ["PGHOST", "PGHOSTADDR", "PGPORT", "PGSERVICE", "PGSERVICEFILE"]) {
+  for (const variable of ["PGHOST", "PGHOSTADDR", "PGPORT", "PGDATABASE", "PGSERVICE", "PGSERVICEFILE"]) {
     assert.throws(
       () => assertLocalPostgresUrl("postgres://postgres@localhost:5432/prodx_test", { [variable]: "remote-target" }),
       /REFUSING_LIBPQ_ENVIRONMENT_TARGET_OVERRIDE/,
