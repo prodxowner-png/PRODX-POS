@@ -267,10 +267,14 @@ printf '%s\n' 'PASS: ambiguous multi-resolution legacy history fails closed with
 create_database "$LEGACY_AMBIGUOUS_DB"
 LEGACY_AMBIGUOUS_URL="$(make_database_url "$LEGACY_AMBIGUOUS_DB")"
 apply_base_migrations "$LEGACY_AMBIGUOUS_URL"
-psql "$LEGACY_AMBIGUOUS_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/migrations/010_terminal_sequence_resolution_generation.sql"
 seed_ambiguous_resolutions "$LEGACY_AMBIGUOUS_URL"
+# Reproduce the exact legacy migration 010 already present in the parent stack.
+psql "$LEGACY_AMBIGUOUS_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/scripts/fixtures/010_legacy_terminal_sequence_resolution_generation.sql"
 assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT count(*) FROM public.terminal_sequence_resolutions" "2"
 assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT count(*) FROM public.terminal_sequence_resolution_order" "2"
+# The second inserted row has the earlier created_at and was incorrectly ranked first.
+assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT generation FROM public.terminal_sequence_resolution_order WHERE resolution_id='20000000-0000-4000-8000-000000000007'" "2"
+assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT generation FROM public.terminal_sequence_resolution_order WHERE resolution_id='20000000-0000-4000-8000-00000000000a'" "1"
 ERROR_LOG="$(mktemp)"
 if psql "$LEGACY_AMBIGUOUS_URL" -X -v ON_ERROR_STOP=1 --set=VERBOSITY=verbose -f "$ROOT_DIR/migrations/011_terminal_sequence_resolution_legacy_order_guard.sql" >"$ERROR_LOG" 2>&1; then
   cat "$ERROR_LOG" >&2
