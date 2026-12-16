@@ -21,6 +21,10 @@ test("rejects non-loopback and non-PostgreSQL URLs", () => {
     () => assertLocalPostgresUrl("postgres://postgres@localhost/prodx_test"),
     /REFUSING_NON_LOOPBACK_ADMIN_DATABASE_URL/,
   );
+  assert.throws(
+    () => assertLocalPostgresUrl("postgres://postgres@localhost:5432"),
+    /REFUSING_NON_LOOPBACK_ADMIN_DATABASE_URL/,
+  );
 });
 
 test("rejects URI parameters that can override libpq's network target", () => {
