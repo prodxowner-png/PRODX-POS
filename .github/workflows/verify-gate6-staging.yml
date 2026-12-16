@@ -233,11 +233,12 @@ jobs:
             migrations/007_terminal_quarantine_and_retry_fk.sql \
             migrations/008_quarantine_void_disposition.sql \
             migrations/009_quarantine_sale_insert_serialization.sql \
-            migrations/010_terminal_sequence_resolution_generation.sql; do
+            migrations/010_terminal_sequence_resolution_generation.sql \
+            migrations/011_terminal_sequence_resolution_legacy_order_guard.sql; do
             psql "$STAGING_MIGRATION_DATABASE_URL" --set=ON_ERROR_STOP=1 --file "$migration"
           done
           psql "$STAGING_MIGRATION_DATABASE_URL" --set=ON_ERROR_STOP=1 --file scripts/grant-runtime-role.sql
-          # Verify table-level permissions only after migrations created all 15 tables.
+          # Verify table-level permissions only after migrations created all required tables.
           psql "$STAGING_MIGRATION_DATABASE_URL" --set=ON_ERROR_STOP=1 \
             --file scripts/verify-runtime-role-privileges.sql \
             2>&1 | tee artifacts/logs/verify-runtime-role-privileges.log
