@@ -2,8 +2,8 @@ import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
-const FORBIDDEN_URI_PARAMETERS = new Set(["host", "hostaddr", "port", "service", "servicefile"]);
-const FORBIDDEN_ENVIRONMENT_OVERRIDES = ["PGHOST", "PGHOSTADDR", "PGPORT", "PGSERVICE", "PGSERVICEFILE"];
+const FORBIDDEN_URI_PARAMETERS = new Set(["host", "hostaddr", "port", "dbname", "service", "servicefile"]);
+const FORBIDDEN_ENVIRONMENT_OVERRIDES = ["PGHOST", "PGHOSTADDR", "PGPORT", "PGDATABASE", "PGSERVICE", "PGSERVICEFILE"];
 
 export function assertLocalPostgresUrl(rawUrl, environment = process.env) {
   let url;
@@ -14,7 +14,7 @@ export function assertLocalPostgresUrl(rawUrl, environment = process.env) {
   }
 
   const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  if (!["postgres:", "postgresql:"].includes(url.protocol) || !LOOPBACK_HOSTS.has(hostname) || url.port.length === 0) {
+  if (!["postgres:", "postgresql:"].includes(url.protocol) || !LOOPBACK_HOSTS.has(hostname) || url.port.length === 0 || url.pathname.length <= 1) {
     throw new Error("REFUSING_NON_LOOPBACK_ADMIN_DATABASE_URL");
   }
 
