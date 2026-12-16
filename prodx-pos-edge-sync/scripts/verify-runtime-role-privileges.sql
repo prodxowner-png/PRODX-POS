@@ -356,6 +356,17 @@ BEGIN
     SELECT 1 FROM pg_trigger t
     JOIN pg_class c ON c.oid=t.tgrelid
     JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relname='terminal_sequence_resolution_order_validation'
+      AND t.tgname='trg_terminal_sequence_resolution_order_validation_immutable'
+      AND NOT t.tgisinternal AND t.tgenabled='O'
+  ) THEN
+    RAISE EXCEPTION 'STAGING_RESOLUTION_ORDER_VALIDATION_APPEND_ONLY_TRIGGER_MISSING';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger t
+    JOIN pg_class c ON c.oid=t.tgrelid
+    JOIN pg_namespace n ON n.oid=c.relnamespace
     JOIN pg_proc f ON f.oid=t.tgfoid
     WHERE n.nspname='public' AND c.relname='terminal_sync_state'
       AND t.tgname='trg_guard_terminal_sync_state_role_writes'
