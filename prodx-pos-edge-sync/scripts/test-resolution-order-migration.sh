@@ -148,6 +148,11 @@ INSERT INTO public.terminal_sequence_resolutions(
 );
 SQL
 assert_scalar "$SINGLE_URL" "SELECT (SELECT generation FROM public.terminal_sequence_resolution_order WHERE resolution_id='10000000-0000-4000-8000-00000000000a') > (SELECT generation FROM public.terminal_sequence_resolution_order WHERE resolution_id='10000000-0000-4000-8000-000000000007')" "t"
+# A legitimate retry appended after the validated watermark remains ordered and
+# does not make migration 011 fail on an idempotent rerun.
+psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/migrations/011_terminal_sequence_resolution_legacy_order_guard.sql"
+assert_scalar "$SINGLE_URL" "SELECT count(*) FROM public.terminal_sequence_resolution_order_validation WHERE id=true" "1"
+assert_scalar "$SINGLE_URL" "SELECT (SELECT generation FROM public.terminal_sequence_resolution_order WHERE resolution_id='10000000-0000-4000-8000-00000000000a') > (SELECT validated_through_generation FROM public.terminal_sequence_resolution_order_validation WHERE id=true)" "t"
 
 # A pre-existing mapping must still match its source resolution. Simulate catalog
 # corruption as the disposable-database admin while bypassing the immutable trigger.
