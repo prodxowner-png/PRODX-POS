@@ -3,19 +3,14 @@ set -euo pipefail
 
 : "${ADMIN_DATABASE_URL:?ADMIN_DATABASE_URL must point to a disposable local PostgreSQL admin database}"
 
-# This regression intentionally refuses remote database hosts. CI supplies its
-# ephemeral PostgreSQL 16 service on loopback; never point it at staging/production.
-node - "$ADMIN_DATABASE_URL" <<'NODE'
-const url = new URL(process.argv[2]);
-if (!['localhost', '127.0.0.1', '::1'].includes(url.hostname)) {
-  throw new Error('REFUSING_NON_LOOPBACK_ADMIN_DATABASE_URL');
-}
-NODE
+# Validate the URI and libpq environment before any CREATE/DROP DATABASE command.
+node "$(dirname "${BASH_SOURCE[0]}")/assert-local-postgres-url.mjs" "$ADMIN_DATABASE_URL"
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SUFFIX="$(printf '%s' "${GITHUB_RUN_ID:-local}_$$" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_')"
 SINGLE_DB="prodx_resolution_single_${SUFFIX}"
 AMBIGUOUS_DB="prodx_resolution_ambiguous_${SUFFIX}"
+LEGACY_AMBIGUOUS_DB="prodx_resolution_legacy_ambiguous_${SUFFIX}"
 
 make_database_url() {
   node -e 'const u=new URL(process.env.ADMIN_DATABASE_URL);u.pathname="/"+process.argv[1];process.stdout.write(u.toString())' "$1"
@@ -24,6 +19,7 @@ make_database_url() {
 cleanup() {
   psql "$ADMIN_DATABASE_URL" -X -v ON_ERROR_STOP=1 -q -c "DROP DATABASE IF EXISTS ${SINGLE_DB} WITH (FORCE)" >/dev/null 2>&1 || true
   psql "$ADMIN_DATABASE_URL" -X -v ON_ERROR_STOP=1 -q -c "DROP DATABASE IF EXISTS ${AMBIGUOUS_DB} WITH (FORCE)" >/dev/null 2>&1 || true
+  psql "$ADMIN_DATABASE_URL" -X -v ON_ERROR_STOP=1 -q -c "DROP DATABASE IF EXISTS ${LEGACY_AMBIGUOUS_DB} WITH (FORCE)" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT INT TERM
 
@@ -131,6 +127,8 @@ apply_base_migrations "$SINGLE_URL"
 seed_single_resolution "$SINGLE_URL"
 psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/migrations/010_terminal_sequence_resolution_generation.sql"
 psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/migrations/010_terminal_sequence_resolution_generation.sql"
+psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/migrations/011_terminal_sequence_resolution_legacy_order_guard.sql"
+psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/migrations/011_terminal_sequence_resolution_legacy_order_guard.sql"
 assert_scalar "$SINGLE_URL" "SELECT count(*) FROM public.terminal_sequence_resolution_order" "1"
 assert_scalar "$SINGLE_URL" "SELECT generation FROM public.terminal_sequence_resolution_order WHERE resolution_id='10000000-0000-4000-8000-000000000007'" "1"
 
@@ -225,3 +223,34 @@ assert_scalar "$AMBIGUOUS_URL" "SELECT to_regclass('public.terminal_sequence_res
 assert_scalar "$AMBIGUOUS_URL" "SELECT to_regclass('public.terminal_sequence_resolution_generation_seq') IS NULL" "t"
 assert_scalar "$AMBIGUOUS_URL" "SELECT count(*) FROM pg_trigger WHERE tgrelid='public.terminal_sequence_resolutions'::regclass AND tgname='trg_record_terminal_sequence_resolution_order'" "0"
 printf '%s\n' 'PASS: ambiguous multi-resolution legacy history fails closed with complete transactional rollback.'
+
+# Simulate a database that already ran the original migration 010: the mapping
+# table and INSERT trigger exist before multiple resolutions are present. The
+# forward migration must reject this unprovable legacy ordering without changing
+# either append-only ledger.
+create_database "$LEGACY_AMBIGUOUS_DB"
+LEGACY_AMBIGUOUS_URL="$(make_database_url "$LEGACY_AMBIGUOUS_DB")"
+apply_base_migrations "$LEGACY_AMBIGUOUS_URL"
+psql "$LEGACY_AMBIGUOUS_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/migrations/010_terminal_sequence_resolution_generation.sql"
+seed_ambiguous_resolutions "$LEGACY_AMBIGUOUS_URL"
+assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT count(*) FROM public.terminal_sequence_resolutions" "2"
+assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT count(*) FROM public.terminal_sequence_resolution_order" "2"
+ERROR_LOG="$(mktemp)"
+if psql "$LEGACY_AMBIGUOUS_URL" -X -v ON_ERROR_STOP=1 --set=VERBOSITY=verbose -f "$ROOT_DIR/migrations/011_terminal_sequence_resolution_legacy_order_guard.sql" >"$ERROR_LOG" 2>&1; then
+  cat "$ERROR_LOG" >&2
+  rm -f "$ERROR_LOG"
+  echo 'FAIL: forward migration accepted ambiguous pre-existing resolution ordering.' >&2
+  exit 1
+fi
+if ! grep -q 'TERMINAL_SEQUENCE_RESOLUTION_ORDER_LEGACY_AMBIGUOUS' "$ERROR_LOG" || ! grep -q '55000' "$ERROR_LOG"; then
+  cat "$ERROR_LOG" >&2
+  rm -f "$ERROR_LOG"
+  echo 'FAIL: forward migration rejected ambiguous history for an unexpected reason.' >&2
+  exit 1
+fi
+rm -f "$ERROR_LOG"
+assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT count(*) FROM public.terminal_sequence_resolutions" "2"
+assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT count(*) FROM public.terminal_sequence_resolution_order" "2"
+assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT count(*) FROM pg_trigger WHERE tgrelid='public.terminal_sequence_resolutions'::regclass AND tgname='trg_record_terminal_sequence_resolution_order' AND NOT tgisinternal" "1"
+printf '%s\\n' 'PASS: forward migration rejects ambiguous pre-existing mappings without mutating either append-only ledger.'
+
