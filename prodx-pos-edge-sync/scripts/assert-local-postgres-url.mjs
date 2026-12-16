@@ -13,7 +13,7 @@ export function assertLocalPostgresUrl(rawUrl, environment = process.env) {
     throw new Error("INVALID_ADMIN_DATABASE_URL");
   }
 
-  const hostname = url.hostname.toLowerCase().replace(/^\\[|\\]$/g, "");
+  const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
   if (!["postgres:", "postgresql:"].includes(url.protocol) || !LOOPBACK_HOSTS.has(hostname)) {
     throw new Error("REFUSING_NON_LOOPBACK_ADMIN_DATABASE_URL");
   }
@@ -37,7 +37,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     assertLocalPostgresUrl(process.argv[2]);
   } catch (error) {
-    process.stderr.write(\`\${error.message}\\n\`);
+    process.stderr.write(String(error.message) + "\n");
     process.exitCode = 1;
   }
 }
