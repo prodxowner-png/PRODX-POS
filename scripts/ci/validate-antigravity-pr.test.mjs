@@ -77,7 +77,7 @@ test('accepts an open same-repo PR targeting an authorized stacked base PR roote
     expectedHeadSha: CHILD_PR_SHA,
     expectedBaseRef: 'fix/prod-audit-remediation-20261209',
     expectedBaseSha: BASE_PR_SHA,
-    fetchPr: () => childPr,
+    fetchPr: (number) => (number === childPr.number ? childPr : basePr),
     findOpenPrsByHeadBranch: (branch) => (branch === basePr.headRefName ? [basePr] : []),
   });
 
@@ -368,6 +368,41 @@ test('rejects stale head SHA on initial check and on TOCTOU re-check', () => {
         },
         findOpenPrsByHeadBranch: () => [],
       }),
+    (err) => err instanceof PrValidationError && err.code === 'STALE_HEAD_SHA',
+  );
+});
+
+test('rejects a stacked base PR that closes or moves during the TOCTOU re-check', () => {
+  const basePr = makePr({ number: 445 });
+  const childPr = makePr({
+    number: 451,
+    headRefName: 'chore/prodx-skill-pack-hardening',
+    headRefOid: CHILD_PR_SHA,
+    baseRefName: basePr.headRefName,
+    baseRefOid: basePr.headRefOid,
+  });
+
+  assert.throws(
+    () => validateAndInspectPr({
+      repo: REPO,
+      prNumber: childPr.number,
+      fetchPr: (number) => number === childPr.number
+        ? childPr
+        : makePr({ number: basePr.number, state: 'CLOSED' }),
+      findOpenPrsByHeadBranch: () => [basePr],
+    }),
+    (err) => err instanceof PrValidationError && err.code === 'PR_NOT_OPEN',
+  );
+
+  assert.throws(
+    () => validateAndInspectPr({
+      repo: REPO,
+      prNumber: childPr.number,
+      fetchPr: (number) => number === childPr.number
+        ? childPr
+        : makePr({ number: basePr.number, headRefOid: STALE_SHA }),
+      findOpenPrsByHeadBranch: () => [basePr],
+    }),
     (err) => err instanceof PrValidationError && err.code === 'STALE_HEAD_SHA',
   );
 });
