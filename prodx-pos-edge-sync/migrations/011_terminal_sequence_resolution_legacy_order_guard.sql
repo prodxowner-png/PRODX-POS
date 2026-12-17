@@ -46,11 +46,14 @@ BEGIN
      WHERE tgrelid='public.terminal_sequence_resolutions'::regclass
        AND tgname='trg_record_terminal_sequence_resolution_order'
        AND NOT tgisinternal
+       AND tgenabled='O'
+       AND tgfoid='public.record_terminal_sequence_resolution_order()'::regprocedure
+       AND tgtype=5
   ) THEN
     RAISE EXCEPTION USING
       ERRCODE='55000',
-      MESSAGE='TERMINAL_SEQUENCE_RESOLUTION_ORDER_TRIGGER_MISSING',
-      HINT='Restore the resolution-order INSERT trigger before applying migration 011.';
+      MESSAGE='TERMINAL_SEQUENCE_RESOLUTION_ORDER_TRIGGER_NOT_ACTIVE_OR_MISCONFIGURED',
+      HINT='Restore the enabled AFTER INSERT FOR EACH ROW resolution-order trigger before applying migration 011.';
   END IF;
 
   -- Require a complete one-to-one mapping and exact immutable source identity.

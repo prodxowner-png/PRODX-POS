@@ -223,6 +223,39 @@ psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/migrations/011_termina
 assert_scalar "$SINGLE_URL" "SELECT count(*) FROM public.terminal_sequence_resolution_order_validation WHERE id=true" "1"
 assert_scalar "$SINGLE_URL" "SELECT (SELECT generation FROM public.terminal_sequence_resolution_order WHERE resolution_id='10000000-0000-4000-8000-00000000000a') > (SELECT validated_through_generation FROM public.terminal_sequence_resolution_order_validation WHERE id=true)" "t"
 
+# A disabled or replica-only source trigger must fail closed: PostgreSQL origin
+# transactions would otherwise stop appending monotonic resolution generations.
+for trigger_mode in disabled replica; do
+  if [[ "$trigger_mode" == disabled ]]; then
+    psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -c 'ALTER TABLE public.terminal_sequence_resolutions DISABLE TRIGGER trg_record_terminal_sequence_resolution_order'
+    expected_enabled_state='D'
+  else
+    psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -c 'ALTER TABLE public.terminal_sequence_resolutions ENABLE REPLICA TRIGGER trg_record_terminal_sequence_resolution_order'
+    expected_enabled_state='R'
+  fi
+
+  ERROR_LOG="$(mktemp)"
+  if psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 --set=VERBOSITY=verbose -f "$ROOT_DIR/migrations/011_terminal_sequence_resolution_legacy_order_guard.sql" >"$ERROR_LOG" 2>&1; then
+    cat "$ERROR_LOG" >&2
+    rm -f "$ERROR_LOG"
+    echo "FAIL: migration 011 accepted a source trigger in '$trigger_mode' mode." >&2
+    exit 1
+  fi
+  if ! grep -q 'TERMINAL_SEQUENCE_RESOLUTION_ORDER_TRIGGER_NOT_ACTIVE_OR_MISCONFIGURED' "$ERROR_LOG" || ! grep -q '55000' "$ERROR_LOG"; then
+    cat "$ERROR_LOG" >&2
+    rm -f "$ERROR_LOG"
+    echo "FAIL: inactive source trigger failed for an unexpected reason ('$trigger_mode')." >&2
+    exit 1
+  fi
+  rm -f "$ERROR_LOG"
+  assert_scalar "$SINGLE_URL" "SELECT tgenabled FROM pg_trigger WHERE tgrelid='public.terminal_sequence_resolutions'::regclass AND tgname='trg_record_terminal_sequence_resolution_order'" "$expected_enabled_state"
+done
+
+psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -c 'ALTER TABLE public.terminal_sequence_resolutions ENABLE TRIGGER trg_record_terminal_sequence_resolution_order'
+psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/migrations/011_terminal_sequence_resolution_legacy_order_guard.sql"
+assert_scalar "$SINGLE_URL" "SELECT tgenabled FROM pg_trigger WHERE tgrelid='public.terminal_sequence_resolutions'::regclass AND tgname='trg_record_terminal_sequence_resolution_order'" "O"
+printf '%s\n' 'PASS: migration 011 rejects disabled and replica-only resolution-order triggers.'
+
 # A pre-existing mapping must still match its source resolution. Simulate catalog
 # corruption as the disposable-database admin while bypassing the immutable trigger.
 psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q <<'SQL'

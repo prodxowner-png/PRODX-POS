@@ -345,6 +345,19 @@ BEGIN
     SELECT 1 FROM pg_trigger t
     JOIN pg_class c ON c.oid=t.tgrelid
     JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relname='terminal_sequence_resolutions'
+      AND t.tgname='trg_record_terminal_sequence_resolution_order'
+      AND NOT t.tgisinternal AND t.tgenabled='O'
+      AND t.tgfoid='public.record_terminal_sequence_resolution_order()'::regprocedure
+      AND t.tgtype=5
+  ) THEN
+    RAISE EXCEPTION 'STAGING_TERMINAL_RESOLUTION_ORDER_INSERT_TRIGGER_NOT_ACTIVE_OR_MISCONFIGURED';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger t
+    JOIN pg_class c ON c.oid=t.tgrelid
+    JOIN pg_namespace n ON n.oid=c.relnamespace
     WHERE n.nspname='public' AND c.relname='terminal_sequence_resolution_order'
       AND t.tgname='trg_terminal_sequence_resolution_order_immutable'
       AND NOT t.tgisinternal AND t.tgenabled='O'
