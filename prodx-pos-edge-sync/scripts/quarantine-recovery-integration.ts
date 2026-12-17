@@ -551,7 +551,7 @@ try{
   const staleRetryOutcome=await recordFailedSequence(env,staleRetryMessage,"LATE_OLD_RETRY_GENERATION_DELIVERY");
   if(staleRetryOutcome!=="retry")
     throw new Error("STALE_RETRY_GENERATION_WAS_NOT_ACK_SAFE");
-  const staleRetryEvidence=await admin.query<{quarantines:number;retryFailures:number;latestResolutionId:string}>(
+  const staleRetryEvidence=await admin.query<{quarantines:number;retry_failures:number;latestResolutionId:string}>(
     `SELECT
        (SELECT count(*)::int FROM terminal_sequence_quarantines
          WHERE tenant_id=$1 AND terminal_id=$2 AND idempotency_key=$3) AS quarantines,
