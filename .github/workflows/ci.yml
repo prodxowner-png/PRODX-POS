@@ -3,8 +3,9 @@ name: CI/CD Pipeline
 on:
   push:
     branches: [ main, master ]
+  # Run full application/database gates for every PR base branch. Stacked PRs
+  # often target another fix/* branch, so filtering to main/master skipped CI.
   pull_request:
-    branches: [ main, master ]
 
 jobs:
   build-and-test:
