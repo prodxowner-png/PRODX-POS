@@ -281,6 +281,7 @@ BEGIN
      OR has_column_privilege('prodx_pos_recovery','public.terminal_sequence_resolution_order','generation','INSERT')
      OR NOT has_sequence_privilege('prodx_pos_recovery','public.terminal_sequence_resolution_generation_seq','USAGE')
      OR has_sequence_privilege('prodx_pos_recovery','public.terminal_sequence_resolution_generation_seq','SELECT')
+     OR has_sequence_privilege('prodx_pos_recovery','public.terminal_sequence_resolution_generation_seq','UPDATE')
      OR NOT has_table_privilege('prodx_pos_recovery','public.terminal_sequence_quarantine_resolutions','SELECT')
      OR NOT has_table_privilege('prodx_pos_recovery','public.terminal_sequence_quarantine_resolutions','INSERT')
      OR has_table_privilege('prodx_pos_recovery','public.terminal_sequence_quarantines','INSERT')
@@ -295,6 +296,19 @@ BEGIN
      OR NOT has_sequence_privilege('prodx_pos_recovery','public.audit_logs_id_seq','USAGE') THEN
     RAISE EXCEPTION 'STAGING_RECOVERY_ROLE_PRIVILEGE_MISMATCH';
   END IF;
+  IF EXISTS (
+    SELECT 1
+      FROM unnest(ARRAY[
+        'prodx_pos_worker','prodx_catalog_writer','prodx_device_admin',
+        'prodx_inventory_admin','prodx_rls_auditor','prodx_reconciliation_admin'
+      ]) AS runtime_roles(role_name)
+     WHERE has_sequence_privilege(role_name,'public.terminal_sequence_resolution_generation_seq','USAGE')
+        OR has_sequence_privilege(role_name,'public.terminal_sequence_resolution_generation_seq','SELECT')
+        OR has_sequence_privilege(role_name,'public.terminal_sequence_resolution_generation_seq','UPDATE')
+  ) THEN
+    RAISE EXCEPTION 'STAGING_RESOLUTION_GENERATION_SEQUENCE_NOT_RECOVERY_ONLY';
+  END IF;
+
   -- Recovery may append only resolution/audit records; it cannot mutate financial or failure history.
   FOR violation IN
     SELECT table_name,privilege

@@ -207,6 +207,33 @@ describe("PRODX Edge sync Durable Object", () => {
     expect(earlierResult.sequence_gaps).toHaveLength(0);
   });
 
+  it("preserves a valid gap-fill prefix when a previously accepted future receipt has a regressing HLC", async () => {
+    const stub=getStub("sequence-gap-invalid-future-hlc");
+    const later=prepared("sequence-gap-invalid-future-key","1".repeat(64),2);
+    later.sale.hlc={physical_ms:1_000,logical:2};
+    const laterResult=await stub.submitBatch(submission([later]));
+    expect(laterResult.last_contiguous_seq_no).toBe(0);
+    expect(laterResult.sequence_gaps).toEqual([{from_seq_no:1,to_seq_no:1}]);
+
+    const earlier=prepared("sequence-gap-valid-prefix-key","2".repeat(64),1);
+    earlier.sale.hlc={physical_ms:1_000,logical:2};
+    const earlierResult=await stub.submitBatch(submission([earlier]));
+    expect(earlierResult.last_contiguous_seq_no).toBe(1);
+    expect(earlierResult.sequence_gaps).toHaveLength(0);
+    await runInDO(stub,async (_instance:any,state:any)=>{
+      const sequence=state.storage.sql.exec(
+        `SELECT last_contiguous_seq_no FROM terminal_sequence_state WHERE singleton=1`
+      ).toArray()[0] as {last_contiguous_seq_no:number};
+      expect(sequence.last_contiguous_seq_no).toBe(1);
+      expect(state.storage.sql.exec("SELECT seq_no FROM terminal_sequence_seen ORDER BY seq_no").toArray())
+        .toEqual([{seq_no:1},{seq_no:2}]);
+      expect(state.storage.sql.exec(
+        "SELECT COUNT(*) AS count FROM idempotency WHERE idempotency_key=? AND failure_code IS NULL",
+        earlier.sale.idempotency_key
+      ).toArray()[0]!.count).toBe(1);
+    });
+  });
+
   it("accepts a valid signed offline price snapshot after current catalog price changes and rejects tampering", async () => {
     const productId="44444444-4444-4444-8444-444444444444";
     const proofs=await signCatalogPriceProofs(42,[{product_id:productId,unit_price_minor:1250,tax_bps:700}],SECRET,86400);

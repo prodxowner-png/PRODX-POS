@@ -548,6 +548,12 @@ export class IdempotencyGate extends DurableObject<Env> {
         throw new Error("TERMINAL_SEQUENCE_AHEAD_LIMIT");
       }
 
+      // Snapshot sequence claims before this batch writes. A previously accepted
+      // future receipt can only be proven HLC-invalid when its gap closes.
+      const preexistingSequences = new Set(this.ctx.storage.sql.exec<{seq_no:number}>(
+        `SELECT seq_no FROM terminal_sequence_seen WHERE seq_no > ?`,
+        sequenceState.last_contiguous_seq_no
+      ).toArray().map((row) => row.seq_no));
       const seenHigh = this.ctx.storage.sql.exec<{ high: number }>(
         `SELECT COALESCE(MAX(seq_no),0) AS high FROM terminal_sequence_seen`
       ).toArray()[0]?.high ?? sequenceState.last_contiguous_seq_no;
@@ -607,6 +613,12 @@ export class IdempotencyGate extends DurableObject<Env> {
         if (!next) break;
         if (next.hlc_physical_ms < lastPhysical ||
             (next.hlc_physical_ms === lastPhysical && next.hlc_logical <= lastLogical)) {
+          // A future receipt accepted before its predecessor became known can
+          // prove invalid only when the gap closes. Stop at the valid prefix;
+          // the origin remains authoritative and will reject/fail the bad receipt.
+          // Do not roll back the newly accepted predecessor. If the invalid row
+          // was submitted in this same batch, preserve atomic rejection instead.
+          if (preexistingSequences.has(contiguous + 1)) break;
           throw new Error("INVALID_HLC_REGRESSION");
         }
         contiguous++;

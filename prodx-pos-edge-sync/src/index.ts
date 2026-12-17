@@ -271,10 +271,11 @@ async function readOriginReceiptStatus(
                 1 AS priority
            FROM terminal_sequence_failures f
            LEFT JOIN LATERAL (
-             SELECT resolution_id,disposition
-               FROM terminal_sequence_resolutions
-              WHERE failure_id=f.id
-              ORDER BY created_at DESC,resolution_id DESC
+             SELECT r.resolution_id,r.disposition
+               FROM terminal_sequence_resolutions r
+               JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
+              WHERE r.failure_id=f.id
+              ORDER BY o.generation DESC
               LIMIT 1
            ) r ON true
            LEFT JOIN LATERAL (
@@ -717,6 +718,13 @@ export default {
               }
               if (recorded === "voided") {
                 await stub.markVoided(saleMessage.tenant_id, saleMessage.terminal_id, saleMessage.idempotency_key);
+                message.ack();
+                continue;
+              }
+              if (recorded === "retry") {
+                // The origin has a newer RETRY generation than this Queue delivery.
+                // It is stale, not poison: ACK it without DLQ/quarantine and leave
+                // the currently authorized generation in the durable DO outbox.
                 message.ack();
                 continue;
               }

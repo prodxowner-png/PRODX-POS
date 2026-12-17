@@ -82,6 +82,9 @@ describe("GET /api/v1/pos/receipt-status cold restore", () => {
     expect(contextIndex).toBeGreaterThan(-1);
     expect(originIndex).toBeGreaterThan(contextIndex);
     expect(calls[originIndex]?.[1]).toEqual([TENANT, TERMINAL, KEY]);
+    expect(calls[originIndex]?.[0]).toContain("JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id");
+    expect(calls[originIndex]?.[0]).toContain("ORDER BY o.generation DESC");
+    expect(calls[originIndex]?.[0]).not.toContain("ORDER BY created_at DESC,resolution_id DESC");
     expect(calls[0]?.[0]).toBe("BEGIN READ ONLY");
   });
 
