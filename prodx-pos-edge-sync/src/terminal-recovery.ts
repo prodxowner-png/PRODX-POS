@@ -414,7 +414,9 @@ export async function recordQuarantinedFailure(
   const saleId = typeof message.sale?.sale_id === "string" && UUID.test(message.sale.sale_id) ? message.sale.sale_id : null;
   const payloadHash = typeof message.payload_hash === "string" && HASH.test(message.payload_hash) ? message.payload_hash : null;
   const physicalCandidate = safeInteger(message.sale?.hlc?.physical_ms) ? message.sale.hlc.physical_ms : null;
-  const logicalCandidate = safeInteger(message.sale?.hlc?.logical) ? message.sale.hlc.logical : null;
+  // PostgreSQL stores hlc_logical as signed int4, not a JS safe integer/bigint.
+  const logicalCandidate = safeInteger(message.sale?.hlc?.logical) &&
+    message.sale.hlc.logical <= 2_147_483_647 ? message.sale.hlc.logical : null;
   const hasValidHlc = physicalCandidate !== null && logicalCandidate !== null;
   const physical = hasValidHlc ? physicalCandidate : null;
   const logical = hasValidHlc ? logicalCandidate : null;

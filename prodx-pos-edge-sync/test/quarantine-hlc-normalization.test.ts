@@ -53,6 +53,7 @@ describe("quarantine HLC normalization", () => {
   it.each([
     ["missing logical component", { physical_ms: 1700000000000 }, null, null],
     ["missing physical component", { logical: 4 }, null, null],
+    ["logical component exceeds PostgreSQL int4", { physical_ms: 1700000000000, logical: 2147483648 }, null, null],
     ["valid HLC tuple", { physical_ms: 1700000000000, logical: 4 }, 1700000000000, 4]
   ] as const)("stores both HLC columns as a pair for %s", async (_label, hlc, expectedPhysical, expectedLogical) => {
     const message: Partial<QueueSale> = {
