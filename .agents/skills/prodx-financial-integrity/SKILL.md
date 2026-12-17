@@ -30,7 +30,14 @@ description: Audits PRODX-POS money calculations and the complete sale, payment,
 - [ ] Duplicate and concurrent operations have exactly-once effect.
 - [ ] Refund bounds and manager authorization are enforced.
 - [ ] Audit/ledger history is append-only or protected from mutation.
+- [ ] Production wiring from route/controller → service → domain → repository/database/provider is verified; file or class existence alone is not proof.
 - [ ] Integration tests verify persisted rows and balances after failures.
 
+## Failure cases
+- Floating-point arithmetic or inconsistent rounding changes subtotal, tax, tender, change, refund, or settlement totals.
+- A provider timeout after a successful charge is treated as failure and a retry creates a second charge.
+- Concurrent partial refunds exceed the captured amount or bypass required manager authorization.
+- A void/refund edits settled history instead of recording an authorized append-only compensating entry.
+
 ## Evidence contract
-PASS requires named tests and database evidence on the exact revision. If an external payment provider is not configured or settlement/reconciliation cannot be exercised, mark that gate **BLOCKED** or **UNVERIFIED**. Unit tests alone cannot prove settlement correctness. Never report financial readiness from UI screenshots or mocked provider responses.
+Scope covers all monetary calculations, checkout, payment, refund, void, and settlement paths. Use **PASS** only when named tests and PostgreSQL evidence on the exact revision prove persisted totals and ledger invariants; **FAIL** when any arithmetic, atomicity, refund-bound, or duplicate-charge defect is demonstrated; **BLOCKED** when the database or payment provider cannot be exercised; and **UNVERIFIED** when only unit tests, mocks, or code inspection exist. Never report financial readiness from UI screenshots or mocked provider responses.

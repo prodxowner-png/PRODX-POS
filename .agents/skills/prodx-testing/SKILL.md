@@ -5,6 +5,9 @@ description: Designs risk-based unit, API, PostgreSQL integration, concurrency, 
 
 # PRODX-POS Testing Engineering
 
+## Scope
+Covers risk-based verification across unit, API/contract, PostgreSQL integration, concurrency, failure-injection, architecture/security, and production-wired E2E suites.
+
 ## Non-negotiable rules
 - Tests must assert business invariants and persisted outcomes, not merely that a function was called.
 - Unit tests are useful but do not replace real PostgreSQL, API-boundary, provider-contract, or end-to-end evidence where applicable.
@@ -38,6 +41,12 @@ description: Designs risk-based unit, API, PostgreSQL integration, concurrency, 
 - [ ] Test data and cleanup are deterministic.
 - [ ] No blanket skip, weakened assertion, or mock-only production claim exists.
 - [ ] CI exact-head checks and logs have been inspected.
+
+## Failure cases
+- Mock-only tests pass while the production route, adapter, database constraint, or transaction path is broken.
+- Tests assert only response shape and miss persisted financial/inventory effects after retry or rollback.
+- Timing-dependent race tests are flaky or do not prove the invariant under simultaneous writers.
+- CI skips, quarantines, or weakens a failing test instead of exposing the regression.
 
 ## Evidence contract
 Report each gate as **PASS**, **FAIL**, **BLOCKED**, **UNVERIFIED**, or **NOT APPLICABLE**, with command/run URL and exact SHA. Never translate an infrastructure failure or unexecuted command into PASS.

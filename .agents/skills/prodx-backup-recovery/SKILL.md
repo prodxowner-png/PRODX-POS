@@ -29,7 +29,14 @@ description: Validates PRODX-POS PostgreSQL backup coverage, encryption/access c
 - [ ] Restored schema and critical data invariants were verified.
 - [ ] RPO/RTO are approved and measured.
 - [ ] Alerts and recovery ownership are tested.
+- [ ] Restore verification exercises real application/production wiring against the restored database, not only SQL dump exit codes.
 - [ ] DR drill findings have owners and closure evidence.
 
+## Failure cases
+- A backup job reports success but the artifact is missing, incomplete, unreadable, or cannot be decrypted.
+- A restore completes while schema, tenant isolation, financial ledgers, or inventory balances fail integrity checks.
+- Point-in-time recovery is unavailable or measured data loss exceeds the approved RPO.
+- Restore duration exceeds the approved RTO, or the recovery procedure depends on unavailable credentials or personnel.
+
 ## Evidence contract
-Require a dated restore log, isolated target details, integrity-test results, and measured recovery timings. A documented plan without an executed drill is **PLANNED/UNVERIFIED**, not PASS. If no safe target or backup is available, mark **BLOCKED** and do not attempt a production restore.
+Require a dated restore log, isolated target details, integrity-test results, and measured recovery timings. Use **PASS** only when an isolated restore drill verifies schema, data invariants, and RPO/RTO; **FAIL** when backup integrity, restore correctness, or RPO/RTO targets fail; **BLOCKED** when no safe target or backup is available (never attempt a production restore); and **UNVERIFIED** when only a documented plan or backup-job status exists without an executed drill.

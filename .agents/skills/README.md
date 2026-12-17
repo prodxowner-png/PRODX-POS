@@ -1,6 +1,6 @@
 # PRODX-POS Engineering Skill Pack
 
-These agent skills turn PRODX-POS production principles into repeatable review procedures. They are guardrails and checklists, not evidence that the system passes a gate.
+These agent skills turn PRODX-POS production principles into repeatable review procedures. Every first-party prodx-* skill must include an actionable checklist, explicit failure cases or hard stops, and an evidence or review-output contract. They are guardrails, not evidence that the system passes a gate.
 
 ## Skills
 - [prodx-architecture](prodx-architecture/SKILL.md) — dependency boundaries and production wiring.

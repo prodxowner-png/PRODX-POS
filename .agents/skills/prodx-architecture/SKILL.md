@@ -34,6 +34,12 @@ Keep business behavior deterministic, testable, vendor-independent, and wired th
 - [ ] Tests exercise the production boundary, not only a mock.
 - [ ] No architecture gate was skipped or weakened.
 
+## Failure cases
+- A route/controller bypasses the application use case and writes directly through a database client.
+- A test or in-memory adapter is selected by production dependency injection.
+- Domain logic imports framework/provider/persistence code, or a provider call occurs inside an open database transaction.
+- A failure after a partial multi-step operation leaves financial, inventory, or audit state inconsistent.
+
 ## Evidence contract
 - **PASS**: exact source paths and tests/gates prove the production wiring and boundaries.
 - **FAIL**: a concrete dependency bypass, invariant violation, or unwired production path is demonstrated.
