@@ -13,6 +13,8 @@ concurrency:
 jobs:
   staging:
     name: Provision, Deploy & Verify Cloudflare Staging
+    # Staging credentials are available only to a dispatch from protected main.
+    if: github.ref == 'refs/heads/main' && github.ref_protected
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: staging
@@ -21,6 +23,18 @@ jobs:
         shell: bash
         working-directory: prodx-pos-edge-sync
     steps:
+      - name: Enforce protected default-branch dispatch
+        working-directory: .
+        env:
+          DISPATCH_REF: ${{ github.ref }}
+          DISPATCH_REF_PROTECTED: ${{ github.ref_protected }}
+        run: |
+          set -euo pipefail
+          [[ "$DISPATCH_REF" == "refs/heads/main" && "$DISPATCH_REF_PROTECTED" == "true" ]] || {
+            echo "::error::Gate 6 must be dispatched from protected main; refusing to expose Staging credentials."
+            exit 1
+          }
+
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
