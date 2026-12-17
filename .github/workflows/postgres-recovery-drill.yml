@@ -2,6 +2,11 @@ name: PostgreSQL Backup & Restore Drill
 
 on:
   workflow_dispatch:
+    inputs:
+      confirm_production_backup:
+        description: "Type I_APPROVE_PRODUCTION_BACKUP to authorize a read-only Production dump into an ephemeral GitHub runner."
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -9,11 +14,12 @@ permissions:
 jobs:
   restore-drill:
     name: Dump production PostgreSQL and restore into an ephemeral database
+    environment: production-recovery
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_USER: drill
           POSTGRES_PASSWORD: drill
@@ -29,6 +35,17 @@ jobs:
       SOURCE_DATABASE_URL: ${{ secrets.PRODX_PRODUCTION_DATABASE_URL }}
       TARGET_DATABASE_URL: postgresql://drill:drill@127.0.0.1:5432/restore_target
     steps:
+      - name: Require explicit owner approval for the read-only Production dump
+        shell: bash
+        env:
+          CONFIRM_PRODUCTION_BACKUP: ${{ inputs.confirm_production_backup }}
+        run: |
+          set -euo pipefail
+          test "${CONFIRM_PRODUCTION_BACKUP:-}" = "I_APPROVE_PRODUCTION_BACKUP" || {
+            echo "Explicit I_APPROVE_PRODUCTION_BACKUP confirmation is required." >&2
+            exit 1
+          }
+
       - name: Require production database credential
         shell: bash
         run: |

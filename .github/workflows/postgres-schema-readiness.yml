@@ -1,0 +1,107 @@
+name: PostgreSQL Schema Readiness Gate
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'db/migrations/**'
+      - 'server/db/postgres-readiness.ts'
+      - 'server/db/postgres-readiness.test.ts'
+      - 'server/db/postgres-readiness.integration.test.ts'
+      - 'server/entrypoint.ts'
+      - 'server/http/createApp.ts'
+      - 'server/http/createApp.test.ts'
+      - 'scripts/migrate.ts'
+      - '.github/workflows/postgres-schema-readiness.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: postgres-schema-readiness-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  postgres-schema-readiness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: prodx
+          POSTGRES_PASSWORD: prodx
+          POSTGRES_DB: prodx_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U prodx -d prodx_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://prodx:prodx@127.0.0.1:5432/prodx_test
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.12.0
+
+      - name: Pin npm 11 and verify strict lifecycle policy
+        run: |
+          npm install --global npm@11.21.2
+          test "$(npm --version)" = "11.21.2"
+          test "$(npm config get strict-allow-scripts)" = "true"
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # pinned release
+        with:
+          bun-version: 1.4.3
+
+      - name: Install dependencies from lockfile
+        run: bun install --frozen-lockfile
+
+      - name: Verify server types
+        run: bun run server:check
+
+      - name: Rehearse upgrade from the exact Production 0045 baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          UPGRADE_DATABASE_URL=postgresql://prodx:prodx@127.0.0.1:5432/prodx_upgrade_0045_test
+          PGPASSWORD=prodx createdb --host=127.0.0.1 --username=prodx prodx_upgrade_0045_test
+
+          # Recreate the currently observed Production migration baseline without
+          # importing Production data or credentials.
+          for migration in db/migrations/*.sql; do
+            version="$(basename "$migration" .sql)"
+            if [[ "$version" < "0046_" ]]; then
+              psql "$UPGRADE_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration" >/dev/null
+            fi
+          done
+
+          # Use the same production migration runner for all pending migrations.
+          DATABASE_URL="$UPGRADE_DATABASE_URL" bun run db:migrate
+          DATABASE_URL="$UPGRADE_DATABASE_URL" bun run db:migrate
+
+          expected="$(find db/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d '[:space:]')"
+          actual="$(psql "$UPGRADE_DATABASE_URL" -Atqc 'SELECT count(*) FROM public.prodx_schema_migrations')"
+          test "$actual" = "$expected"
+          psql "$UPGRADE_DATABASE_URL" -v ON_ERROR_STOP=1 -Atqc \
+            "SELECT 1 FROM public.prodx_schema_migrations WHERE version='0065_payment_webhook_inbox_and_discount_force_rls'" \
+            | grep -Fx '1'
+
+      - name: Verify readiness contract as restricted runtime role (no skips)
+        shell: bash
+        env:
+          DATABASE_URL: postgresql://prodx:prodx@127.0.0.1:5432/prodx_upgrade_0045_test
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types --test \
+            server/db/postgres-readiness.test.ts \
+            server/db/postgres-readiness.integration.test.ts \
+            2>&1 | tee /tmp/prodx-readiness-test.log
+          grep -Eq '^ℹ skipped 0$' /tmp/prodx-readiness-test.log
