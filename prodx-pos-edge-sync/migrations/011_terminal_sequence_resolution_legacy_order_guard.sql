@@ -5,6 +5,11 @@
 -- rewriting the append-only resolution ledger or its ordering mappings.
 BEGIN;
 
+-- FORCE RLS must never hide legacy rows from this global integrity check.
+-- This does not bypass RLS: it makes filtered queries fail closed unless the
+-- migration role is explicitly BYPASSRLS (or superuser).
+SET LOCAL row_security = off;
+
 LOCK TABLE public.terminal_sequence_resolutions IN SHARE ROW EXCLUSIVE MODE;
 
 CREATE TABLE IF NOT EXISTS public.terminal_sequence_resolution_order_validation (

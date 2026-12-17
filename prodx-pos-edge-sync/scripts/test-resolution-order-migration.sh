@@ -11,6 +11,8 @@ SUFFIX="$(printf '%s' "${GITHUB_RUN_ID:-local}_$$" | tr '[:upper:]' '[:lower:]' 
 SINGLE_DB="prodx_resolution_single_${SUFFIX}"
 AMBIGUOUS_DB="prodx_resolution_ambiguous_${SUFFIX}"
 LEGACY_AMBIGUOUS_DB="prodx_resolution_legacy_ambiguous_${SUFFIX}"
+RLS_GUARD_DB="prodx_resolution_rls_guard_${SUFFIX}"
+RLS_GUARD_ROLE="prodx_resolution_rls_guard_${SUFFIX}"
 
 make_database_url() {
   node -e 'const u=new URL(process.env.ADMIN_DATABASE_URL);u.pathname="/"+process.argv[1];process.stdout.write(u.toString())' "$1"
@@ -20,6 +22,8 @@ cleanup() {
   psql "$ADMIN_DATABASE_URL" -X -v ON_ERROR_STOP=1 -q -c "DROP DATABASE IF EXISTS ${SINGLE_DB} WITH (FORCE)" >/dev/null 2>&1 || true
   psql "$ADMIN_DATABASE_URL" -X -v ON_ERROR_STOP=1 -q -c "DROP DATABASE IF EXISTS ${AMBIGUOUS_DB} WITH (FORCE)" >/dev/null 2>&1 || true
   psql "$ADMIN_DATABASE_URL" -X -v ON_ERROR_STOP=1 -q -c "DROP DATABASE IF EXISTS ${LEGACY_AMBIGUOUS_DB} WITH (FORCE)" >/dev/null 2>&1 || true
+  psql "$ADMIN_DATABASE_URL" -X -v ON_ERROR_STOP=1 -q -c "DROP DATABASE IF EXISTS ${RLS_GUARD_DB} WITH (FORCE)" >/dev/null 2>&1 || true
+  psql "$ADMIN_DATABASE_URL" -X -v ON_ERROR_STOP=1 -q -c "DROP ROLE IF EXISTS ${RLS_GUARD_ROLE}" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT INT TERM
 
@@ -120,6 +124,40 @@ assert_scalar() {
     return 1
   fi
 }
+
+# A DDL-capable table owner without BYPASSRLS must not validate an invisible subset.
+# Migration 011 must error instead of recording a zero watermark under FORCE RLS.
+create_database "$RLS_GUARD_DB"
+RLS_GUARD_URL="$(make_database_url "$RLS_GUARD_DB")"
+apply_base_migrations "$RLS_GUARD_URL"
+seed_single_resolution "$RLS_GUARD_URL"
+psql "$RLS_GUARD_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/migrations/010_terminal_sequence_resolution_generation.sql"
+psql "$RLS_GUARD_URL" -X -v ON_ERROR_STOP=1 -q <<SQL
+CREATE ROLE $RLS_GUARD_ROLE NOLOGIN NOSUPERUSER NOBYPASSRLS;
+GRANT CREATE ON SCHEMA public TO $RLS_GUARD_ROLE;
+GRANT EXECUTE ON FUNCTION public.prevent_ledger_mutation() TO $RLS_GUARD_ROLE;
+GRANT SELECT ON SEQUENCE public.terminal_sequence_resolution_generation_seq TO $RLS_GUARD_ROLE;
+ALTER TABLE public.terminal_sequence_resolutions OWNER TO $RLS_GUARD_ROLE;
+ALTER TABLE public.terminal_sequence_resolution_order OWNER TO $RLS_GUARD_ROLE;
+SQL
+ERROR_LOG="$(mktemp)"
+if psql "$RLS_GUARD_URL" -X -v ON_ERROR_STOP=1 -q -c "SET ROLE $RLS_GUARD_ROLE" -f "$ROOT_DIR/migrations/011_terminal_sequence_resolution_legacy_order_guard.sql" >"$ERROR_LOG" 2>&1; then
+  cat "$ERROR_LOG" >&2
+  rm -f "$ERROR_LOG"
+  echo 'FAIL: migration 011 accepted a non-BYPASSRLS role with FORCE-RLS source tables.' >&2
+  exit 1
+fi
+if ! grep -q 'query would be affected by row-level security policy' "$ERROR_LOG"; then
+  cat "$ERROR_LOG" >&2
+  rm -f "$ERROR_LOG"
+  echo 'FAIL: non-BYPASSRLS migration role failed for an unexpected reason.' >&2
+  exit 1
+fi
+rm -f "$ERROR_LOG"
+assert_scalar "$RLS_GUARD_URL" "SELECT to_regclass('public.terminal_sequence_resolution_order_validation') IS NULL" "t"
+assert_scalar "$RLS_GUARD_URL" "SELECT count(*) FROM public.terminal_sequence_resolutions" "1"
+assert_scalar "$RLS_GUARD_URL" "SELECT count(*) FROM public.terminal_sequence_resolution_order" "1"
+printf '%s\n' 'PASS: migration 011 fails closed for a non-BYPASSRLS role and rolls back the watermark.'
 
 create_database "$SINGLE_DB"
 SINGLE_URL="$(make_database_url "$SINGLE_DB")"
@@ -295,5 +333,4 @@ assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT to_regclass('public.terminal_seque
 assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT generation FROM public.terminal_sequence_resolution_order WHERE resolution_id='20000000-0000-4000-8000-000000000007'" "2"
 assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT generation FROM public.terminal_sequence_resolution_order WHERE resolution_id='20000000-0000-4000-8000-00000000000a'" "1"
 assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT count(*) FROM pg_trigger WHERE tgrelid='public.terminal_sequence_resolutions'::regclass AND tgname='trg_record_terminal_sequence_resolution_order' AND NOT tgisinternal" "1"
-printf '%s\\n' 'PASS: forward migration rejects ambiguous pre-existing mappings without mutating either append-only ledger.'
-
+printf '%s\n' 'PASS: forward migration rejects ambiguous pre-existing mappings without mutating either append-only ledger.'
