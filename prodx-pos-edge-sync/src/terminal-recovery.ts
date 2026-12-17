@@ -413,8 +413,11 @@ export async function recordQuarantinedFailure(
   const sequence = safeInteger(message.sale?.terminal_seq_no, 1) ? message.sale.terminal_seq_no : null;
   const saleId = typeof message.sale?.sale_id === "string" && UUID.test(message.sale.sale_id) ? message.sale.sale_id : null;
   const payloadHash = typeof message.payload_hash === "string" && HASH.test(message.payload_hash) ? message.payload_hash : null;
-  const physical = safeInteger(message.sale?.hlc?.physical_ms) ? message.sale.hlc.physical_ms : null;
-  const logical = safeInteger(message.sale?.hlc?.logical) ? message.sale.hlc.logical : null;
+  const physicalCandidate = safeInteger(message.sale?.hlc?.physical_ms) ? message.sale.hlc.physical_ms : null;
+  const logicalCandidate = safeInteger(message.sale?.hlc?.logical) ? message.sale.hlc.logical : null;
+  const hasValidHlc = physicalCandidate !== null && logicalCandidate !== null;
+  const physical = hasValidHlc ? physicalCandidate : null;
+  const logical = hasValidHlc ? logicalCandidate : null;
   const edgeTime = typeof message.edge_received_at === "string" && Number.isFinite(Date.parse(message.edge_received_at))
     ? new Date(message.edge_received_at).toISOString() : null;
   const failureCode = normalizedFailureCode(rawFailureCode);
@@ -443,7 +446,7 @@ export async function recordQuarantinedFailure(
        VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb,now(),$9,$10,$11,$12,$13)
        ON CONFLICT (tenant_id,terminal_id,idempotency_key) DO NOTHING`,
       [message.tenant_id,message.terminal_id,message.idempotency_key,receiptId,sequence,payloadHash,
-       failureCode,JSON.stringify(metadata),storeId,saleId,physical,physical===null||logical===null?null:logical,edgeTime]
+       failureCode,JSON.stringify(metadata),storeId,saleId,physical,logical,edgeTime]
     );
     const existing = await client.query<{
       receipt_id:string|null;terminal_seq_no:string|null;payload_hash:string|null;store_id:string|null;sale_id:string|null;
