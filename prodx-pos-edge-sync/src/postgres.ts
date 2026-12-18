@@ -25,6 +25,14 @@ interface WriteCteResult {
   prior_status: string | null;
   prior_sale_id: string | null;
   prior_sequence_sale_id: string | null;
+  prior_sequence_failure_id: string | null;
+  prior_sequence_failure_resolution_id: string | null;
+  prior_sequence_failure_disposition: string | null;
+  prior_sequence_failure_idempotency_key: string | null;
+  prior_sequence_failure_payload_hash: string | null;
+  prior_sequence_failure_sale_id: string | null;
+  prior_sequence_failure_receipt_id: string | null;
+  prior_sequence_failure_store_id: string | null;
   prior_sequence_resolution_id: string | null;
   prior_sequence_resolution_disposition: string | null;
   prior_sequence_resolution_idempotency_key: string | null;
@@ -103,9 +111,10 @@ async function resolveFreshVoidIdentity(
               f.store_id::text AS store_id
          FROM terminal_sequence_resolutions r
          JOIN terminal_sequence_failures f ON f.id=r.failure_id
+         JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
         WHERE r.tenant_id=$1 AND r.terminal_id=$2 AND r.terminal_seq_no=$3
           AND r.disposition='VOID'
-        ORDER BY r.created_at DESC,r.resolution_id DESC LIMIT 1`,
+        ORDER BY o.generation DESC LIMIT 1`,
       [message.tenant_id,message.terminal_id,message.sale.terminal_seq_no]
     );
     await client.query("COMMIT");
@@ -180,12 +189,48 @@ WITH
      COALESCE((SELECT last_resolved_hlc_logical FROM checkpoint_lock),0)::integer AS last_resolved_hlc_logical
      FROM tenant_ctx
  ),
+ prior_sequence_failure AS MATERIALIZED (
+   SELECT f.id::text AS failure_id,
+          f.idempotency_key,
+          btrim(f.payload_hash) AS payload_hash,
+          f.sale_id::text AS sale_id,
+          f.receipt_id::text AS receipt_id,
+          f.store_id::text AS store_id,
+          r.resolution_id::text AS resolution_id,
+          r.disposition
+     FROM terminal_sequence_failures f
+     LEFT JOIN LATERAL (
+       SELECT r.resolution_id,r.disposition
+         FROM terminal_sequence_resolutions r
+         JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
+        WHERE r.failure_id=f.id
+          AND r.tenant_id=f.tenant_id AND r.terminal_id=f.terminal_id
+          AND r.terminal_seq_no=f.terminal_seq_no
+        ORDER BY o.generation DESC
+        LIMIT 1
+     ) r ON TRUE
+    WHERE f.tenant_id=$1 AND f.terminal_id=$2 AND f.terminal_seq_no=$7
+      AND EXISTS (SELECT 1 FROM tenant_ctx)
+ ),
  checkpoint_guard AS MATERIALIZED (
    SELECT last_resolved_seq_no,last_resolved_hlc_physical_ms,last_resolved_hlc_logical
      FROM checkpoint_state
     WHERE last_resolved_seq_no + 1 = $7::bigint
-      AND ($11::bigint,$12::integer) >=
+      AND ($11::bigint,$12::integer) >
           (last_resolved_hlc_physical_ms,last_resolved_hlc_logical)
+      AND (
+        (NOT EXISTS (SELECT 1 FROM prior_sequence_failure) AND $18::uuid IS NULL)
+        OR EXISTS (
+          SELECT 1 FROM prior_sequence_failure f
+           WHERE f.disposition='RETRY'
+             AND f.resolution_id=$18::uuid::text
+             AND f.idempotency_key=$3
+             AND f.payload_hash=$5
+             AND f.sale_id=$6::uuid::text
+             AND f.receipt_id=$4::uuid::text
+             AND f.store_id=(SELECT store_id::text FROM terminal_store_guard)
+        )
+      )
  ),
  idempotency_claim AS (
    INSERT INTO pos_idempotency
@@ -220,9 +265,10 @@ WITH
           f.store_id::text AS store_id
      FROM terminal_sequence_resolutions r
      JOIN terminal_sequence_failures f ON f.id=r.failure_id
+     JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
     WHERE r.tenant_id=$1 AND r.terminal_id=$2 AND r.terminal_seq_no=$7
       AND r.disposition='VOID'
-    ORDER BY r.created_at DESC,r.resolution_id DESC
+    ORDER BY o.generation DESC
     LIMIT 1
  ),
  sales_insert AS (
@@ -308,6 +354,14 @@ SELECT
   (SELECT status FROM prior_idempotency LIMIT 1) AS prior_status,
   (SELECT sale_id FROM prior_idempotency LIMIT 1) AS prior_sale_id,
   (SELECT sale_id FROM prior_sequence_sale LIMIT 1) AS prior_sequence_sale_id,
+  (SELECT failure_id FROM prior_sequence_failure LIMIT 1) AS prior_sequence_failure_id,
+  (SELECT resolution_id FROM prior_sequence_failure LIMIT 1) AS prior_sequence_failure_resolution_id,
+  (SELECT disposition FROM prior_sequence_failure LIMIT 1) AS prior_sequence_failure_disposition,
+  (SELECT idempotency_key FROM prior_sequence_failure LIMIT 1) AS prior_sequence_failure_idempotency_key,
+  (SELECT payload_hash FROM prior_sequence_failure LIMIT 1) AS prior_sequence_failure_payload_hash,
+  (SELECT sale_id FROM prior_sequence_failure LIMIT 1) AS prior_sequence_failure_sale_id,
+  (SELECT receipt_id FROM prior_sequence_failure LIMIT 1) AS prior_sequence_failure_receipt_id,
+  (SELECT store_id FROM prior_sequence_failure LIMIT 1) AS prior_sequence_failure_store_id,
   (SELECT resolution_id FROM prior_sequence_resolution LIMIT 1) AS prior_sequence_resolution_id,
   (SELECT disposition FROM prior_sequence_resolution LIMIT 1) AS prior_sequence_resolution_disposition,
   (SELECT idempotency_key FROM prior_sequence_resolution LIMIT 1) AS prior_sequence_resolution_idempotency_key,
@@ -411,7 +465,8 @@ export async function commitSale(env: Env, message: QueueSale): Promise<"committ
         message.edge_received_at,
         JSON.stringify(lineRecords),
         JSON.stringify(auditMetadata),
-        message.store_id ?? null
+        message.store_id ?? null,
+        message.recovery_resolution_id ?? null
       ]);
     } catch (error) {
       if (typeof error === "object" && error !== null && "code" in error) {
@@ -457,6 +512,20 @@ export async function commitSale(env: Env, message: QueueSale): Promise<"committ
       // Re-read immutable VOID identity after the CTE statement if its original
       // snapshot predates a concurrent operator resolution.
       if (await resolveFreshVoidIdentity(client,row,message)) return "voided";
+      if (row.prior_sequence_failure_id) {
+        const authorizedRetry = row.prior_sequence_failure_disposition === "RETRY" &&
+          row.prior_sequence_failure_resolution_id === message.recovery_resolution_id &&
+          row.prior_sequence_failure_idempotency_key === message.idempotency_key &&
+          row.prior_sequence_failure_payload_hash?.trim() === message.payload_hash &&
+          row.prior_sequence_failure_sale_id === message.sale.sale_id &&
+          row.prior_sequence_failure_receipt_id === message.receipt_id &&
+          row.prior_sequence_failure_store_id === row.resolved_store_id;
+        if (!authorizedRetry) {
+          throw new PermanentDataError("TERMINAL_SEQUENCE_RETRY_AUTHORIZATION_REQUIRED", false);
+        }
+      } else if (message.recovery_resolution_id) {
+        throw new PermanentDataError("TERMINAL_SEQUENCE_RECOVERY_AUTHORIZATION_MISMATCH", false);
+      }
       const lastSequence = Number(row.last_resolved_seq_no ?? 0);
       if (message.sale.terminal_seq_no > lastSequence + 1) {
         throw new Error("TERMINAL_SEQUENCE_GAP:" + (lastSequence + 1) + "-" + (message.sale.terminal_seq_no - 1));
@@ -474,7 +543,7 @@ export async function commitSale(env: Env, message: QueueSale): Promise<"committ
       const lastPhysical = Number(row.last_resolved_hlc_physical_ms ?? 0);
       const lastLogical = Number(row.last_resolved_hlc_logical ?? 0);
       if (message.sale.hlc.physical_ms < lastPhysical ||
-          (message.sale.hlc.physical_ms === lastPhysical && message.sale.hlc.logical < lastLogical)) {
+          (message.sale.hlc.physical_ms === lastPhysical && message.sale.hlc.logical <= lastLogical)) {
         throw new PermanentDataError("ORIGIN_HLC_REGRESSION", true);
       }
       // A concurrent INSERT ... ON CONFLICT may have committed after this
@@ -503,7 +572,7 @@ export async function commitSale(env: Env, message: QueueSale): Promise<"committ
       const lastPhysical = Number(row.last_resolved_hlc_physical_ms ?? 0);
       const lastLogical = Number(row.last_resolved_hlc_logical ?? 0);
       if (message.sale.hlc.physical_ms < lastPhysical ||
-          (message.sale.hlc.physical_ms === lastPhysical && message.sale.hlc.logical < lastLogical)) {
+          (message.sale.hlc.physical_ms === lastPhysical && message.sale.hlc.logical <= lastLogical)) {
         throw new PermanentDataError("ORIGIN_HLC_REGRESSION", true);
       }
       throw new Error("POSTGRES_CTE_WRITE_CHAIN_INCOMPLETE");

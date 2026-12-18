@@ -147,6 +147,12 @@ SELECT tenant_id,terminal_id,previous_seq+1 AS gap_from,
        terminal_seq_no-1 AS gap_to,terminal_seq_no
 FROM ordered WHERE terminal_seq_no > previous_seq+1;
 
+-- 5d) Every failed-sequence resolution must have immutable insertion-order metadata.
+SELECT r.tenant_id,r.terminal_id,r.terminal_seq_no,r.resolution_id
+FROM terminal_sequence_resolutions r
+LEFT JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
+WHERE o.resolution_id IS NULL;
+
 -- 5c) Every legacy and quarantine VOID resolution must have its immutable audit event.
 SELECT r.tenant_id,r.terminal_id,r.terminal_seq_no,r.resolution_id,r.failure_id AS evidence_id
 FROM terminal_sequence_resolutions r
@@ -381,6 +387,12 @@ BEGIN
   ) THEN RAISE EXCEPTION 'RECONCILIATION_FAILED: void_without_audit_record'; END IF;
 
   IF EXISTS (
+    SELECT 1 FROM terminal_sequence_resolutions r
+    LEFT JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
+    WHERE o.resolution_id IS NULL
+  ) THEN RAISE EXCEPTION 'RECONCILIATION_FAILED: terminal_resolution_order_missing'; END IF;
+
+  IF EXISTS (
     SELECT 1 FROM terminal_sequence_failures f
     WHERE f.sale_snapshot IS NULL
       AND NOT EXISTS (
@@ -388,12 +400,16 @@ BEGIN
         WHERE s.tenant_id=f.tenant_id AND s.terminal_id=f.terminal_id
           AND s.terminal_seq_no=f.terminal_seq_no AND s.sale_id=f.sale_id
       )
-      AND NOT EXISTS (
-        SELECT 1 FROM terminal_sequence_resolutions r
-        WHERE r.tenant_id=f.tenant_id AND r.terminal_id=f.terminal_id
-          AND r.terminal_seq_no=f.terminal_seq_no AND r.failure_id=f.id
-          AND r.disposition='VOID'
-      )
+      AND COALESCE((
+        SELECT r.disposition
+          FROM terminal_sequence_resolutions r
+          JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
+         WHERE r.failure_id=f.id
+           AND r.tenant_id=f.tenant_id AND r.terminal_id=f.terminal_id
+           AND r.terminal_seq_no=f.terminal_seq_no
+         ORDER BY o.generation DESC
+         LIMIT 1
+      ),'') <> 'VOID'
   ) THEN RAISE EXCEPTION 'RECONCILIATION_FAILED: unresolved_failed_sequence_without_sale_snapshot'; END IF;
 
   IF EXISTS (

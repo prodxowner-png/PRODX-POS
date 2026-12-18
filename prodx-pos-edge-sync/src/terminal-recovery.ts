@@ -168,10 +168,13 @@ export async function readTerminalCheckpoint(
        FROM candidate_ids c
        JOIN terminal_sequence_failures f ON f.id=c.id
        LEFT JOIN LATERAL (
-         SELECT resolution_id,disposition
-           FROM terminal_sequence_resolutions
-          WHERE failure_id=f.id
-          ORDER BY created_at DESC,resolution_id DESC
+         SELECT r.resolution_id,r.disposition
+           FROM terminal_sequence_resolutions r
+           JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
+          WHERE r.failure_id=f.id
+            AND r.tenant_id=f.tenant_id AND r.terminal_id=f.terminal_id
+            AND r.terminal_seq_no=f.terminal_seq_no
+          ORDER BY o.generation DESC
           LIMIT 1
        ) r ON true
        LEFT JOIN LATERAL (
@@ -304,10 +307,13 @@ export async function readTerminalFailureHistoryPage(
             rf.failure_code AS retry_failure_code
        FROM terminal_sequence_failures f
        LEFT JOIN LATERAL (
-         SELECT resolution_id,disposition,created_at
-           FROM terminal_sequence_resolutions
-          WHERE failure_id=f.id
-          ORDER BY created_at DESC,resolution_id DESC
+         SELECT r.resolution_id,r.disposition,r.created_at
+           FROM terminal_sequence_resolutions r
+           JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
+          WHERE r.failure_id=f.id
+            AND r.tenant_id=f.tenant_id AND r.terminal_id=f.terminal_id
+            AND r.terminal_seq_no=f.terminal_seq_no
+          ORDER BY o.generation DESC
           LIMIT 1
        ) r ON true
        LEFT JOIN LATERAL (
@@ -580,11 +586,12 @@ export async function recordFailedSequence(
           prior.hlc_logical === message.sale.hlc.logical &&
           prior.failure_metadata?.edge_received_at === message.edge_received_at) {
         const latest = await client.query<{ resolution_id: string; disposition: string }>(
-          `SELECT resolution_id::text AS resolution_id,disposition
-             FROM terminal_sequence_resolutions
-            WHERE failure_id=$1
-            ORDER BY created_at DESC,resolution_id DESC LIMIT 1`,
-          [prior.id]
+          `SELECT r.resolution_id::text AS resolution_id,r.disposition
+             FROM terminal_sequence_resolutions r
+             JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
+            WHERE r.failure_id=$1 AND r.tenant_id=$2 AND r.terminal_id=$3 AND r.terminal_seq_no=$4
+            ORDER BY o.generation DESC LIMIT 1`,
+          [prior.id,message.tenant_id,message.terminal_id,message.sale.terminal_seq_no]
         );
         const current = latest.rows[0];
         if (current?.disposition === "RETRY" &&
@@ -660,11 +667,12 @@ export async function recordFailedSequence(
       );
     }
     const latestResolution = await client.query<{ resolution_id: string; disposition: string }>(
-      `SELECT resolution_id::text AS resolution_id,disposition
-         FROM terminal_sequence_resolutions
-        WHERE failure_id=$1
-        ORDER BY created_at DESC,resolution_id DESC LIMIT 1`,
-      [row.id]
+      `SELECT r.resolution_id::text AS resolution_id,r.disposition
+         FROM terminal_sequence_resolutions r
+         JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
+        WHERE r.failure_id=$1 AND r.tenant_id=$2 AND r.terminal_id=$3 AND r.terminal_seq_no=$4
+        ORDER BY o.generation DESC LIMIT 1`,
+      [row.id,message.tenant_id,message.terminal_id,message.sale.terminal_seq_no]
     );
     const current = latestResolution.rows[0];
     if (current?.disposition === "RETRY" &&
@@ -774,9 +782,10 @@ export async function resolveFailedSequence(
     const failureResult = await client.query<{
       id: string; store_id: string; sale_id: string; idempotency_key: string; receipt_id: string;
       payload_hash: string; hlc_physical_ms: string; hlc_logical: number; failure_code: string;
+      sale_snapshot: QueueSale["sale"] | null;
     }>(
       `SELECT id::text AS id,store_id::text AS store_id,sale_id::text AS sale_id,idempotency_key,receipt_id::text AS receipt_id,
-              payload_hash,hlc_physical_ms::text AS hlc_physical_ms,hlc_logical,failure_code
+              payload_hash,hlc_physical_ms::text AS hlc_physical_ms,hlc_logical,failure_code,sale_snapshot
          FROM terminal_sequence_failures
         WHERE tenant_id=$1 AND terminal_id=$2 AND terminal_seq_no=$3`,
       [input.tenantId,input.terminalId,input.terminalSeqNo]
@@ -800,17 +809,21 @@ export async function resolveFailedSequence(
     }
 
     const latest = await client.query<{ disposition: string }>(
-      `SELECT disposition FROM terminal_sequence_resolutions
-        WHERE failure_id=$1
-        ORDER BY created_at DESC,resolution_id DESC
+      `SELECT r.disposition FROM terminal_sequence_resolutions r
+        JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
+        WHERE r.failure_id=$1 AND r.tenant_id=$2 AND r.terminal_id=$3 AND r.terminal_seq_no=$4
+        ORDER BY o.generation DESC
         LIMIT 1`,
-      [failure.id]
+      [failure.id,input.tenantId,input.terminalId,input.terminalSeqNo]
     );
     if (latest.rows[0]?.disposition === "VOID") {
       if (input.disposition !== "VOID") throw new Error("TERMINAL_SEQUENCE_ALREADY_VOIDED");
       const checkpoint = await readTerminalCheckpoint(client,input.tenantId,input.terminalId,storeId,[{terminal_seq_no:input.terminalSeqNo}]);
       await client.query("COMMIT");
       return { resolution_id: null, outcome: "VOIDED", checkpoint };
+    }
+    if (input.disposition === "RETRY" && !failure.sale_snapshot) {
+      throw new Error("TERMINAL_SEQUENCE_RETRY_SNAPSHOT_MISSING");
     }
     const lastResolved = Number(state.last_resolved_seq_no);
     if (lastResolved !== input.terminalSeqNo - 1) {

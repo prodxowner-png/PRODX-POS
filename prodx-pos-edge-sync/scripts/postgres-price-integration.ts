@@ -4,7 +4,7 @@ import { assertDisposableCiDatabaseTriple } from "./test-database-guard.js";
 import { canonicalize, sha256Hex } from "../src/canonical.js";
 import { signCatalogPriceProofs } from "../src/catalog-crypto.js";
 import { commitSale, PermanentDataError } from "../src/postgres.js";
-import { recordFailedSequence, resolveFailedSequence } from "../src/terminal-recovery.js";
+import { readTerminalCheckpoint, recordFailedSequence, resolveFailedSequence } from "../src/terminal-recovery.js";
 import { verifyTerminalCertificate } from "../src/auth.js";
 import type { OfflineSale, QueueSale } from "../src/contracts.js";
 
@@ -188,6 +188,16 @@ try{
   const retryMessage=await makeRecoveryMessage(2);
   await expectRecoverableStockFailure(retryMessage);
 
+  // A durable failure blocks a sale until an exact, current RETRY authorization
+  // is attached to the original immutable Queue envelope.
+  let unauthorisedRetryRejected=false;
+  try { await commitSale(runtimeEnv,retryMessage); }
+  catch(error) {
+    unauthorisedRetryRejected=error instanceof PermanentDataError &&
+      error.message==="TERMINAL_SEQUENCE_RETRY_AUTHORIZATION_REQUIRED";
+  }
+  if(!unauthorisedRetryRejected) throw new Error("FAILED_SEQUENCE_COMMITTED_WITHOUT_RETRY_AUTHORIZATION");
+
   // The separate Recovery login must retain FORCE RLS and must not see another tenant's failure.
   const recoveryRlsProbe=new Client({connectionString:recoveryUrl});
   try {
@@ -279,6 +289,14 @@ try{
     throw new Error("SECOND_RETRY_AUTHORIZATION_DID_NOT_SUPERSEDE_FAILED_ATTEMPT");
   }
   if(!retryAgainResolution.resolution_id) throw new Error("SECOND_RETRY_RESOLUTION_ID_MISSING");
+  // The prior RETRY generation is stale even though its payload identity is exact.
+  let staleRetryCommitRejected=false;
+  try { await commitSale(runtimeEnv,retryMessage); }
+  catch(error) {
+    staleRetryCommitRejected=error instanceof PermanentDataError &&
+      error.message==="TERMINAL_SEQUENCE_RETRY_AUTHORIZATION_REQUIRED";
+  }
+  if(!staleRetryCommitRejected) throw new Error("STALE_RETRY_GENERATION_COMMITTED_SALE");
   const staleRetryDelivery=await recordFailedSequence(runtimeEnv,retryMessage,"INSUFFICIENT_STOCK");
   if(staleRetryDelivery!=="retry") throw new Error("STALE_RETRY_GENERATION_WAS_NOT_FENCED");
   retryMessage.recovery_resolution_id=retryAgainResolution.resolution_id;
@@ -550,18 +568,20 @@ try{
     commitSale(runtimeEnv,commitRetryMessage),
     resolveFailedSequence(runtimeEnv,commitRetryInput)
   ]);
-  if (commitRetrySettled.status==="rejected") {
-    throw new Error(`COMMIT_VS_RETRY_COMMIT_FAILED:${commitRetrySettled.reason instanceof Error?commitRetrySettled.reason.message:"unknown"}`);
+  if (commitRetrySettled.status!=="rejected" ||
+      !(commitRetrySettled.reason instanceof PermanentDataError) ||
+      commitRetrySettled.reason.message!=="TERMINAL_SEQUENCE_RETRY_AUTHORIZATION_REQUIRED") {
+    throw new Error("COMMIT_VS_RETRY_RACE_ALLOWED_UNAUTHORIZED_SALE");
   }
-  if (retryRaceSettled.status==="rejected") {
-    throw new Error(`COMMIT_VS_RETRY_RESOLUTION_FAILED:${retryRaceSettled.reason instanceof Error?retryRaceSettled.reason.message:"unknown"}`);
+  if (retryRaceSettled.status!=="fulfilled" || retryRaceSettled.value.outcome!=="RETRY" ||
+      !retryRaceSettled.value.resolution_id) {
+    throw new Error(`COMMIT_VS_RETRY_RESOLUTION_FAILED:${retryRaceSettled.status==="rejected"&&retryRaceSettled.reason instanceof Error?retryRaceSettled.reason.message:"missing RETRY resolution"}`);
   }
-  const commitRetryResult=commitRetrySettled.value;
   const retryRaceResult=retryRaceSettled.value;
-  if ((commitRetryResult!=="committed" && commitRetryResult!=="duplicate") ||
-      (retryRaceResult.outcome!=="RETRY" && retryRaceResult.outcome!=="COMMITTED")) {
-    throw new Error("COMMIT_VS_RETRY_RACE_DID_NOT_CONVERGE");
-  }
+  commitRetryMessage.recovery_resolution_id=retryRaceResult.resolution_id!;
+  const authorizedRetryResult=await commitSale(runtimeEnv,commitRetryMessage);
+  if(authorizedRetryResult!=="committed"&&authorizedRetryResult!=="duplicate")
+    throw new Error("AUTHORIZED_RETRY_DID_NOT_COMMIT");
   const retryRaceReplay=await resolveFailedSequence(runtimeEnv,commitRetryInput);
   const retryRaceState=await admin.query(
     `SELECT COUNT(*)::int AS sales,
@@ -573,6 +593,231 @@ try{
   if (retryRaceReplay.outcome!=="COMMITTED" || Number(retryRaceState.rows[0]?.sales)!==1 ||
       Number(retryRaceState.rows[0]?.committed)!==7 || Number(retryRaceState.rows[0]?.resolved)!==7) {
     throw new Error("COMMIT_VS_RETRY_RACE_DID_NOT_CONVERGE_TO_ONE_COMMITTED_SALE");
+  }
+
+  // Legacy failure rows without an immutable sale snapshot may be VOIDed, but
+  // must never be authorized for RETRY because the exact payload cannot be restored.
+  const snapshotlessMessage=await makeRecoveryMessage(8);
+  await admin.query("BEGIN");
+  await admin.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
+  const snapshotlessFailure=await admin.query<{id:string}>(
+    `INSERT INTO terminal_sequence_failures
+      (tenant_id,terminal_id,store_id,terminal_seq_no,sale_id,idempotency_key,receipt_id,
+       payload_hash,hlc_physical_ms,hlc_logical,failure_code,failure_metadata,failed_at)
+     VALUES($1,$2,$3,8,$4,$5,$6,$7,$8,$9,'LEGACY_SNAPSHOTLESS_CI',
+       $10::jsonb,now()) RETURNING id::text AS id`,
+    [tenantId,terminalId,storeId,snapshotlessMessage.sale.sale_id,snapshotlessMessage.idempotency_key,
+     snapshotlessMessage.receipt_id,snapshotlessMessage.payload_hash,snapshotlessMessage.sale.hlc.physical_ms,
+     snapshotlessMessage.sale.hlc.logical,JSON.stringify({
+       edge_received_at:snapshotlessMessage.edge_received_at,do_name:snapshotlessMessage.do_name,
+       store_id:storeId,terminal_id:terminalId,sale_id:snapshotlessMessage.sale.sale_id,
+       idempotency_key:snapshotlessMessage.idempotency_key,receipt_id:snapshotlessMessage.receipt_id,
+       failure_code:"LEGACY_SNAPSHOTLESS_CI"
+     })]
+  );
+  await admin.query("COMMIT");
+  const snapshotlessRetryInput={tenantId,terminalId,terminalSeqNo:8,disposition:"RETRY" as const,
+    requestId:randomUUID(),actorSubject:"integration-recovery-admin",reason:"Snapshotless retry must fail closed"};
+  let snapshotlessRetryRejected=false;
+  try{await resolveFailedSequence(runtimeEnv,snapshotlessRetryInput);}
+  catch(error){snapshotlessRetryRejected=error instanceof Error&&error.message==="TERMINAL_SEQUENCE_RETRY_SNAPSHOT_MISSING";}
+  const snapshotlessRetryCount=await admin.query(
+    `SELECT COUNT(*)::int AS resolutions FROM terminal_sequence_resolutions
+      WHERE tenant_id=$1 AND terminal_id=$2 AND terminal_seq_no=8`,[tenantId,terminalId]
+  );
+  if(!snapshotlessRetryRejected||Number(snapshotlessRetryCount.rows[0]?.resolutions)!==0)
+    throw new Error("SNAPSHOTLESS_FAILURE_WAS_AUTHORIZED_FOR_RETRY");
+  const snapshotlessVoid=await resolveFailedSequence(runtimeEnv,{
+    ...snapshotlessRetryInput,disposition:"VOID",requestId:randomUUID(),
+    reason:"VOID legacy failure that has no restorable payload"
+  });
+  if(snapshotlessVoid.outcome!=="VOIDED"||snapshotlessVoid.checkpoint.last_resolved_seq_no!==8)
+    throw new Error("SNAPSHOTLESS_FAILURE_COULD_NOT_BE_SAFELY_VOIDED");
+
+  // Equal HLC tuples are not strictly monotonic. The DO, CTE and checkpoint
+  // trigger must all reject an equal tuple for the next terminal sequence.
+  const equalHlcMessage=await makeRecoveryMessage(9);
+  equalHlcMessage.sale.hlc={...snapshotlessMessage.sale.hlc};
+  const {payload_hash:_equalOldHash,...equalHashableSale}=equalHlcMessage.sale;
+  const equalHlcHash=await sha256Hex(canonicalize({
+    tenant_id:tenantId,terminal_id:terminalId,sale:equalHashableSale
+  }));
+  equalHlcMessage.sale.payload_hash=equalHlcHash;
+  equalHlcMessage.payload_hash=equalHlcHash;
+  let equalHlcRejected=false;
+  try{await commitSale(runtimeEnv,equalHlcMessage);}
+  catch(error){equalHlcRejected=error instanceof PermanentDataError&&error.message==="ORIGIN_HLC_REGRESSION";}
+  const equalHlcSaleCount=await admin.query(
+    `SELECT COUNT(*)::int AS count FROM sales
+      WHERE tenant_id=$1 AND terminal_id=$2 AND terminal_seq_no=9`,[tenantId,terminalId]
+  );
+  if(!equalHlcRejected||Number(equalHlcSaleCount.rows[0]?.count)!==0)
+    throw new Error("NON_INCREASING_HLC_TUPLE_WAS_ACCEPTED");
+
+  // A transaction may start earlier but insert its resolution later. The
+  // immutable generation mapping must reflect insertion order, not now()'s
+  // transaction-start timestamp.
+  const generationMessage=await makeRecoveryMessage(9);
+  await expectRecoverableStockFailure(generationMessage);
+  const generationFailure=await admin.query<{id:string}>(
+    `SELECT id::text AS id FROM terminal_sequence_failures
+      WHERE tenant_id=$1 AND terminal_id=$2 AND terminal_seq_no=9`,[tenantId,terminalId]
+  );
+  const generationFailureId=generationFailure.rows[0]?.id;
+  if(!generationFailureId) throw new Error("RESOLUTION_GENERATION_FIXTURE_FAILURE_MISSING");
+  const writerA=new Client({connectionString:recoveryUrl});
+  const writerB=new Client({connectionString:recoveryUrl});
+  const resolutionA=randomUUID(),resolutionB=randomUUID();
+  const requestA=randomUUID(),requestB=randomUUID();
+  const actorA=randomUUID(),actorB=randomUUID();
+  const reasonA="Later insertion from older transaction";
+  const reasonB="Earlier insertion from newer transaction";
+  let writerATransaction=false,writerBTransaction=false;
+  try{
+    await writerA.connect();
+    await writerA.query("BEGIN");writerATransaction=true;
+    await writerA.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
+    await writerA.query("SELECT pg_sleep(0.15)");
+
+    await writerB.connect();
+    await writerB.query("BEGIN");writerBTransaction=true;
+    await writerB.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
+    await writerB.query(
+      `INSERT INTO terminal_sequence_resolutions
+        (resolution_id,tenant_id,terminal_id,terminal_seq_no,failure_id,idempotency_key,payload_hash,
+         disposition,request_id,actor_id,actor_subject,reason,created_at)
+       VALUES($1,$2,$3,9,$4,$5,$6,'RETRY',$7,$8,'ci-generation-b',$9,now())`,
+      [resolutionB,tenantId,terminalId,generationFailureId,generationMessage.idempotency_key,
+       generationMessage.payload_hash,requestB,actorB,reasonB]
+    );
+    await writerB.query(
+      `INSERT INTO audit_logs
+        (tenant_id,actor_type,actor_id,action,entity_type,entity_id,payload_hash,catalog_version,metadata,created_at)
+       VALUES($1,'POS_SYNC_RECOVERY_OPERATOR',$2,'POS_TERMINAL_SEQUENCE_RETRY_AUTHORIZED',
+         'TERMINAL_SEQUENCE_FAILURE',$3,$4,NULL,$5::jsonb,now())`,
+      [tenantId,actorB,generationFailureId,generationMessage.payload_hash,JSON.stringify({
+        terminal_id:terminalId,store_id:storeId,terminal_seq_no:9,sale_id:generationMessage.sale.sale_id,
+        idempotency_key:generationMessage.idempotency_key,receipt_id:generationMessage.receipt_id,
+        failure_code:"INSUFFICIENT_STOCK",disposition:"RETRY",request_id:requestB,
+        resolution_id:resolutionB,actor_subject:"ci-generation-b",reason:reasonB
+      })]
+    );
+    await writerB.query("COMMIT");writerBTransaction=false;
+
+    await writerA.query(
+      `INSERT INTO terminal_sequence_resolutions
+        (resolution_id,tenant_id,terminal_id,terminal_seq_no,failure_id,idempotency_key,payload_hash,
+         disposition,request_id,actor_id,actor_subject,reason,created_at)
+       VALUES($1,$2,$3,9,$4,$5,$6,'RETRY',$7,$8,'ci-generation-a',$9,now())`,
+      [resolutionA,tenantId,terminalId,generationFailureId,generationMessage.idempotency_key,
+       generationMessage.payload_hash,requestA,actorA,reasonA]
+    );
+    await writerA.query(
+      `INSERT INTO audit_logs
+        (tenant_id,actor_type,actor_id,action,entity_type,entity_id,payload_hash,catalog_version,metadata,created_at)
+       VALUES($1,'POS_SYNC_RECOVERY_OPERATOR',$2,'POS_TERMINAL_SEQUENCE_RETRY_AUTHORIZED',
+         'TERMINAL_SEQUENCE_FAILURE',$3,$4,NULL,$5::jsonb,now())`,
+      [tenantId,actorA,generationFailureId,generationMessage.payload_hash,JSON.stringify({
+        terminal_id:terminalId,store_id:storeId,terminal_seq_no:9,sale_id:generationMessage.sale.sale_id,
+        idempotency_key:generationMessage.idempotency_key,receipt_id:generationMessage.receipt_id,
+        failure_code:"INSUFFICIENT_STOCK",disposition:"RETRY",request_id:requestA,
+        resolution_id:resolutionA,actor_subject:"ci-generation-a",reason:reasonA
+      })]
+    );
+    await writerA.query("COMMIT");writerATransaction=false;
+  }finally{
+    if(writerBTransaction) await writerB.query("ROLLBACK").catch(()=>undefined);
+    if(writerATransaction) await writerA.query("ROLLBACK").catch(()=>undefined);
+    await writerB.end().catch(()=>undefined);
+    await writerA.end().catch(()=>undefined);
+  }
+  const generationRows=await admin.query<{resolution_id:string;created_at:string;generation:string}>(
+    `SELECT r.resolution_id::text AS resolution_id,r.created_at::text AS created_at,o.generation::text AS generation
+       FROM terminal_sequence_resolutions r
+       JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
+      WHERE r.tenant_id=$1 AND r.terminal_id=$2 AND r.terminal_seq_no=9
+      ORDER BY o.generation DESC LIMIT 2`,[tenantId,terminalId]
+  );
+  if(generationRows.rows[0]?.resolution_id!==resolutionA||
+     !(new Date(generationRows.rows[0]!.created_at).getTime()<
+       new Date(generationRows.rows[1]!.created_at).getTime())||
+     Number(generationRows.rows[0]?.generation)<=Number(generationRows.rows[1]?.generation))
+    throw new Error("TERMINAL_RESOLUTION_GENERATION_DID_NOT_FOLLOW_INSERT_ORDER");
+  const generationReader=new Client({connectionString:runtimeUrl});
+  await generationReader.connect();
+  try{
+    await generationReader.query("BEGIN");
+    await generationReader.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
+    const generationCheckpoint=await readTerminalCheckpoint(generationReader,tenantId,terminalId,storeId,[{terminal_seq_no:9}]);
+    const latestGenerationFailure=generationCheckpoint.terminal_failures.find(failure=>failure.terminal_seq_no===9);
+    if(latestGenerationFailure?.outcome!=="RETRY"||latestGenerationFailure.resolution_id!==resolutionA)
+      throw new Error("CHECKPOINT_DID_NOT_USE_INSERTION_GENERATION_FOR_LATEST_RETRY");
+    await generationReader.query("COMMIT");
+  }catch(error){
+    await generationReader.query("ROLLBACK").catch(()=>undefined);
+    throw error;
+  }finally{
+    await generationReader.end().catch(()=>undefined);
+  }
+
+  // Reconciliation must inspect the latest disposition, not accept any historic
+  // VOID. A later RETRY on a snapshotless failure is an integrity anomaly.
+  const staleVoidMessage=await makeRecoveryMessage(10);
+  await admin.query("BEGIN");
+  try{
+    await admin.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
+    const staleVoidFailure=await admin.query<{id:string}>(
+      `INSERT INTO terminal_sequence_failures
+        (tenant_id,terminal_id,store_id,terminal_seq_no,sale_id,idempotency_key,receipt_id,
+         payload_hash,hlc_physical_ms,hlc_logical,failure_code,failure_metadata,failed_at)
+       VALUES($1,$2,$3,10,$4,$5,$6,$7,$8,$9,'LEGACY_SNAPSHOTLESS_ORDER_CI',
+         $10::jsonb,now()) RETURNING id::text AS id`,
+      [tenantId,terminalId,storeId,staleVoidMessage.sale.sale_id,staleVoidMessage.idempotency_key,
+       staleVoidMessage.receipt_id,staleVoidMessage.payload_hash,staleVoidMessage.sale.hlc.physical_ms,
+       staleVoidMessage.sale.hlc.logical,JSON.stringify({
+         edge_received_at:staleVoidMessage.edge_received_at,do_name:staleVoidMessage.do_name,
+         store_id:storeId,terminal_id:terminalId,sale_id:staleVoidMessage.sale.sale_id,
+         idempotency_key:staleVoidMessage.idempotency_key,receipt_id:staleVoidMessage.receipt_id,
+         failure_code:"LEGACY_SNAPSHOTLESS_ORDER_CI"
+       })]
+    );
+    const staleVoidFailureId=staleVoidFailure.rows[0]?.id;
+    if(!staleVoidFailureId) throw new Error("SNAPSHOTLESS_LATEST_DISPOSITION_FIXTURE_MISSING");
+    for(const disposition of ["VOID","RETRY"] as const){
+      await admin.query(
+        `INSERT INTO terminal_sequence_resolutions
+          (tenant_id,terminal_id,terminal_seq_no,failure_id,idempotency_key,payload_hash,
+           disposition,request_id,actor_id,actor_subject,reason,created_at)
+         VALUES($1,$2,10,$3,$4,$5,$6,$7,$8,$9,$10,now())`,
+        [tenantId,terminalId,staleVoidFailureId,staleVoidMessage.idempotency_key,
+         staleVoidMessage.payload_hash,disposition,randomUUID(),randomUUID(),
+         `ci-snapshotless-${disposition.toLowerCase()}`,
+         `fixture for latest disposition check: ${disposition}`]
+      );
+    }
+    const staleVoidCheck=await admin.query<{count:number}>(
+      `SELECT COUNT(*)::int AS count
+         FROM terminal_sequence_failures f
+        WHERE f.tenant_id=$1 AND f.terminal_id=$2 AND f.terminal_seq_no=10
+          AND f.sale_snapshot IS NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM sales s
+             WHERE s.tenant_id=f.tenant_id AND s.terminal_id=f.terminal_id
+               AND s.terminal_seq_no=f.terminal_seq_no AND s.sale_id=f.sale_id
+          )
+          AND COALESCE((
+            SELECT r.disposition
+              FROM terminal_sequence_resolutions r
+              JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
+             WHERE r.failure_id=f.id
+             ORDER BY o.generation DESC LIMIT 1
+          ),'') <> 'VOID'`,
+      [tenantId,terminalId]
+    );
+    if(Number(staleVoidCheck.rows[0]?.count)!==1)
+      throw new Error("RECONCILIATION_ACCEPTED_HISTORIC_VOID_WITH_LATER_SNAPSHOTLESS_RETRY");
+  }finally{
+    await admin.query("ROLLBACK").catch(()=>undefined);
   }
 
   const recoveryAudit=await admin.query(

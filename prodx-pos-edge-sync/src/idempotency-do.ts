@@ -146,7 +146,9 @@ export class IdempotencyGate extends DurableObject<Env> {
         }>(`SELECT hlc_physical_ms,hlc_logical FROM terminal_sequence_seen WHERE seq_no=?`, contiguous + 1).toArray()[0];
         if (!next) break;
         if (next.hlc_physical_ms < lastPhysical ||
-            (next.hlc_physical_ms === lastPhysical && next.hlc_logical < lastLogical)) break;
+            (next.hlc_physical_ms === lastPhysical && next.hlc_logical <= lastLogical)) {
+          throw new Error("INVALID_HLC_REGRESSION");
+        }
         contiguous++;
         lastPhysical = next.hlc_physical_ms;
         lastLogical = next.hlc_logical;
@@ -367,7 +369,7 @@ export class IdempotencyGate extends DurableObject<Env> {
       ).toArray()[0];
       if (!next) break;
       if (next.hlc_physical_ms < lastPhysical ||
-          (next.hlc_physical_ms === lastPhysical && next.hlc_logical < lastLogical)) {
+          (next.hlc_physical_ms === lastPhysical && next.hlc_logical <= lastLogical)) {
         throw new Error("INVALID_HLC_REGRESSION");
       }
       contiguous++;
@@ -604,7 +606,7 @@ export class IdempotencyGate extends DurableObject<Env> {
         }>(`SELECT hlc_physical_ms,hlc_logical FROM terminal_sequence_seen WHERE seq_no=?`, contiguous + 1).toArray()[0];
         if (!next) break;
         if (next.hlc_physical_ms < lastPhysical ||
-            (next.hlc_physical_ms === lastPhysical && next.hlc_logical < lastLogical)) {
+            (next.hlc_physical_ms === lastPhysical && next.hlc_logical <= lastLogical)) {
           throw new Error("INVALID_HLC_REGRESSION");
         }
         contiguous++;
