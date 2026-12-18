@@ -128,8 +128,13 @@ jobs:
           YAML.parse_file("../.github/workflows/verify-gate6-staging.yml")
           YAML.parse_file("../.github/workflows/gate6-staging-bootstrap.yml")
 
+          main_workflow = YAML.load_file("../.github/workflows/verify-gate6-staging.yml")
+          abort "Main Gate 6 must run only from protected main" unless main_workflow.dig("jobs", "staging", "if").to_s.include?("github.ref_protected")
+          main_steps = main_workflow.dig("jobs", "staging", "steps")
+          abort "Main Gate 6 protected-ref runtime assertion must be the first step" unless main_steps.first.fetch("name") == "Enforce protected default-branch dispatch"
+
           workflow = YAML.load_file("../.github/workflows/gate6-staging-bootstrap.yml")
-          abort "Gate 6 must run only from protected main" unless workflow.dig("jobs", "staging", "if").to_s.include?("github.ref_protected")
+          abort "Gate 6 bootstrap must run only from protected main" unless workflow.dig("jobs", "staging", "if").to_s.include?("github.ref_protected")
           abort "Gate 6 requires pull-requests: read only" unless workflow.dig("permissions", "pull-requests") == "read"
 
           steps = workflow.dig("jobs", "staging", "steps")
