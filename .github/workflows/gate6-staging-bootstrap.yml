@@ -3,18 +3,18 @@ name: PRODX POS — Gate 6 Cloudflare Staging Bootstrap (PR SHA)
 on:
   workflow_dispatch:
     inputs:
-      target_ref:
-        description: "Exact PR branch to verify"
+      pr_number:
+        description: "Open same-repository PRODX-POS PR number to verify"
         required: true
-        type: string
-        default: "fix/edge-sync-p1-integrity-remediation"
+        type: number
       expected_head_sha:
-        description: "Expected 40-character commit SHA for the target branch"
+        description: "Expected 40-character owner-signed PR head SHA"
         required: true
         type: string
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: prodx-pos-gate6-staging
@@ -46,15 +46,16 @@ jobs:
             exit 1
           }
 
-      - name: Validate requested target
+      - name: Validate requested PR and exact owner-controlled target
         working-directory: .
         env:
-          TARGET_REF: ${{ inputs.target_ref }}
+          PR_NUMBER: ${{ inputs.pr_number }}
           EXPECTED_HEAD_SHA: ${{ inputs.expected_head_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          [[ "$TARGET_REF" == "fix/edge-sync-p1-integrity-remediation" ]] || {
-            echo "::error::Only the reviewed Edge Sync integrity-remediation branch is permitted."
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]{0,5}$ ]] || {
+            echo "::error::pr_number must be a positive GitHub pull request number."
             exit 1
           }
           [[ "$EXPECTED_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || {
@@ -62,10 +63,33 @@ jobs:
             exit 1
           }
 
-      - name: Checkout exact reviewed PR head
+          pr_json="$(mktemp)"
+          trap 'rm -f "$pr_json"' EXIT
+          curl --fail --silent --show-error \
+            --header "Authorization: Bearer $GITHUB_TOKEN" \
+            --header "Accept: application/vnd.github+json" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" > "$pr_json"
+
+          jq -e --arg repository "$GITHUB_REPOSITORY" --arg sha "$EXPECTED_HEAD_SHA" '
+            .state == "open" and
+            .head.sha == $sha and
+            .head.repo.full_name == $repository and
+            .base.repo.full_name == $repository and
+            .user.login == "prodxowner-png" and
+            .head.user.login == "prodxowner-png" and
+            (.head.ref | startswith("fix/")) and
+            (.base.ref == "main" or (.base.ref | startswith("fix/")))
+          ' "$pr_json" >/dev/null || {
+            echo "::error::PR must be open, same-repository, owner-controlled, fix/* to fix/* (or main), and match expected_head_sha exactly."
+            exit 1
+          }
+          echo "Validated PR #$PR_NUMBER at exact owner-controlled head $EXPECTED_HEAD_SHA."
+
+      - name: Checkout exact reviewed PR head by immutable SHA
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ inputs.target_ref }}
+          ref: ${{ inputs.expected_head_sha }}
 
       - name: Verify exact checked-out commit
         env:
