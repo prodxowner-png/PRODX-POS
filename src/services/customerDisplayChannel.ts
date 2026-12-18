@@ -1,8 +1,8 @@
 /**
  * PRODX POS - Real-time Customer-Facing Display (CFD) Synchronization Channel
- * 
- * Uses standard BroadcastChannel API with localStorage fallback to synchronize
- * live cart, active payment PromptPay QR, and receipt data across dual screens/monitors.
+ *
+ * Uses BroadcastChannel for ephemeral cross-tab synchronization. Customer,
+ * payment, and order state must never be persisted in browser storage.
  */
 
 import { CartLineItem, CartTotals, Customer, Order, PaymentMethod } from '../domain/order';
@@ -27,7 +27,6 @@ export interface CustomerDisplayState {
 }
 
 const CHANNEL_NAME = 'prodx_pos_customer_display_channel';
-const STORAGE_KEY = 'prodx_pos_cfd_state';
 
 class CustomerDisplayService {
   private channel: BroadcastChannel | null = null;
@@ -48,21 +47,6 @@ class CustomerDisplayService {
         console.warn('[CustomerDisplayService] BroadcastChannel init fallback:', err);
       }
     }
-
-    // Fallback: Listen to storage events for cross-tab sync
-    if (typeof window !== 'undefined') {
-      window.addEventListener('storage', (e) => {
-        if (e.key === STORAGE_KEY && e.newValue) {
-          try {
-            const parsed = JSON.parse(e.newValue);
-            this.currentState = parsed;
-            this.notifyListeners(parsed);
-          } catch {
-            // ignore
-          }
-        }
-      });
-    }
   }
 
   public publish(state: CustomerDisplayState): void {
@@ -71,7 +55,6 @@ class CustomerDisplayService {
       if (this.channel) {
         this.channel.postMessage(state);
       }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       this.notifyListeners(state);
     } catch (e) {
       console.warn('[CustomerDisplayService] Publish error:', e);
@@ -96,14 +79,9 @@ class CustomerDisplayService {
     };
   }
 
+  /** Returns only the in-memory state for this page; never reads persistent storage. */
   public getStoredState(): CustomerDisplayState | null {
-    try {
-      const item = localStorage.getItem(STORAGE_KEY);
-      if (item) return JSON.parse(item);
-    } catch {
-      // ignore
-    }
-    return null;
+    return this.currentState;
   }
 
   private notifyListeners(state: CustomerDisplayState): void {
