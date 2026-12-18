@@ -160,6 +160,26 @@ jobs:
           RUBY
           echo "Staging provisioning shell syntax: PASS"
 
+      - name: Gate 3.1a.1 — Checkout trusted migration verifier from protected main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          path: trusted-main
+          sparse-checkout: |
+            db/migrations
+            scripts/check-migration-governance.ts
+            scripts/check-migration-governance-trusted.mjs
+            scripts/check-migration-governance-trusted.test.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Gate 3.1a.2 — Verify candidate migrations with trusted main verifier
+        env:
+          MIGRATION_CANDIDATE_ROOT: ${{ github.workspace }}
+          CI: "true"
+        run: |
+          node --test trusted-main/scripts/check-migration-governance-trusted.test.mjs
+          node trusted-main/scripts/check-migration-governance-trusted.mjs "$MIGRATION_CANDIDATE_ROOT" "$GITHUB_WORKSPACE/trusted-main"
 
       - name: Gate 3.2 — Generate Wrangler bindings
         id: wrangler_types
