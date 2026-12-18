@@ -2,7 +2,7 @@
 
 > **PRODUCTION HOLD — DO NOT DEPLOY OR APPLY THIS SCHEMA TO PRODX-POS.**
 >
-> This package currently writes to a separate Edge financial schema (`sales`, `sale_lines`, `inventory_ledger`, `inventory_balances`, `audit_logs`, `pos_idempotency`). That is a parallel financial authority and conflicts with the approved CF-01 architecture. Do not deploy this Worker, provision Hyperdrive for it, create its runtime DB roles/secrets, or apply `migrations/001_pos_ledger.sql` to Preview or Production.
+> This package currently writes to a separate Edge financial schema (`sales`, `sale_lines`, `inventory_ledger`, `inventory_balances`, `audit_logs`, `pos_idempotency`). That is a parallel financial authority and conflicts with the approved CF-01 architecture. Do not deploy this Worker, provision Hyperdrive for it, create its runtime DB roles/secrets, or apply **any** `prodx-pos-edge-sync/migrations/*.sql` migration to the existing PRODX-POS Preview or Production databases. The isolated prototype CI database is disposable test infrastructure only; green prototype CI is not CF-01 or Production acceptance.
 >
 > The approved target is **PWA → Cloudflare Worker → Durable Object/Queue → authenticated PRODX backend adapter → existing `CheckoutService` → existing PRODX PostgreSQL schema**. The Worker is a transport/queue tier only; it must not write financial tables or hold a PostgreSQL credential. See PR #376 (CF-01 Checkout Adapter Contract) and `docs/superpowers/specs/2026-11-16-direct-pwa-device-auth-design.md`.
 >
