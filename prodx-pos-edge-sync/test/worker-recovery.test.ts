@@ -7,12 +7,14 @@ const {
   recordFailedSequenceMock,
   recordQuarantinedFailureMock,
   resolveFailedSequenceMock,
+  resolveQuarantinedSequenceMock,
   authenticateRecoveryOperatorMock,
 } = vi.hoisted(() => ({
   commitSaleMock: vi.fn(),
   recordFailedSequenceMock: vi.fn(),
   recordQuarantinedFailureMock: vi.fn(),
   resolveFailedSequenceMock: vi.fn(),
+  resolveQuarantinedSequenceMock: vi.fn(),
   authenticateRecoveryOperatorMock: vi.fn(),
 }));
 
@@ -28,6 +30,10 @@ vi.mock("../src/terminal-recovery", () => ({
   recordFailedSequence: recordFailedSequenceMock,
   recordQuarantinedFailure: recordQuarantinedFailureMock,
   resolveFailedSequence: resolveFailedSequenceMock,
+}));
+
+vi.mock("../src/quarantine-recovery", () => ({
+  resolveQuarantinedSequence: resolveQuarantinedSequenceMock,
 }));
 
 vi.mock("../src/auth", async (importOriginal) => {
@@ -207,6 +213,64 @@ describe("Worker Queue, Native DLQ & Recovery Error Sanitization", () => {
     expect(quarantineFailed.retry).toHaveBeenCalledWith({ delaySeconds: 60 });
   });
 
+  it("routes only VOID to the audited quarantine resolver and reconciles the DO checkpoint", async () => {
+    const stub = makeStub();
+    const env = makeEnv(stub);
+    const checkpoint = {
+      last_committed_seq_no: 0,
+      last_resolved_seq_no: 9,
+      terminal_failures: []
+    };
+    authenticateRecoveryOperatorMock.mockResolvedValue({ tenantId: TENANT, subject: "ops@prodx.test" });
+    resolveFailedSequenceMock.mockRejectedValueOnce(new Error("TERMINAL_SEQUENCE_FAILURE_NOT_FOUND"));
+    resolveQuarantinedSequenceMock.mockResolvedValueOnce({
+      resolution_id: "77777777-7777-4777-8777-777777777777",
+      outcome: "VOIDED",
+      checkpoint
+    } as never);
+
+    const url = `https://prodx-edge.test/api/v1/ops/terminal-sequence-recovery?terminal_id=${TERMINAL}&terminal_seq_no=9`;
+    const request = (action: "VOID" | "RETRY", requestId: string) => new Request(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action, request_id: requestId, reason: "Operator verified poison receipt" })
+    });
+    const response = await worker.fetch(
+      request("VOID", "88888888-8888-4888-8888-888888888888"),
+      env,
+      {} as ExecutionContext
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      resolution_id: "77777777-7777-4777-8777-777777777777",
+      outcome: "VOIDED",
+      tenant_id: TENANT,
+      terminal_id: TERMINAL,
+      terminal_seq_no: 9,
+      last_committed_seq_no: 0,
+      last_resolved_seq_no: 9
+    });
+    expect(resolveQuarantinedSequenceMock).toHaveBeenCalledWith(env, {
+      tenantId: TENANT,
+      terminalId: TERMINAL,
+      terminalSeqNo: 9,
+      requestId: "88888888-8888-4888-8888-888888888888",
+      actorSubject: "ops@prodx.test",
+      reason: "Operator verified poison receipt"
+    });
+    expect(stub.applyOriginCheckpoint).toHaveBeenCalledWith(checkpoint);
+
+    resolveFailedSequenceMock.mockRejectedValueOnce(new Error("TERMINAL_SEQUENCE_FAILURE_NOT_FOUND"));
+    const retryResponse = await worker.fetch(
+      request("RETRY", "99999999-9999-4999-8999-999999999999"),
+      env,
+      {} as ExecutionContext
+    );
+    expect(retryResponse.status).toBe(404);
+    expect(resolveQuarantinedSequenceMock).toHaveBeenCalledOnce();
+  });
+
   it("sanitizes unexpected 503 errors in handleTerminalSequenceRecovery without leaking internals (MEDIUM #7)", async () => {
     const stub = makeStub();
     const env = makeEnv(stub);
@@ -237,6 +301,7 @@ describe("Worker Queue, Native DLQ & Recovery Error Sanitization", () => {
 
     // Allowlisted error codes still map cleanly to 404/409
     resolveFailedSequenceMock.mockRejectedValueOnce(new Error("TERMINAL_SEQUENCE_FAILURE_NOT_FOUND"));
+    resolveQuarantinedSequenceMock.mockRejectedValueOnce(new Error("TERMINAL_SEQUENCE_FAILURE_NOT_FOUND"));
     const res404 = await worker.fetch(
       new Request(req.url, {
         method: "POST",
