@@ -123,7 +123,41 @@ jobs:
       - name: Gate 3.1a — Validate manual Cloudflare Staging automation syntax
         run: |
           bash -n scripts/provision-staging.sh
-          ruby -e 'require "yaml"; YAML.parse_file("../.github/workflows/verify-gate6-staging.yml"); YAML.parse_file("../.github/workflows/gate6-staging-bootstrap.yml"); puts "Gate 6 workflows YAML syntax: PASS"'
+          ruby <<'RUBY'
+          require "yaml"
+          YAML.parse_file("../.github/workflows/verify-gate6-staging.yml")
+          YAML.parse_file("../.github/workflows/gate6-staging-bootstrap.yml")
+
+          workflow = YAML.load_file("../.github/workflows/gate6-staging-bootstrap.yml")
+          abort "Gate 6 must run only from protected main" unless workflow.dig("jobs", "staging", "if").to_s.include?("github.ref_protected")
+          abort "Gate 6 requires pull-requests: read only" unless workflow.dig("permissions", "pull-requests") == "read"
+
+          steps = workflow.dig("jobs", "staging", "steps")
+          abort "protected-main runtime assertion must be the first step" unless steps.first.fetch("name") == "Enforce protected default-branch dispatch"
+          validate_index = steps.index { |step| step["name"] == "Validate requested PR and exact owner-controlled target" }
+          checkout_index = steps.index { |step| step["name"] == "Checkout exact reviewed PR head by immutable SHA" }
+          signature_index = steps.index { |step| step["name"] == "Verify owner-signed immutable target commit before exposing Staging credentials" }
+          secrets_index = steps.index { |step| step["name"] == "Preflight — require isolated Staging credentials and fixtures" }
+          abort "Gate 6 validation/checkout/signature/secret steps are incomplete or out of order" unless [validate_index, checkout_index, signature_index, secrets_index].all? && validate_index < checkout_index && checkout_index < signature_index && signature_index < secrets_index
+
+          validator = steps.fetch(validate_index)
+          abort "PR number input is not wired" unless validator.dig("env", "PR_NUMBER") == "${{ inputs.pr_number }}"
+          abort "expected SHA input is not wired" unless validator.dig("env", "EXPECTED_HEAD_SHA") == "${{ inputs.expected_head_sha }}"
+          guard = validator.fetch("run")
+          [
+            ".head.sha == $sha",
+            ".head.repo.full_name == $repository",
+            ".base.repo.full_name == $repository",
+            '.user.login == "prodxowner-png"',
+            '.head.user.login == "prodxowner-png"',
+            'startswith("fix/")',
+            '.base.ref == "main"',
+          ].each { |contract| abort "Gate 6 PR target guard missing: #{contract}" unless guard.include?(contract) }
+
+          checkout = steps.fetch(checkout_index)
+          abort "Gate 6 checkout must use immutable expected_head_sha" unless checkout.dig("with", "ref") == "${{ inputs.expected_head_sha }}"
+          puts "Gate 6 YAML + protected dispatch + owner-controlled PR/SHA + immutable checkout + secret-order contracts: PASS"
+          RUBY
           echo "Staging provisioning shell syntax: PASS"
 
 
