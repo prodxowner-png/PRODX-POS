@@ -372,10 +372,10 @@ describe("PRODX Edge sync Durable Object", () => {
         `SELECT last_contiguous_seq_no FROM terminal_sequence_state WHERE singleton=1`
       ).toArray()[0] as {last_contiguous_seq_no:number}|undefined;
       expect(afterVoid?.last_contiguous_seq_no).toBe(1);
-      const tombstone=state.storage.sql.exec<{state:string;queue_payload:string}>(
+      const tombstone=state.storage.sql.exec(
         "SELECT state,queue_payload FROM idempotency WHERE idempotency_key=?",
         item.sale.idempotency_key
-      ).toArray()[0];
+      ).toArray()[0] as {state:string;queue_payload:string}|undefined;
       expect(tombstone?.state).toBe("VOIDED");
       expect(JSON.parse(tombstone!.queue_payload).sale.lines).toHaveLength(0);
     });
