@@ -156,7 +156,8 @@ jobs:
 
           checkout = steps.fetch(checkout_index)
           abort "Gate 6 checkout must use immutable expected_head_sha" unless checkout.dig("with", "ref") == "$" + "{{ inputs.expected_head_sha }}"
-          puts "Gate 6 YAML + protected dispatch + owner-controlled PR/SHA + immutable checkout + secret-order contracts: PASS"
+          abort "Gate 6 candidate checkout must not persist GitHub credentials" unless checkout.dig("with", "persist-credentials") == false
+          puts "Gate 6 YAML + protected dispatch + owner-controlled PR/SHA + immutable credential-free checkout + secret-order contracts: PASS"
           RUBY
           echo "Staging provisioning shell syntax: PASS"
 
