@@ -627,6 +627,75 @@ try{
   );
   if(!snapshotlessRetryRejected||Number(snapshotlessRetryCount.rows[0]?.resolutions)!==0)
     throw new Error("SNAPSHOTLESS_FAILURE_WAS_AUTHORIZED_FOR_RETRY");
+
+  // Simulate a legacy RETRY resolution that predates the snapshot guard. The
+  // Worker commit boundary must reject it even when the Queue envelope carries
+  // the exact old resolution ID and immutable sale identity.
+  const legacyRetryResolutionId=randomUUID();
+  const legacyRetryRequestId=randomUUID();
+  const legacyRetryActorId=randomUUID();
+  await admin.query("BEGIN");
+  await admin.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
+  await admin.query(
+    `INSERT INTO terminal_sequence_resolutions
+      (resolution_id,tenant_id,terminal_id,terminal_seq_no,failure_id,idempotency_key,payload_hash,
+       disposition,request_id,actor_id,actor_subject,reason)
+     VALUES($1,$2,$3,8,$4,$5,$6,'RETRY',$7,$8,'ci-legacy-snapshotless','Legacy RETRY fixture')`,
+    [legacyRetryResolutionId,tenantId,terminalId,snapshotlessFailure.rows[0]!.id,
+     snapshotlessMessage.idempotency_key,snapshotlessMessage.payload_hash,legacyRetryRequestId,legacyRetryActorId]
+  );
+  await admin.query(
+    `INSERT INTO audit_logs
+      (tenant_id,actor_type,actor_id,action,entity_type,entity_id,payload_hash,catalog_version,metadata,created_at)
+     VALUES($1,'POS_SYNC_RECOVERY_OPERATOR',$2,'POS_TERMINAL_SEQUENCE_RETRY_AUTHORIZED',
+       'TERMINAL_SEQUENCE_FAILURE',$3,$4,NULL,$5::jsonb,now())`,
+    [tenantId,legacyRetryActorId,snapshotlessFailure.rows[0]!.id,snapshotlessMessage.payload_hash,
+     JSON.stringify({terminal_id:terminalId,store_id:storeId,terminal_seq_no:8,
+       sale_id:snapshotlessMessage.sale.sale_id,idempotency_key:snapshotlessMessage.idempotency_key,
+       receipt_id:snapshotlessMessage.receipt_id,failure_code:'LEGACY_SNAPSHOTLESS_CI',
+       disposition:'RETRY',request_id:legacyRetryRequestId,resolution_id:legacyRetryResolutionId,
+       actor_subject:'ci-legacy-snapshotless',reason:'Legacy RETRY fixture'})]
+  );
+  await admin.query("COMMIT");
+  snapshotlessMessage.recovery_resolution_id=legacyRetryResolutionId;
+  const readSnapshotlessCommitEffects=()=>admin.query(
+    `SELECT
+       (SELECT count(*)::int FROM sales WHERE tenant_id=$1 AND terminal_id=$2 AND terminal_seq_no=8) AS sales,
+       (SELECT count(*)::int FROM pos_idempotency WHERE tenant_id=$1 AND terminal_id=$2 AND idempotency_key=$3) AS idempotency,
+       (SELECT count(*)::int FROM sale_lines WHERE tenant_id=$1 AND sale_id=$4) AS sale_lines,
+       (SELECT count(*)::int FROM inventory_ledger WHERE tenant_id=$1 AND reference_id=$4) AS inventory,
+       (SELECT count(*)::int FROM audit_logs
+         WHERE tenant_id=$1 AND entity_id=$4 AND action='POS_SALE_COMMITTED') AS sale_committed_audit,
+       st.store_id::text AS checkpoint_store_id,
+       st.last_committed_seq_no::text AS checkpoint_last_committed_seq_no,
+       st.last_resolved_seq_no::text AS checkpoint_last_resolved_seq_no,
+       st.last_hlc_physical_ms::text AS checkpoint_last_hlc_physical_ms,
+       st.last_hlc_logical::text AS checkpoint_last_hlc_logical,
+       st.last_resolved_hlc_physical_ms::text AS checkpoint_last_resolved_hlc_physical_ms,
+       st.last_resolved_hlc_logical::text AS checkpoint_last_resolved_hlc_logical,
+       st.updated_at::text AS checkpoint_updated_at
+      FROM terminal_sync_state st
+     WHERE st.tenant_id=$1 AND st.terminal_id=$2`,
+    [tenantId,terminalId,snapshotlessMessage.idempotency_key,snapshotlessMessage.sale.sale_id]
+  );
+  const snapshotlessEffectsBefore=await readSnapshotlessCommitEffects();
+  if(snapshotlessEffectsBefore.rows.length!==1)
+    throw new Error("SNAPSHOTLESS_BASELINE_CHECKPOINT_MISSING");
+  let snapshotlessLegacyCommitRejected=false;
+  try{await commitSale(runtimeEnv,snapshotlessMessage);}
+  catch(error){snapshotlessLegacyCommitRejected=error instanceof PermanentDataError&&
+    error.message==="TERMINAL_SEQUENCE_RETRY_AUTHORIZATION_REQUIRED";}
+  const snapshotlessEffectsAfter=await readSnapshotlessCommitEffects();
+  const beforeBlockedEffects=snapshotlessEffectsBefore.rows[0];
+  const afterBlockedEffects=snapshotlessEffectsAfter.rows[0];
+  const checkpointUnchanged=!!afterBlockedEffects&&
+    JSON.stringify(beforeBlockedEffects)===JSON.stringify(afterBlockedEffects);
+  if(!snapshotlessLegacyCommitRejected||!afterBlockedEffects||
+     Number(afterBlockedEffects.sales)!==0||Number(afterBlockedEffects.idempotency)!==0||
+     Number(afterBlockedEffects.sale_lines)!==0||Number(afterBlockedEffects.inventory)!==0||
+     Number(afterBlockedEffects.sale_committed_audit)!==0||!checkpointUnchanged)
+    throw new Error("SNAPSHOTLESS_LEGACY_RETRY_COMMITTED_FINANCIAL_AUDIT_OR_CHECKPOINT_EFFECTS");
+
   const snapshotlessVoid=await resolveFailedSequence(runtimeEnv,{
     ...snapshotlessRetryInput,disposition:"VOID",requestId:randomUUID(),
     reason:"VOID legacy failure that has no restorable payload"
