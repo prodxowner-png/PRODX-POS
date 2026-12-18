@@ -141,8 +141,8 @@ jobs:
           abort "Gate 6 validation/checkout/signature/secret steps are incomplete or out of order" unless [validate_index, checkout_index, signature_index, secrets_index].all? && validate_index < checkout_index && checkout_index < signature_index && signature_index < secrets_index
 
           validator = steps.fetch(validate_index)
-          abort "PR number input is not wired" unless validator.dig("env", "PR_NUMBER") == "${{ inputs.pr_number }}"
-          abort "expected SHA input is not wired" unless validator.dig("env", "EXPECTED_HEAD_SHA") == "${{ inputs.expected_head_sha }}"
+          abort "PR number input is not wired" unless validator.dig("env", "PR_NUMBER") == "$" + "{{ inputs.pr_number }}"
+          abort "expected SHA input is not wired" unless validator.dig("env", "EXPECTED_HEAD_SHA") == "$" + "{{ inputs.expected_head_sha }}"
           guard = validator.fetch("run")
           [
             ".head.sha == $sha",
@@ -155,7 +155,7 @@ jobs:
           ].each { |contract| abort "Gate 6 PR target guard missing: #{contract}" unless guard.include?(contract) }
 
           checkout = steps.fetch(checkout_index)
-          abort "Gate 6 checkout must use immutable expected_head_sha" unless checkout.dig("with", "ref") == "${{ inputs.expected_head_sha }}"
+          abort "Gate 6 checkout must use immutable expected_head_sha" unless checkout.dig("with", "ref") == "$" + "{{ inputs.expected_head_sha }}"
           puts "Gate 6 YAML + protected dispatch + owner-controlled PR/SHA + immutable checkout + secret-order contracts: PASS"
           RUBY
           echo "Staging provisioning shell syntax: PASS"
