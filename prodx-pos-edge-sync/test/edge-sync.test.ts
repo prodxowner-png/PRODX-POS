@@ -167,6 +167,30 @@ describe("PRODX Edge sync Durable Object", () => {
     expect(result.sequence_gaps).toHaveLength(0);
   });
 
+  it("rejects an equal HLC tuple for the next contiguous sequence", async () => {
+    const stub=getStub("strict-hlc-order");
+    const first=prepared("strict-hlc-first-key","a".repeat(64),1);
+    first.sale.hlc={physical_ms:1_000,logical:2};
+    await stub.submitBatch(submission([first]));
+
+    const tied=prepared("strict-hlc-tied-key","b".repeat(64),2);
+    tied.sale.hlc={physical_ms:1_000,logical:2};
+    await runInDO(stub,async (instance:any,state:any)=>{
+      let rejection:unknown;
+      try { await instance.submitBatch(submission([tied])); }
+      catch(error) { rejection=error; }
+      expect(rejection).toBeInstanceOf(Error);
+      expect((rejection as Error).message).toBe("INVALID_HLC_REGRESSION");
+      expect(state.storage.sql.exec(
+        "SELECT COUNT(*) AS count FROM idempotency WHERE idempotency_key=?",
+        tied.sale.idempotency_key
+      ).toArray()[0]!.count).toBe(0);
+      expect(state.storage.sql.exec(
+        "SELECT COUNT(*) AS count FROM terminal_sequence_seen WHERE seq_no=2"
+      ).toArray()[0]!.count).toBe(0);
+    });
+  });
+
   it("reports sequence gaps and later closes them without rejecting an earlier HLC", async () => {
     const stub=getStub("sequence-gap");
     const base=Date.now()+1_000;
