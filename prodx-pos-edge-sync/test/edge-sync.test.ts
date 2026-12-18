@@ -207,6 +207,33 @@ describe("PRODX Edge sync Durable Object", () => {
     expect(earlierResult.sequence_gaps).toHaveLength(0);
   });
 
+  it("preserves a valid gap-fill prefix when a previously accepted future receipt has a regressing HLC", async () => {
+    const stub=getStub("sequence-gap-invalid-future-hlc");
+    const later=prepared("sequence-gap-invalid-future-key","1".repeat(64),2);
+    later.sale.hlc={physical_ms:1_000,logical:2};
+    const laterResult=await stub.submitBatch(submission([later]));
+    expect(laterResult.last_contiguous_seq_no).toBe(0);
+    expect(laterResult.sequence_gaps).toEqual([{from_seq_no:1,to_seq_no:1}]);
+
+    const earlier=prepared("sequence-gap-valid-prefix-key","2".repeat(64),1);
+    earlier.sale.hlc={physical_ms:1_000,logical:2};
+    const earlierResult=await stub.submitBatch(submission([earlier]));
+    expect(earlierResult.last_contiguous_seq_no).toBe(1);
+    expect(earlierResult.sequence_gaps).toHaveLength(0);
+    await runInDO(stub,async (_instance:any,state:any)=>{
+      const sequence=state.storage.sql.exec(
+        `SELECT last_contiguous_seq_no FROM terminal_sequence_state WHERE singleton=1`
+      ).toArray()[0] as {last_contiguous_seq_no:number};
+      expect(sequence.last_contiguous_seq_no).toBe(1);
+      expect(state.storage.sql.exec("SELECT seq_no FROM terminal_sequence_seen ORDER BY seq_no").toArray())
+        .toEqual([{seq_no:1},{seq_no:2}]);
+      expect(state.storage.sql.exec(
+        "SELECT COUNT(*) AS count FROM idempotency WHERE idempotency_key=? AND failure_code IS NULL",
+        earlier.sale.idempotency_key
+      ).toArray()[0]!.count).toBe(1);
+    });
+  });
+
   it("accepts a valid signed offline price snapshot after current catalog price changes and rejects tampering", async () => {
     const productId="44444444-4444-4444-8444-444444444444";
     const proofs=await signCatalogPriceProofs(42,[{product_id:productId,unit_price_minor:1250,tax_bps:700}],SECRET,86400);
@@ -300,6 +327,59 @@ describe("PRODX Edge sync Durable Object", () => {
     await runInDO(stub as any,async(instance:any)=>{
       await expect(instance.applyOriginCheckpoint(checkpoint)).rejects.toThrow("ORIGIN_TERMINAL_FAILURE_SNAPSHOT_MISSING");
     });
+  });
+
+  it("fails closed atomically on snapshotless legacy RETRY and permits only an origin-authorized VOID tombstone", async () => {
+    const stub=getStub("cold-origin-legacy-retry-snapshot-missing");
+    const item=prepared("cold-origin-legacy-retry-no-snapshot-key","f".repeat(64),1);
+    const failure={
+      tenant_id:TENANT,terminal_id:TERMINAL,store_id:STORE,do_name:`${TENANT}:${TERMINAL}`,
+      terminal_seq_no:1,sale_id:item.sale.sale_id,idempotency_key:item.sale.idempotency_key,
+      receipt_id:item.receiptId,payload_hash:item.payloadHash,failure_code:"INSUFFICIENT_STOCK",
+      edge_received_at:item.edgeReceivedAt,sale_snapshot:null,
+      resolution_id:"00000000-0000-4000-8000-000000000077",outcome:"RETRY" as const
+    };
+    const retryCheckpoint={
+      store_id:STORE,last_committed_seq_no:0,last_hlc_physical_ms:0,last_hlc_logical:0,
+      last_resolved_seq_no:1,last_resolved_hlc_physical_ms:0,last_resolved_hlc_logical:0,
+      terminal_failures:[failure]
+    };
+    let queueCalls=0;
+    await runInDO(stub as any,async(instance:any,state:any)=>{
+      const queue=instance.env.POS_INGEST_QUEUE;
+      const original=queue.sendBatch.bind(queue);
+      Object.defineProperty(queue,"sendBatch",{configurable:true,value:async()=>{queueCalls++;}});
+      try {
+        await expect(instance.applyOriginCheckpoint(retryCheckpoint))
+          .rejects.toThrow("ORIGIN_TERMINAL_FAILURE_SNAPSHOT_MISSING");
+      } finally {
+        Object.defineProperty(queue,"sendBatch",{configurable:true,value:original});
+      }
+      const beforeVoid=state.storage.sql.exec(
+        `SELECT last_contiguous_seq_no FROM terminal_sequence_state WHERE singleton=1`
+      ).toArray()[0] as {last_contiguous_seq_no:number}|undefined;
+      expect(beforeVoid?.last_contiguous_seq_no).toBe(0);
+      expect(state.storage.sql.exec("SELECT COUNT(*) AS count FROM idempotency").toArray()[0]!.count).toBe(0);
+      expect(state.storage.sql.exec("SELECT COUNT(*) AS count FROM terminal_sequence_seen").toArray()[0]!.count).toBe(0);
+
+      await instance.applyOriginCheckpoint({
+        ...retryCheckpoint,
+        terminal_failures:[{
+          ...failure,resolution_id:"00000000-0000-4000-8000-000000000078",outcome:"VOIDED" as const
+        }]
+      });
+      const afterVoid=state.storage.sql.exec(
+        `SELECT last_contiguous_seq_no FROM terminal_sequence_state WHERE singleton=1`
+      ).toArray()[0] as {last_contiguous_seq_no:number}|undefined;
+      expect(afterVoid?.last_contiguous_seq_no).toBe(1);
+      const tombstone=state.storage.sql.exec(
+        "SELECT state,queue_payload FROM idempotency WHERE idempotency_key=?",
+        item.sale.idempotency_key
+      ).toArray()[0] as {state:string;queue_payload:string}|undefined;
+      expect(tombstone?.state).toBe("VOIDED");
+      expect(JSON.parse(tombstone!.queue_payload).sale.lines).toHaveLength(0);
+    });
+    expect(queueCalls).toBe(0);
   });
 
   it("re-enqueues the exact original receipt after an origin-authorized RETRY", async () => {

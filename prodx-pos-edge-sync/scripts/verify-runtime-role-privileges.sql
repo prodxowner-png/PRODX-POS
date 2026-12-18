@@ -14,7 +14,7 @@ BEGIN
       'inventory_balances','audit_logs','tenant_catalog_versions','terminal_sync_state',
       'terminal_devices','pos_stores','store_inventory_settings',
       'terminal_sequence_failures','terminal_sequence_resolutions',
-      'terminal_sequence_retry_failures','terminal_sequence_quarantines','terminal_sequence_quarantine_resolutions','terminal_sequence_resolution_order'
+      'terminal_sequence_retry_failures','terminal_sequence_quarantines','terminal_sequence_quarantine_resolutions','terminal_sequence_resolution_order','terminal_sequence_resolution_order_validation'
     ]) AS required(table_name)
    WHERE to_regclass(format('public.%I',required.table_name)) IS NULL;
   IF missing_tables IS NOT NULL THEN
@@ -75,7 +75,7 @@ BEGIN
         'inventory_balances','audit_logs','tenant_catalog_versions','terminal_sync_state',
         'terminal_devices','pos_stores','store_inventory_settings',
         'terminal_sequence_failures','terminal_sequence_resolutions',
-        'terminal_sequence_retry_failures','terminal_sequence_quarantines','terminal_sequence_quarantine_resolutions','terminal_sequence_resolution_order'
+        'terminal_sequence_retry_failures','terminal_sequence_quarantines','terminal_sequence_quarantine_resolutions','terminal_sequence_resolution_order','terminal_sequence_resolution_order_validation'
       )
       AND acl.is_grantable
       AND (acl.grantee=0 OR acl.grantee IN (
@@ -98,7 +98,7 @@ BEGIN
       'inventory_balances','audit_logs','tenant_catalog_versions','terminal_sync_state',
       'terminal_devices','pos_stores','store_inventory_settings',
       'terminal_sequence_failures','terminal_sequence_resolutions',
-      'terminal_sequence_retry_failures','terminal_sequence_quarantines','terminal_sequence_quarantine_resolutions','terminal_sequence_resolution_order'
+      'terminal_sequence_retry_failures','terminal_sequence_quarantines','terminal_sequence_quarantine_resolutions','terminal_sequence_resolution_order','terminal_sequence_resolution_order_validation'
     )
     AND r.rolname IN (
       'prodx_pos_worker','prodx_pos_recovery','prodx_catalog_writer','prodx_device_admin',
@@ -106,6 +106,24 @@ BEGIN
     ) LIMIT 1;
   IF owned_table IS NOT NULL THEN
     RAISE EXCEPTION 'STAGING_RUNTIME_ROLE_MUST_NOT_OWN_TABLE: %',owned_table;
+  END IF;
+
+  -- The migration validation watermark is internal control metadata, never runtime data.
+  IF EXISTS (
+    SELECT 1
+      FROM unnest(ARRAY[
+        'prodx_pos_worker','prodx_pos_recovery','prodx_catalog_writer','prodx_device_admin',
+        'prodx_inventory_admin','prodx_rls_auditor','prodx_reconciliation_admin'
+      ]) AS runtime_roles(role_name)
+     WHERE has_table_privilege(role_name,'public.terminal_sequence_resolution_order_validation','SELECT')
+        OR has_table_privilege(role_name,'public.terminal_sequence_resolution_order_validation','INSERT')
+        OR has_table_privilege(role_name,'public.terminal_sequence_resolution_order_validation','UPDATE')
+        OR has_table_privilege(role_name,'public.terminal_sequence_resolution_order_validation','DELETE')
+        OR has_table_privilege(role_name,'public.terminal_sequence_resolution_order_validation','TRUNCATE')
+        OR has_table_privilege(role_name,'public.terminal_sequence_resolution_order_validation','REFERENCES')
+        OR has_table_privilege(role_name,'public.terminal_sequence_resolution_order_validation','TRIGGER')
+  ) THEN
+    RAISE EXCEPTION 'STAGING_RESOLUTION_ORDER_VALIDATION_METADATA_RUNTIME_ACCESS_NOT_ALLOWED';
   END IF;
 
   -- RLS auditor and cross-tenant reconciliation are read-only on every business table.
@@ -263,6 +281,7 @@ BEGIN
      OR has_column_privilege('prodx_pos_recovery','public.terminal_sequence_resolution_order','generation','INSERT')
      OR NOT has_sequence_privilege('prodx_pos_recovery','public.terminal_sequence_resolution_generation_seq','USAGE')
      OR has_sequence_privilege('prodx_pos_recovery','public.terminal_sequence_resolution_generation_seq','SELECT')
+     OR has_sequence_privilege('prodx_pos_recovery','public.terminal_sequence_resolution_generation_seq','UPDATE')
      OR NOT has_table_privilege('prodx_pos_recovery','public.terminal_sequence_quarantine_resolutions','SELECT')
      OR NOT has_table_privilege('prodx_pos_recovery','public.terminal_sequence_quarantine_resolutions','INSERT')
      OR has_table_privilege('prodx_pos_recovery','public.terminal_sequence_quarantines','INSERT')
@@ -277,6 +296,19 @@ BEGIN
      OR NOT has_sequence_privilege('prodx_pos_recovery','public.audit_logs_id_seq','USAGE') THEN
     RAISE EXCEPTION 'STAGING_RECOVERY_ROLE_PRIVILEGE_MISMATCH';
   END IF;
+  IF EXISTS (
+    SELECT 1
+      FROM unnest(ARRAY[
+        'prodx_pos_worker','prodx_catalog_writer','prodx_device_admin',
+        'prodx_inventory_admin','prodx_rls_auditor','prodx_reconciliation_admin'
+      ]) AS runtime_roles(role_name)
+     WHERE has_sequence_privilege(role_name,'public.terminal_sequence_resolution_generation_seq','USAGE')
+        OR has_sequence_privilege(role_name,'public.terminal_sequence_resolution_generation_seq','SELECT')
+        OR has_sequence_privilege(role_name,'public.terminal_sequence_resolution_generation_seq','UPDATE')
+  ) THEN
+    RAISE EXCEPTION 'STAGING_RESOLUTION_GENERATION_SEQUENCE_NOT_RECOVERY_ONLY';
+  END IF;
+
   -- Recovery may append only resolution/audit records; it cannot mutate financial or failure history.
   FOR violation IN
     SELECT table_name,privilege
@@ -327,11 +359,35 @@ BEGIN
     SELECT 1 FROM pg_trigger t
     JOIN pg_class c ON c.oid=t.tgrelid
     JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relname='terminal_sequence_resolutions'
+      AND t.tgname='trg_record_terminal_sequence_resolution_order'
+      AND NOT t.tgisinternal AND t.tgenabled='O'
+      AND t.tgfoid='public.record_terminal_sequence_resolution_order()'::regprocedure
+      AND t.tgtype=5
+  ) THEN
+    RAISE EXCEPTION 'STAGING_TERMINAL_RESOLUTION_ORDER_INSERT_TRIGGER_NOT_ACTIVE_OR_MISCONFIGURED';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger t
+    JOIN pg_class c ON c.oid=t.tgrelid
+    JOIN pg_namespace n ON n.oid=c.relnamespace
     WHERE n.nspname='public' AND c.relname='terminal_sequence_resolution_order'
       AND t.tgname='trg_terminal_sequence_resolution_order_immutable'
       AND NOT t.tgisinternal AND t.tgenabled='O'
   ) THEN
     RAISE EXCEPTION 'STAGING_TERMINAL_RESOLUTION_ORDER_APPEND_ONLY_TRIGGER_MISSING';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger t
+    JOIN pg_class c ON c.oid=t.tgrelid
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relname='terminal_sequence_resolution_order_validation'
+      AND t.tgname='trg_terminal_sequence_resolution_order_validation_immutable'
+      AND NOT t.tgisinternal AND t.tgenabled='O'
+  ) THEN
+    RAISE EXCEPTION 'STAGING_RESOLUTION_ORDER_VALIDATION_APPEND_ONLY_TRIGGER_MISSING';
   END IF;
 
   IF NOT EXISTS (

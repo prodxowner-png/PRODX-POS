@@ -3,19 +3,16 @@ set -euo pipefail
 
 : "${ADMIN_DATABASE_URL:?ADMIN_DATABASE_URL must point to a disposable local PostgreSQL admin database}"
 
-# This regression intentionally refuses remote database hosts. CI supplies its
-# ephemeral PostgreSQL 16 service on loopback; never point it at staging/production.
-node - "$ADMIN_DATABASE_URL" <<'NODE'
-const url = new URL(process.argv[2]);
-if (!['localhost', '127.0.0.1', '::1'].includes(url.hostname)) {
-  throw new Error('REFUSING_NON_LOOPBACK_ADMIN_DATABASE_URL');
-}
-NODE
+# Validate the URI and libpq environment before any CREATE/DROP DATABASE command.
+node "$(dirname "${BASH_SOURCE[0]}")/assert-local-postgres-url.mjs" "$ADMIN_DATABASE_URL"
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SUFFIX="$(printf '%s' "${GITHUB_RUN_ID:-local}_$$" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_')"
 SINGLE_DB="prodx_resolution_single_${SUFFIX}"
 AMBIGUOUS_DB="prodx_resolution_ambiguous_${SUFFIX}"
+LEGACY_AMBIGUOUS_DB="prodx_resolution_legacy_ambiguous_${SUFFIX}"
+RLS_GUARD_DB="prodx_resolution_rls_guard_${SUFFIX}"
+RLS_GUARD_ROLE="prodx_resolution_rls_guard_${SUFFIX}"
 
 make_database_url() {
   node -e 'const u=new URL(process.env.ADMIN_DATABASE_URL);u.pathname="/"+process.argv[1];process.stdout.write(u.toString())' "$1"
@@ -24,6 +21,9 @@ make_database_url() {
 cleanup() {
   psql "$ADMIN_DATABASE_URL" -X -v ON_ERROR_STOP=1 -q -c "DROP DATABASE IF EXISTS ${SINGLE_DB} WITH (FORCE)" >/dev/null 2>&1 || true
   psql "$ADMIN_DATABASE_URL" -X -v ON_ERROR_STOP=1 -q -c "DROP DATABASE IF EXISTS ${AMBIGUOUS_DB} WITH (FORCE)" >/dev/null 2>&1 || true
+  psql "$ADMIN_DATABASE_URL" -X -v ON_ERROR_STOP=1 -q -c "DROP DATABASE IF EXISTS ${LEGACY_AMBIGUOUS_DB} WITH (FORCE)" >/dev/null 2>&1 || true
+  psql "$ADMIN_DATABASE_URL" -X -v ON_ERROR_STOP=1 -q -c "DROP DATABASE IF EXISTS ${RLS_GUARD_DB} WITH (FORCE)" >/dev/null 2>&1 || true
+  psql "$ADMIN_DATABASE_URL" -X -v ON_ERROR_STOP=1 -q -c "DROP ROLE IF EXISTS ${RLS_GUARD_ROLE}" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT INT TERM
 
@@ -125,12 +125,79 @@ assert_scalar() {
   fi
 }
 
+# A DDL-capable table owner without BYPASSRLS must not validate an invisible subset.
+# Migration 011 must error instead of recording a zero watermark under FORCE RLS.
+create_database "$RLS_GUARD_DB"
+RLS_GUARD_URL="$(make_database_url "$RLS_GUARD_DB")"
+apply_base_migrations "$RLS_GUARD_URL"
+seed_single_resolution "$RLS_GUARD_URL"
+psql "$RLS_GUARD_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/migrations/010_terminal_sequence_resolution_generation.sql"
+psql "$RLS_GUARD_URL" -X -v ON_ERROR_STOP=1 -q <<SQL
+CREATE ROLE $RLS_GUARD_ROLE NOLOGIN NOSUPERUSER NOBYPASSRLS;
+GRANT CREATE ON SCHEMA public TO $RLS_GUARD_ROLE;
+GRANT EXECUTE ON FUNCTION public.prevent_ledger_mutation() TO $RLS_GUARD_ROLE;
+GRANT SELECT ON SEQUENCE public.terminal_sequence_resolution_generation_seq TO $RLS_GUARD_ROLE;
+ALTER TABLE public.terminal_sequence_resolutions OWNER TO $RLS_GUARD_ROLE;
+ALTER TABLE public.terminal_sequence_resolution_order OWNER TO $RLS_GUARD_ROLE;
+SQL
+ERROR_LOG="$(mktemp)"
+if psql "$RLS_GUARD_URL" -X -v ON_ERROR_STOP=1 -q -c "SET ROLE $RLS_GUARD_ROLE" -f "$ROOT_DIR/migrations/011_terminal_sequence_resolution_legacy_order_guard.sql" >"$ERROR_LOG" 2>&1; then
+  cat "$ERROR_LOG" >&2
+  rm -f "$ERROR_LOG"
+  echo 'FAIL: migration 011 accepted a non-BYPASSRLS role with FORCE-RLS source tables.' >&2
+  exit 1
+fi
+if ! grep -q 'query would be affected by row-level security policy' "$ERROR_LOG"; then
+  cat "$ERROR_LOG" >&2
+  rm -f "$ERROR_LOG"
+  echo 'FAIL: non-BYPASSRLS migration role failed for an unexpected reason.' >&2
+  exit 1
+fi
+rm -f "$ERROR_LOG"
+assert_scalar "$RLS_GUARD_URL" "SELECT to_regclass('public.terminal_sequence_resolution_order_validation') IS NULL" "t"
+assert_scalar "$RLS_GUARD_URL" "SELECT count(*) FROM public.terminal_sequence_resolutions" "1"
+assert_scalar "$RLS_GUARD_URL" "SELECT count(*) FROM public.terminal_sequence_resolution_order" "1"
+printf '%s\n' 'PASS: migration 011 fails closed for a non-BYPASSRLS role and rolls back the watermark.'
+
 create_database "$SINGLE_DB"
 SINGLE_URL="$(make_database_url "$SINGLE_DB")"
 apply_base_migrations "$SINGLE_URL"
 seed_single_resolution "$SINGLE_URL"
 psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/migrations/010_terminal_sequence_resolution_generation.sql"
 psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/migrations/010_terminal_sequence_resolution_generation.sql"
+psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/migrations/011_terminal_sequence_resolution_legacy_order_guard.sql"
+psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/migrations/011_terminal_sequence_resolution_legacy_order_guard.sql"
+
+# The validation watermark is internal append-only control metadata.
+ERROR_LOG="$(mktemp)"
+if psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -c "UPDATE public.terminal_sequence_resolution_order_validation SET validated_through_generation=0 WHERE id=true" >"$ERROR_LOG" 2>&1; then
+  cat "$ERROR_LOG" >&2
+  rm -f "$ERROR_LOG"
+  echo 'FAIL: validation watermark UPDATE unexpectedly succeeded.' >&2
+  exit 1
+fi
+if ! grep -q 'append-only table: mutation is forbidden' "$ERROR_LOG"; then
+  cat "$ERROR_LOG" >&2
+  rm -f "$ERROR_LOG"
+  echo 'FAIL: validation watermark UPDATE failed for an unexpected reason.' >&2
+  exit 1
+fi
+rm -f "$ERROR_LOG"
+ERROR_LOG="$(mktemp)"
+if psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -c "DELETE FROM public.terminal_sequence_resolution_order_validation WHERE id=true" >"$ERROR_LOG" 2>&1; then
+  cat "$ERROR_LOG" >&2
+  rm -f "$ERROR_LOG"
+  echo 'FAIL: validation watermark DELETE unexpectedly succeeded.' >&2
+  exit 1
+fi
+if ! grep -q 'append-only table: mutation is forbidden' "$ERROR_LOG"; then
+  cat "$ERROR_LOG" >&2
+  rm -f "$ERROR_LOG"
+  echo 'FAIL: validation watermark DELETE failed for an unexpected reason.' >&2
+  exit 1
+fi
+rm -f "$ERROR_LOG"
+assert_scalar "$SINGLE_URL" "SELECT validated_through_generation FROM public.terminal_sequence_resolution_order_validation WHERE id=true" "1"
 assert_scalar "$SINGLE_URL" "SELECT count(*) FROM public.terminal_sequence_resolution_order" "1"
 assert_scalar "$SINGLE_URL" "SELECT generation FROM public.terminal_sequence_resolution_order WHERE resolution_id='10000000-0000-4000-8000-000000000007'" "1"
 
@@ -150,6 +217,44 @@ INSERT INTO public.terminal_sequence_resolutions(
 );
 SQL
 assert_scalar "$SINGLE_URL" "SELECT (SELECT generation FROM public.terminal_sequence_resolution_order WHERE resolution_id='10000000-0000-4000-8000-00000000000a') > (SELECT generation FROM public.terminal_sequence_resolution_order WHERE resolution_id='10000000-0000-4000-8000-000000000007')" "t"
+# A legitimate retry appended after the validated watermark remains ordered and
+# does not make migration 011 fail on an idempotent rerun.
+psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/migrations/011_terminal_sequence_resolution_legacy_order_guard.sql"
+assert_scalar "$SINGLE_URL" "SELECT count(*) FROM public.terminal_sequence_resolution_order_validation WHERE id=true" "1"
+assert_scalar "$SINGLE_URL" "SELECT (SELECT generation FROM public.terminal_sequence_resolution_order WHERE resolution_id='10000000-0000-4000-8000-00000000000a') > (SELECT validated_through_generation FROM public.terminal_sequence_resolution_order_validation WHERE id=true)" "t"
+
+# A disabled or replica-only source trigger must fail closed: PostgreSQL origin
+# transactions would otherwise stop appending monotonic resolution generations.
+for trigger_mode in disabled replica; do
+  if [[ "$trigger_mode" == disabled ]]; then
+    psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -c 'ALTER TABLE public.terminal_sequence_resolutions DISABLE TRIGGER trg_record_terminal_sequence_resolution_order'
+    expected_enabled_state='D'
+  else
+    psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -c 'ALTER TABLE public.terminal_sequence_resolutions ENABLE REPLICA TRIGGER trg_record_terminal_sequence_resolution_order'
+    expected_enabled_state='R'
+  fi
+
+  ERROR_LOG="$(mktemp)"
+  if psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 --set=VERBOSITY=verbose -f "$ROOT_DIR/migrations/011_terminal_sequence_resolution_legacy_order_guard.sql" >"$ERROR_LOG" 2>&1; then
+    cat "$ERROR_LOG" >&2
+    rm -f "$ERROR_LOG"
+    echo "FAIL: migration 011 accepted a source trigger in '$trigger_mode' mode." >&2
+    exit 1
+  fi
+  if ! grep -q 'TERMINAL_SEQUENCE_RESOLUTION_ORDER_TRIGGER_NOT_ACTIVE_OR_MISCONFIGURED' "$ERROR_LOG" || ! grep -q '55000' "$ERROR_LOG"; then
+    cat "$ERROR_LOG" >&2
+    rm -f "$ERROR_LOG"
+    echo "FAIL: inactive source trigger failed for an unexpected reason ('$trigger_mode')." >&2
+    exit 1
+  fi
+  rm -f "$ERROR_LOG"
+  assert_scalar "$SINGLE_URL" "SELECT tgenabled FROM pg_trigger WHERE tgrelid='public.terminal_sequence_resolutions'::regclass AND tgname='trg_record_terminal_sequence_resolution_order'" "$expected_enabled_state"
+done
+
+psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -c 'ALTER TABLE public.terminal_sequence_resolutions ENABLE TRIGGER trg_record_terminal_sequence_resolution_order'
+psql "$SINGLE_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/migrations/011_terminal_sequence_resolution_legacy_order_guard.sql"
+assert_scalar "$SINGLE_URL" "SELECT tgenabled FROM pg_trigger WHERE tgrelid='public.terminal_sequence_resolutions'::regclass AND tgname='trg_record_terminal_sequence_resolution_order'" "O"
+printf '%s\n' 'PASS: migration 011 rejects disabled and replica-only resolution-order triggers.'
 
 # A pre-existing mapping must still match its source resolution. Simulate catalog
 # corruption as the disposable-database admin while bypassing the immutable trigger.
@@ -225,3 +330,40 @@ assert_scalar "$AMBIGUOUS_URL" "SELECT to_regclass('public.terminal_sequence_res
 assert_scalar "$AMBIGUOUS_URL" "SELECT to_regclass('public.terminal_sequence_resolution_generation_seq') IS NULL" "t"
 assert_scalar "$AMBIGUOUS_URL" "SELECT count(*) FROM pg_trigger WHERE tgrelid='public.terminal_sequence_resolutions'::regclass AND tgname='trg_record_terminal_sequence_resolution_order'" "0"
 printf '%s\n' 'PASS: ambiguous multi-resolution legacy history fails closed with complete transactional rollback.'
+
+# Simulate a database that already ran the original migration 010: the mapping
+# table and INSERT trigger exist before multiple resolutions are present. The
+# forward migration must reject this unprovable legacy ordering without changing
+# either append-only ledger.
+create_database "$LEGACY_AMBIGUOUS_DB"
+LEGACY_AMBIGUOUS_URL="$(make_database_url "$LEGACY_AMBIGUOUS_DB")"
+apply_base_migrations "$LEGACY_AMBIGUOUS_URL"
+seed_ambiguous_resolutions "$LEGACY_AMBIGUOUS_URL"
+# Reproduce the exact legacy migration 010 already present in the parent stack.
+psql "$LEGACY_AMBIGUOUS_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/scripts/fixtures/010_legacy_terminal_sequence_resolution_generation.sql"
+assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT count(*) FROM public.terminal_sequence_resolutions" "2"
+assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT count(*) FROM public.terminal_sequence_resolution_order" "2"
+# The second inserted row has the earlier created_at and was incorrectly ranked first.
+assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT generation FROM public.terminal_sequence_resolution_order WHERE resolution_id='20000000-0000-4000-8000-000000000007'" "2"
+assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT generation FROM public.terminal_sequence_resolution_order WHERE resolution_id='20000000-0000-4000-8000-00000000000a'" "1"
+ERROR_LOG="$(mktemp)"
+if psql "$LEGACY_AMBIGUOUS_URL" -X -v ON_ERROR_STOP=1 --set=VERBOSITY=verbose -f "$ROOT_DIR/migrations/011_terminal_sequence_resolution_legacy_order_guard.sql" >"$ERROR_LOG" 2>&1; then
+  cat "$ERROR_LOG" >&2
+  rm -f "$ERROR_LOG"
+  echo 'FAIL: forward migration accepted ambiguous pre-existing resolution ordering.' >&2
+  exit 1
+fi
+if ! grep -q 'TERMINAL_SEQUENCE_RESOLUTION_ORDER_LEGACY_AMBIGUOUS' "$ERROR_LOG" || ! grep -q '55000' "$ERROR_LOG"; then
+  cat "$ERROR_LOG" >&2
+  rm -f "$ERROR_LOG"
+  echo 'FAIL: forward migration rejected ambiguous history for an unexpected reason.' >&2
+  exit 1
+fi
+rm -f "$ERROR_LOG"
+assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT count(*) FROM public.terminal_sequence_resolutions" "2"
+assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT count(*) FROM public.terminal_sequence_resolution_order" "2"
+assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT to_regclass('public.terminal_sequence_resolution_order_validation') IS NULL" "t"
+assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT generation FROM public.terminal_sequence_resolution_order WHERE resolution_id='20000000-0000-4000-8000-000000000007'" "2"
+assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT generation FROM public.terminal_sequence_resolution_order WHERE resolution_id='20000000-0000-4000-8000-00000000000a'" "1"
+assert_scalar "$LEGACY_AMBIGUOUS_URL" "SELECT count(*) FROM pg_trigger WHERE tgrelid='public.terminal_sequence_resolutions'::regclass AND tgname='trg_record_terminal_sequence_resolution_order' AND NOT tgisinternal" "1"
+printf '%s\n' 'PASS: forward migration rejects ambiguous pre-existing mappings without mutating either append-only ledger.'

@@ -128,8 +128,13 @@ jobs:
           YAML.parse_file("../.github/workflows/verify-gate6-staging.yml")
           YAML.parse_file("../.github/workflows/gate6-staging-bootstrap.yml")
 
+          main_workflow = YAML.load_file("../.github/workflows/verify-gate6-staging.yml")
+          abort "Main Gate 6 must run only from protected main" unless main_workflow.dig("jobs", "staging", "if").to_s.include?("github.ref_protected")
+          main_steps = main_workflow.dig("jobs", "staging", "steps")
+          abort "Main Gate 6 protected-ref runtime assertion must be the first step" unless main_steps.first.fetch("name") == "Enforce protected default-branch dispatch"
+
           workflow = YAML.load_file("../.github/workflows/gate6-staging-bootstrap.yml")
-          abort "Gate 6 must run only from protected main" unless workflow.dig("jobs", "staging", "if").to_s.include?("github.ref_protected")
+          abort "Gate 6 bootstrap must run only from protected main" unless workflow.dig("jobs", "staging", "if").to_s.include?("github.ref_protected")
           abort "Gate 6 requires pull-requests: read only" unless workflow.dig("permissions", "pull-requests") == "read"
 
           steps = workflow.dig("jobs", "staging", "steps")
@@ -156,10 +161,32 @@ jobs:
 
           checkout = steps.fetch(checkout_index)
           abort "Gate 6 checkout must use immutable expected_head_sha" unless checkout.dig("with", "ref") == "$" + "{{ inputs.expected_head_sha }}"
-          puts "Gate 6 YAML + protected dispatch + owner-controlled PR/SHA + immutable checkout + secret-order contracts: PASS"
+          abort "Gate 6 candidate checkout must not persist GitHub credentials" unless checkout.dig("with", "persist-credentials") == false
+          puts "Gate 6 YAML + protected dispatch + owner-controlled PR/SHA + immutable credential-free checkout + secret-order contracts: PASS"
           RUBY
           echo "Staging provisioning shell syntax: PASS"
 
+      - name: Gate 3.1a.1 — Checkout trusted migration verifier from protected main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          path: trusted-main
+          sparse-checkout: |
+            db/migrations
+            scripts/check-migration-governance.ts
+            scripts/check-migration-governance-trusted.mjs
+            scripts/check-migration-governance-trusted.test.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Gate 3.1a.2 — Verify candidate migrations with trusted main verifier
+        working-directory: ${{ github.workspace }}
+        env:
+          MIGRATION_CANDIDATE_ROOT: ${{ github.workspace }}
+          CI: "true"
+        run: |
+          node --test trusted-main/scripts/check-migration-governance-trusted.test.mjs
+          node trusted-main/scripts/check-migration-governance-trusted.mjs "$MIGRATION_CANDIDATE_ROOT" "$GITHUB_WORKSPACE/trusted-main"
 
       - name: Gate 3.2 — Generate Wrangler bindings
         id: wrangler_types
@@ -206,9 +233,12 @@ jobs:
           psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/008_quarantine_void_disposition.sql 2>&1 | tee artifacts/logs/quarantine-void-disposition-migration-rerun.log
           psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/009_quarantine_sale_insert_serialization.sql 2>&1 | tee artifacts/logs/quarantine-sale-insert-serialization-migration.log
           psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/009_quarantine_sale_insert_serialization.sql 2>&1 | tee artifacts/logs/quarantine-sale-insert-serialization-migration-rerun.log
+          node --test scripts/assert-local-postgres-url.test.mjs 2>&1 | tee artifacts/logs/local-postgres-url-guard-tests.log
           bash scripts/test-resolution-order-migration.sh 2>&1 | tee artifacts/logs/resolution-order-migration-regression.log
           psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/010_terminal_sequence_resolution_generation.sql 2>&1 | tee artifacts/logs/terminal-sequence-resolution-generation-migration.log
           psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/010_terminal_sequence_resolution_generation.sql 2>&1 | tee artifacts/logs/terminal-sequence-resolution-generation-migration-rerun.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/011_terminal_sequence_resolution_legacy_order_guard.sql 2>&1 | tee artifacts/logs/terminal-sequence-resolution-legacy-order-guard-migration.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/011_terminal_sequence_resolution_legacy_order_guard.sql 2>&1 | tee artifacts/logs/terminal-sequence-resolution-legacy-order-guard-migration-rerun.log
 
       - name: Gate 4.2 — Create isolated CI database roles
         id: create_roles
