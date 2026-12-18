@@ -520,7 +520,7 @@ try{
     throw new Error(`COMMIT_VS_VOID_RESOLUTION_FAILED:${voidRaceSettled.reason instanceof Error?voidRaceSettled.reason.message:"unknown"}`);
   }
   const voidRaceResult=voidRaceSettled.value;
-  let commitVoidResult:"committed"|"voided";
+  let commitVoidResult:"committed"|"duplicate"|"voided";
   if (commitVoidSettled.status==="fulfilled") {
     commitVoidResult=commitVoidSettled.value;
   } else if (
