@@ -329,6 +329,59 @@ describe("PRODX Edge sync Durable Object", () => {
     });
   });
 
+  it("fails closed atomically on snapshotless legacy RETRY and permits only an origin-authorized VOID tombstone", async () => {
+    const stub=getStub("cold-origin-legacy-retry-snapshot-missing");
+    const item=prepared("cold-origin-legacy-retry-no-snapshot-key","f".repeat(64),1);
+    const failure={
+      tenant_id:TENANT,terminal_id:TERMINAL,store_id:STORE,do_name:`${TENANT}:${TERMINAL}`,
+      terminal_seq_no:1,sale_id:item.sale.sale_id,idempotency_key:item.sale.idempotency_key,
+      receipt_id:item.receiptId,payload_hash:item.payloadHash,failure_code:"INSUFFICIENT_STOCK",
+      edge_received_at:item.edgeReceivedAt,sale_snapshot:null,
+      resolution_id:"00000000-0000-4000-8000-000000000077",outcome:"RETRY" as const
+    };
+    const retryCheckpoint={
+      store_id:STORE,last_committed_seq_no:0,last_hlc_physical_ms:0,last_hlc_logical:0,
+      last_resolved_seq_no:1,last_resolved_hlc_physical_ms:0,last_resolved_hlc_logical:0,
+      terminal_failures:[failure]
+    };
+    let queueCalls=0;
+    await runInDO(stub as any,async(instance:any,state:any)=>{
+      const queue=instance.env.POS_INGEST_QUEUE;
+      const original=queue.sendBatch.bind(queue);
+      Object.defineProperty(queue,"sendBatch",{configurable:true,value:async()=>{queueCalls++;}});
+      try {
+        await expect(instance.applyOriginCheckpoint(retryCheckpoint))
+          .rejects.toThrow("ORIGIN_TERMINAL_FAILURE_SNAPSHOT_MISSING");
+      } finally {
+        Object.defineProperty(queue,"sendBatch",{configurable:true,value:original});
+      }
+      const beforeVoid=state.storage.sql.exec(
+        `SELECT last_contiguous_seq_no FROM terminal_sequence_state WHERE singleton=1`
+      ).toArray()[0] as {last_contiguous_seq_no:number}|undefined;
+      expect(beforeVoid?.last_contiguous_seq_no).toBe(0);
+      expect(state.storage.sql.exec("SELECT COUNT(*) AS count FROM idempotency").toArray()[0]!.count).toBe(0);
+      expect(state.storage.sql.exec("SELECT COUNT(*) AS count FROM terminal_sequence_seen").toArray()[0]!.count).toBe(0);
+
+      await instance.applyOriginCheckpoint({
+        ...retryCheckpoint,
+        terminal_failures:[{
+          ...failure,resolution_id:"00000000-0000-4000-8000-000000000078",outcome:"VOIDED" as const
+        }]
+      });
+      const afterVoid=state.storage.sql.exec(
+        `SELECT last_contiguous_seq_no FROM terminal_sequence_state WHERE singleton=1`
+      ).toArray()[0] as {last_contiguous_seq_no:number}|undefined;
+      expect(afterVoid?.last_contiguous_seq_no).toBe(1);
+      const tombstone=state.storage.sql.exec<{state:string;queue_payload:string}>(
+        "SELECT state,queue_payload FROM idempotency WHERE idempotency_key=?",
+        item.sale.idempotency_key
+      ).toArray()[0];
+      expect(tombstone?.state).toBe("VOIDED");
+      expect(JSON.parse(tombstone!.queue_payload).sale.lines).toHaveLength(0);
+    });
+    expect(queueCalls).toBe(0);
+  });
+
   it("re-enqueues the exact original receipt after an origin-authorized RETRY", async () => {
     const stub=getStub("origin-retry-recovery");
     const item=prepared("origin-retry-idempotency-key","a".repeat(64),1);
