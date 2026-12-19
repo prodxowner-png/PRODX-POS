@@ -306,3 +306,194 @@ test('createPostgresPool applies safe default timeouts and respects explicit con
   );
 });
 
+test('production DB initialization attaches sanitized stage and code diagnostics across all failure modes', async () => {
+  const { safeErrorDiagnostic } = await import('../observability/logger.ts');
+  const originalFetch = globalThis.fetch;
+
+  try {
+    // 1. Missing OIDC token
+    await withEnvironment(
+      { VERCEL: '1', VERCEL_ENV: 'production', VERCEL_OIDC_TOKEN: undefined, PRODX_DB_BROKER_URL: 'https://broker.example/prodx-db' },
+      async () => {
+        await assert.rejects(resolveProductionDatabaseUrl(), (error: unknown) => {
+          assert.deepEqual(safeErrorDiagnostic(error), {
+            name: 'Error',
+            stage: 'oidc_token',
+            code: 'OIDC_TOKEN_MISSING',
+          });
+          return true;
+        });
+      },
+    );
+
+    // 2. Missing broker URL
+    await withEnvironment(
+      { VERCEL: '1', VERCEL_ENV: 'production', PRODX_DB_BROKER_URL: undefined },
+      async () => {
+        await assert.rejects(resolveProductionDatabaseUrl('oidc-token'), (error: unknown) => {
+          assert.deepEqual(safeErrorDiagnostic(error), {
+            name: 'Error',
+            stage: 'broker_config',
+            code: 'BROKER_URL_MISSING',
+          });
+          return true;
+        });
+      },
+    );
+
+    // 3. Invalid non-HTTPS broker URL
+    await withEnvironment(
+      { VERCEL: '1', VERCEL_ENV: 'production', PRODX_DB_BROKER_URL: 'http://insecure.broker.example/prodx-db' },
+      async () => {
+        await assert.rejects(resolveProductionDatabaseUrl('oidc-token'), (error: unknown) => {
+          assert.deepEqual(safeErrorDiagnostic(error), {
+            name: 'Error',
+            stage: 'broker_config',
+            code: 'BROKER_URL_INVALID',
+          });
+          return true;
+        });
+      },
+    );
+
+    // 4. Broker fetch timeout
+    globalThis.fetch = async (_input, init) => new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => {
+        reject(init.signal?.reason ?? Object.assign(new Error('aborted'), { name: 'TimeoutError' }));
+      });
+    });
+    await withEnvironment(
+      {
+        VERCEL: '1',
+        VERCEL_ENV: 'production',
+        PRODX_DB_BROKER_URL: 'https://broker.example/prodx-db',
+        PRODX_DB_BROKER_TIMEOUT_MS: '25',
+      },
+      async () => {
+        await assert.rejects(resolveProductionDatabaseUrl('oidc-token'), (error: unknown) => {
+          assert.deepEqual(safeErrorDiagnostic(error), {
+            name: 'Error',
+            stage: 'broker_fetch',
+            code: 'BROKER_FETCH_TIMEOUT',
+          });
+          return true;
+        });
+      },
+    );
+
+    // 5. Broker network failure (preserves safe network cause metadata, omits host/URL)
+    globalThis.fetch = async () => {
+      const cause = Object.assign(new Error('connect ECONNREFUSED 10.0.0.9:443'), {
+        code: 'ECONNREFUSED',
+        syscall: 'connect',
+        port: 443,
+      });
+      throw Object.assign(new TypeError('fetch failed'), { cause });
+    };
+    await withEnvironment(
+      { VERCEL: '1', VERCEL_ENV: 'production', PRODX_DB_BROKER_URL: 'https://broker.example/prodx-db' },
+      async () => {
+        await assert.rejects(resolveProductionDatabaseUrl('oidc-token'), (error: unknown) => {
+          assert.deepEqual(safeErrorDiagnostic(error), {
+            name: 'Error',
+            stage: 'broker_fetch',
+            code: 'ECONNREFUSED',
+            syscall: 'connect',
+            port: 443,
+          });
+          return true;
+        });
+      },
+    );
+
+    // 6. Broker HTTP 403 (e.g. OIDC subject mismatch after project rename)
+    globalThis.fetch = async () => new Response(JSON.stringify({ error: 'forbidden' }), { status: 403 });
+    await withEnvironment(
+      { VERCEL: '1', VERCEL_ENV: 'production', PRODX_DB_BROKER_URL: 'https://broker.example/prodx-db' },
+      async () => {
+        await assert.rejects(resolveProductionDatabaseUrl('oidc-token'), (error: unknown) => {
+          assert.deepEqual(safeErrorDiagnostic(error), {
+            name: 'Error',
+            stage: 'broker_http',
+            code: 'BROKER_HTTP_403',
+          });
+          return true;
+        });
+      },
+    );
+
+    // 7. Broker invalid JSON payload
+    globalThis.fetch = async () => new Response('<html>bad gateway</html>', { status: 200 });
+    await withEnvironment(
+      { VERCEL: '1', VERCEL_ENV: 'production', PRODX_DB_BROKER_URL: 'https://broker.example/prodx-db' },
+      async () => {
+        await assert.rejects(resolveProductionDatabaseUrl('oidc-token'), (error: unknown) => {
+          assert.deepEqual(safeErrorDiagnostic(error), {
+            name: 'Error',
+            stage: 'broker_response',
+            code: 'BROKER_RESPONSE_INVALID',
+          });
+          return true;
+        });
+      },
+    );
+
+    // 8. Broker missing databaseUrl
+    globalThis.fetch = async () => new Response(JSON.stringify({}), { status: 200 });
+    await withEnvironment(
+      { VERCEL: '1', VERCEL_ENV: 'production', PRODX_DB_BROKER_URL: 'https://broker.example/prodx-db' },
+      async () => {
+        await assert.rejects(resolveProductionDatabaseUrl('oidc-token'), (error: unknown) => {
+          assert.deepEqual(safeErrorDiagnostic(error), {
+            name: 'Error',
+            stage: 'broker_response',
+            code: 'BROKER_DATABASE_URL_MISSING',
+          });
+          return true;
+        });
+      },
+    );
+
+    // 9. Broker unapproved target
+    globalThis.fetch = async () => new Response(JSON.stringify({
+      databaseUrl: 'postgresql://postgres:secret@other.example:5432/postgres',
+    }), { status: 200 });
+    await withEnvironment(
+      { VERCEL: '1', VERCEL_ENV: 'production', PRODX_DB_BROKER_URL: 'https://broker.example/prodx-db' },
+      async () => {
+        await assert.rejects(resolveProductionDatabaseUrl('oidc-token'), (error: unknown) => {
+          assert.deepEqual(safeErrorDiagnostic(error), {
+            name: 'Error',
+            stage: 'broker_target',
+            code: 'BROKER_TARGET_UNAPPROVED',
+          });
+          return true;
+        });
+      },
+    );
+
+    // 10. Missing trusted root CA
+    globalThis.fetch = async () => new Response(JSON.stringify({ databaseUrl: APPROVED_DATABASE_URL }), { status: 200 });
+    await withEnvironment(
+      {
+        VERCEL: '1',
+        VERCEL_ENV: 'production',
+        PRODX_DB_BROKER_URL: 'https://broker.example/prodx-db',
+        SUPABASE_DB_CA_CERT: undefined,
+      },
+      async () => {
+        await assert.rejects(createProductionPostgresPool({}, 'oidc-token'), (error: unknown) => {
+          assert.deepEqual(safeErrorDiagnostic(error), {
+            name: 'Error',
+            stage: 'tls_config',
+            code: 'TLS_CA_MISSING',
+          });
+          return true;
+        });
+      },
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+

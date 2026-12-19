@@ -28,10 +28,10 @@ are manual, owner-approved steps.
 | --- | --- |
 | `PRODX_OIDC_ISSUER` | Expected team issuer: `https://oidc.vercel.com/prodx-team` (verify the real token `iss` claim before setting) |
 | `PRODX_OIDC_AUDIENCE` | Expected team audience: `https://vercel.com/prodx-team` (verify the real token `aud` claim before setting) |
-| `PRODX_OIDC_ALLOWED_SUBJECTS` | Expected production subject for Vercel project `prodx-pos-org`: `owner:prodx-team:project:prodx-pos-org:environment:production`. Verify against a real token before setting. Never allow `preview` or `development`. |
+| `PRODX_OIDC_ALLOWED_SUBJECTS` | Expected production subject for Vercel project `prodx-pos`: `owner:prodx-team:project:prodx-pos:environment:production` (previously `prodx-pos-org` before the Vercel project rename). Verify against a real token before setting. Never allow `preview` or `development`. |
 | `PRODX_RUNTIME_DATABASE_URL` | Restricted-role session-pooler URL for `PRODX-ORG`: `postgresql://prodx_app.wcyqyiewbzpmrekoljfw:<password>@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=require`. |
 
-Verify the exact `iss`, `aud` and `sub` values from a real Vercel production OIDC token before enabling.
+Verify the exact `iss`, `aud` and `sub` values from a real Vercel production OIDC token before enabling. Note: renaming the Vercel project changes the `sub` claim (`project:<name>`), which causes `prodx-db-broker` to return HTTP 403 (`BROKER_HTTP_403` at stage `broker_http`) until `PRODX_OIDC_ALLOWED_SUBJECTS` is updated.
 
 ## Deploy
 

@@ -97,8 +97,17 @@ export const safeErrorDiagnostic = (error: unknown): Record<string, string | num
       candidate.port >= 1 && candidate.port <= 65535) {
     diagnostic.port = candidate.port;
   }
-  if (candidate.stage === 'database_query' || candidate.stage === 'broker_fetch' ||
-      candidate.stage === 'broker_http' || candidate.stage === 'broker_response') {
+  const ALLOWED_STAGES = new Set([
+    'oidc_token',
+    'broker_config',
+    'broker_fetch',
+    'broker_http',
+    'broker_response',
+    'broker_target',
+    'tls_config',
+    'database_query',
+  ]);
+  if (typeof candidate.stage === 'string' && ALLOWED_STAGES.has(candidate.stage)) {
     diagnostic.stage = candidate.stage;
   }
 
