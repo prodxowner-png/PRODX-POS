@@ -1,7 +1,9 @@
 name: Android ARM64 Self-hosted Runner Smoke Test
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - ci/android-arm64-runner-smoke-20261219
 
 permissions:
   contents: read
