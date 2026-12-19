@@ -1,23 +1,34 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-function collectOverrides(overrides, parent = null, result = []) {
+function collectOverrides(overrides, parentBunKey = null, parentNpmPath = null, result = []) {
   for (const [name, value] of Object.entries(overrides ?? {})) {
+    const bunLockKey = parentBunKey ? `${parentBunKey}/${name}` : name;
+    const npmPath = parentNpmPath
+      ? `${parentNpmPath}/node_modules/${name}`
+      : `node_modules/${name}`;
+
     if (typeof value === 'string') {
-      const bunLockKey = parent ? `${parent}/${name}` : name;
-      const npmPath = parent
-        ? `node_modules/${parent}/node_modules/${name}`
-        : `node_modules/${name}`;
       result.push({ bunLockKey, npmPath, packageName: name, version: value });
       continue;
     }
 
     assert.ok(value && typeof value === 'object' && !Array.isArray(value),
-      `Unsupported override shape for ${parent ? `${parent}/` : ''}${name}.`);
-    collectOverrides(value, parent ? `${parent}/${name}` : name, result);
+      `Unsupported override shape for ${bunLockKey}.`);
+    collectOverrides(value, bunLockKey, npmPath, result);
   }
   return result;
 }
+
+const nestedOverrideRegression = collectOverrides({
+  outer: { middle: { leaf: '1.2.3' } },
+});
+assert.deepEqual(nestedOverrideRegression, [{
+  bunLockKey: 'outer/middle/leaf',
+  npmPath: 'node_modules/outer/node_modules/middle/node_modules/leaf',
+  packageName: 'leaf',
+  version: '1.2.3',
+}], 'Nested dependency overrides must resolve each npm node_modules boundary.');
 
 function assertManifestLockParity(label, packageJson, npmLock) {
   const lockedRoot = npmLock.packages?.[''];
