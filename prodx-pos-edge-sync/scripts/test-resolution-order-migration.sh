@@ -126,19 +126,43 @@ assert_scalar() {
 }
 
 # A DDL-capable table owner without BYPASSRLS must not validate an invisible subset.
-# Migration 011 must error instead of recording a zero watermark under FORCE RLS.
+# Both migrations must fail transactionally instead of backfilling or validating
+# a partial view of FORCE-RLS source rows.
 create_database "$RLS_GUARD_DB"
 RLS_GUARD_URL="$(make_database_url "$RLS_GUARD_DB")"
 apply_base_migrations "$RLS_GUARD_URL"
 seed_single_resolution "$RLS_GUARD_URL"
-psql "$RLS_GUARD_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/migrations/010_terminal_sequence_resolution_generation.sql"
 psql "$RLS_GUARD_URL" -X -v ON_ERROR_STOP=1 -q <<SQL
 CREATE ROLE $RLS_GUARD_ROLE NOLOGIN NOSUPERUSER NOBYPASSRLS;
-GRANT CREATE ON SCHEMA public TO $RLS_GUARD_ROLE;
+GRANT USAGE,CREATE ON SCHEMA public TO $RLS_GUARD_ROLE;
 GRANT EXECUTE ON FUNCTION public.prevent_ledger_mutation() TO $RLS_GUARD_ROLE;
-GRANT SELECT ON SEQUENCE public.terminal_sequence_resolution_generation_seq TO $RLS_GUARD_ROLE;
 ALTER TABLE public.terminal_sequence_resolutions OWNER TO $RLS_GUARD_ROLE;
+SQL
+ERROR_LOG="$(mktemp)"
+if psql "$RLS_GUARD_URL" -X -v ON_ERROR_STOP=1 -q -c "SET ROLE $RLS_GUARD_ROLE" -f "$ROOT_DIR/migrations/010_terminal_sequence_resolution_generation.sql" >"$ERROR_LOG" 2>&1; then
+  cat "$ERROR_LOG" >&2
+  rm -f "$ERROR_LOG"
+  echo 'FAIL: migration 010 accepted a non-BYPASSRLS role with FORCE-RLS source tables.' >&2
+  exit 1
+fi
+if ! grep -q 'query would be affected by row-level security policy' "$ERROR_LOG"; then
+  cat "$ERROR_LOG" >&2
+  rm -f "$ERROR_LOG"
+  echo 'FAIL: migration 010 non-BYPASSRLS role failed for an unexpected reason.' >&2
+  exit 1
+fi
+rm -f "$ERROR_LOG"
+assert_scalar "$RLS_GUARD_URL" "SELECT to_regclass('public.terminal_sequence_resolution_order') IS NULL" "t"
+assert_scalar "$RLS_GUARD_URL" "SELECT to_regclass('public.terminal_sequence_resolution_generation_seq') IS NULL" "t"
+assert_scalar "$RLS_GUARD_URL" "SELECT count(*) FROM public.terminal_sequence_resolutions" "1"
+printf '%s\n' 'PASS: migration 010 fails closed for a non-BYPASSRLS role and rolls back its mapping and sequence.'
+
+# Apply 010 as the disposable-database administrator, then make the same role own
+# both FORCE-RLS tables to verify migration 011 cannot validate a filtered subset.
+psql "$RLS_GUARD_URL" -X -v ON_ERROR_STOP=1 -q -f "$ROOT_DIR/migrations/010_terminal_sequence_resolution_generation.sql"
+psql "$RLS_GUARD_URL" -X -v ON_ERROR_STOP=1 -q <<SQL
 ALTER TABLE public.terminal_sequence_resolution_order OWNER TO $RLS_GUARD_ROLE;
+GRANT SELECT ON SEQUENCE public.terminal_sequence_resolution_generation_seq TO $RLS_GUARD_ROLE;
 SQL
 ERROR_LOG="$(mktemp)"
 if psql "$RLS_GUARD_URL" -X -v ON_ERROR_STOP=1 -q -c "SET ROLE $RLS_GUARD_ROLE" -f "$ROOT_DIR/migrations/011_terminal_sequence_resolution_legacy_order_guard.sql" >"$ERROR_LOG" 2>&1; then
@@ -150,7 +174,7 @@ fi
 if ! grep -q 'query would be affected by row-level security policy' "$ERROR_LOG"; then
   cat "$ERROR_LOG" >&2
   rm -f "$ERROR_LOG"
-  echo 'FAIL: non-BYPASSRLS migration role failed for an unexpected reason.' >&2
+  echo 'FAIL: migration 011 non-BYPASSRLS role failed for an unexpected reason.' >&2
   exit 1
 fi
 rm -f "$ERROR_LOG"

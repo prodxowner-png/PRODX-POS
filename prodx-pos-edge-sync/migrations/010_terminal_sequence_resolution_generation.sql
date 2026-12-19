@@ -3,6 +3,10 @@
 -- rows are never UPDATEd to add a generation column.
 BEGIN;
 
+-- FORCE RLS applies to table owners too. Never let an unprivileged migration role
+-- silently backfill an invisible subset; fail the transaction instead.
+SET LOCAL row_security = off;
+
 -- The legacy ledger records transaction-start timestamps, not serialized INSERT
 -- order. Multiple resolutions for one terminal sequence therefore cannot be safely
 -- ordered from created_at. Lock writers before the fail-closed preflight/backfill.
