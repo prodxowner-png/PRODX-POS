@@ -471,6 +471,63 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
       [id.store, eventId1],
     )).rows[0].count;
     assert.equal(auditCount, 1, 'concurrent duplicate webhook must insert exactly 1 audit log entry');
+    // Reusing a signed provider event ID with a different payload must be a conflict.
+    const changedPayloadBody = JSON.stringify({
+      id: eventId1,
+      type: 'payment_intent.succeeded',
+      data: { object: {
+        id: piRef1, amount_received: 1499, currency: 'thb',
+        metadata: { organizationId: id.org, storeId: id.store, orderId: order1.order.id, paymentId: id.payment1 },
+      } },
+    });
+    const changedPayloadSignature = signStripeWebhookPayload(changedPayloadBody, WEBHOOK_SECRET);
+    const [collisionA, collisionB] = await Promise.all([
+      fetch(`${server.baseUrl}/api/v1/webhooks/stripe`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'stripe-signature': changedPayloadSignature }, body: changedPayloadBody,
+      }),
+      fetch(`${server.baseUrl}/api/v1/webhooks/stripe`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'stripe-signature': changedPayloadSignature }, body: changedPayloadBody,
+      }),
+    ]);
+    for (const collision of [collisionA, collisionB]) {
+      assert.equal(collision.status, 409);
+      assert.equal(((await collision.json()) as { error: { code: string } }).error.code, 'PAYMENT_WEBHOOK_EVENT_IDENTITY_CONFLICT');
+    }
+
+    const changedTypeAndReferenceBody = JSON.stringify({
+      id: eventId1,
+      type: 'payment_intent.payment_failed',
+      data: { object: { id: piRef2, last_payment_error: { code: 'card_declined', message: 'Conflicting event identity' } } },
+    });
+    const changedTypeAndReferenceRes = await fetch(`${server.baseUrl}/api/v1/webhooks/stripe`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'stripe-signature': signStripeWebhookPayload(changedTypeAndReferenceBody, WEBHOOK_SECRET) },
+      body: changedTypeAndReferenceBody,
+    });
+    assert.equal(changedTypeAndReferenceRes.status, 409);
+    assert.equal(((await changedTypeAndReferenceRes.json()) as { error: { code: string } }).error.code, 'PAYMENT_WEBHOOK_EVENT_IDENTITY_CONFLICT');
+
+    const integrityEvidence = await pool.query(
+      `SELECT stored_event_type, incoming_event_type,
+              stored_payload_sha256 <> incoming_payload_sha256 AS payload_changed,
+              stored_provider_reference, incoming_provider_reference
+         FROM public.prodx_payment_webhook_integrity_events
+        WHERE provider = 'stripe' AND provider_event_id = $1
+        ORDER BY detected_at, id`,
+      [eventId1],
+    );
+    assert.equal(integrityEvidence.rows.length, 3);
+    assert.ok(integrityEvidence.rows.every((row: { payload_changed: boolean }) => row.payload_changed));
+    assert.ok(integrityEvidence.rows.some((row: { stored_provider_reference: string; incoming_provider_reference: string }) =>
+      row.stored_provider_reference === piRef1 && row.incoming_provider_reference === piRef2));
+
+    assert.equal((await pool.query('SELECT status FROM public.prodx_payments WHERE id = $1', [id.payment1])).rows[0].status, 'captured');
+    assert.equal((await pool.query('SELECT count(*)::int AS count FROM public.prodx_payment_attempts WHERE payment_id = $1', [id.payment1])).rows[0].count, 1);
+    assert.equal((await pool.query(
+      "SELECT count(*)::int AS count FROM public.prodx_audit_log WHERE store_id=$1 AND action='payment_webhook_transition' AND details->>'providerEventId'=$2",
+      [id.store, eventId1],
+    )).rows[0].count, 1, 'identity collisions must not create additional financial audit effects');
+
 
     // 2. A retryable PaymentIntent may fail once and later succeed using the same provider reference.
     const retryFailureEventId = `evt_test_retry_failed_${suffix}`;
