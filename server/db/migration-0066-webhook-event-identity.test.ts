@@ -64,7 +64,7 @@ test('0066 keeps the new integrity table and RPC least-privileged and replay-saf
   assert.match(migration, /REVOKE ALL ON FUNCTION prodx_webhook_internal\.prodx_payment_webhook_record_event_v2[\s\S]*?FROM PUBLIC/);
   assert.match(migration, /REVOKE ALL ON FUNCTION public\.prodx_payment_webhook_record_event\([\s\S]*?FROM PUBLIC/);
   assert.ok(migration.includes("ARRAY['anon', 'authenticated', 'service_role']"));
-  assert.match(migration, /CREATE ROLE prodx_webhook_integrity_writer NOLOGIN NOINHERIT NOBYPASSRLS/);
+  assert.match(migration, /CREATE ROLE prodx_webhook_integrity_writer NOSUPERUSER NOCREATEDB NOCREATEROLE NOLOGIN NOINHERIT NOREPLICATION NOBYPASSRLS/);
   assert.match(migration, /CREATE SCHEMA IF NOT EXISTS prodx_webhook_internal/);
   assert.match(migration, /REVOKE CREATE ON SCHEMA prodx_webhook_internal FROM prodx_webhook_integrity_writer/);
   assert.match(migration, /GRANT USAGE ON SCHEMA prodx_webhook_internal TO prodx_app, prodx_webhook_integrity_writer/);
