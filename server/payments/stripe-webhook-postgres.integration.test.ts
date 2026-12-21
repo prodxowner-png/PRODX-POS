@@ -516,7 +516,7 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
         ORDER BY detected_at, id`,
       [eventId1],
     );
-    assert.equal(integrityEvidence.rows.length, 3);
+    assert.equal(integrityEvidence.rows.length, 2, 'retries of the same conflicting payload must be idempotently recorded once');
     const integrityEventRowId = (await pool.query<{ id: string }>(
       `SELECT id FROM public.prodx_payment_webhook_integrity_events
         WHERE provider = 'stripe' AND provider_event_id = $1
