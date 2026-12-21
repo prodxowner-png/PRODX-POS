@@ -231,7 +231,7 @@ BEGIN
     FROM public.prodx_payment_webhook_events e
    WHERE e.provider = v_provider
      AND e.provider_event_id = v_event_id
-   FOR KEY SHARE;
+;
 
   IF v_id IS NULL THEN
     RAISE EXCEPTION 'Conflicting payment webhook event disappeared during deduplication'
