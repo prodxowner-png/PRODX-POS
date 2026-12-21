@@ -116,29 +116,47 @@ jobs:
             --command "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';")"
           migration_count="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 \
             --command "SELECT count(*) FROM public.prodx_schema_migrations;")"
-          has_0062="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 \
+          has_0065="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 \
             --command "SELECT count(*) FROM public.prodx_schema_migrations WHERE version = '0065_payment_webhook_inbox_and_discount_force_rls';")"
           webhook_table_exists="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 \
             --command "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'prodx_payment_webhook_events';")"
-          if [[ "${has_0062}" -ne "${webhook_table_exists}" ]]; then
-            echo "Migration 0062 ledger state and prodx_payment_webhook_events table presence do not match." >&2
+          if [[ "${has_0065}" -ne "${webhook_table_exists}" ]]; then
+            echo "Migration 0065 ledger state and prodx_payment_webhook_events table presence do not match." >&2
+            exit 1
+          fi
+          integrity_table_exists="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 \
+            --command "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'prodx_payment_webhook_integrity_events';")"
+          has_0066="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 \
+            --command "SELECT count(*) FROM public.prodx_schema_migrations WHERE version = '0066_payment_webhook_event_identity_integrity';")"
+          if [[ "${has_0066}" -ne "${integrity_table_exists}" ]]; then
+            echo "Migration 0066 ledger state and integrity event table presence do not match." >&2
+            exit 1
+          fi
+          if [[ "${has_0066}" -eq 1 && "${has_0065}" -ne 1 ]]; then
+            echo "Migration 0066 cannot be present without migration 0065." >&2
             exit 1
           fi
 
           base_rls_table_names="'prodx_organizations','prodx_stores','prodx_users','prodx_user_credentials','prodx_roles','prodx_role_permissions','prodx_store_memberships','prodx_user_roles','prodx_devices','prodx_sessions','prodx_security_audit_events','prodx_categories','prodx_products','prodx_registers','prodx_shifts','prodx_orders','prodx_order_items','prodx_payments','prodx_inventory_ledger','prodx_cash_movements','prodx_audit_log','prodx_refunds','prodx_refund_items','prodx_payment_attempts','prodx_supervisor_authorizations','prodx_shift_operations','prodx_voids','prodx_inventory_adjustments','prodx_timeclock_credentials','prodx_timeclock_records','prodx_timeclock_operations','prodx_timeclock_auth_attempts','prodx_catalog_pricing_operations','prodx_catalog_import_operations','prodx_tasks','prodx_discount_policies'"
           rls_table_names="${base_rls_table_names}"
-          force_rls_table_names="'prodx_discount_policies'"
+          force_rls_table_names="'prodx_discount_policies','prodx_payment_webhook_events','prodx_payment_webhook_integrity_events'"
           immutable_trigger_values="('prodx_audit_log_immutable_guard','prodx_audit_log'),('prodx_security_audit_events_immutable_guard','prodx_security_audit_events'),('prodx_refund_immutable_guard','prodx_refunds'),('prodx_void_immutable_guard','prodx_voids')"
           rls_expected_count=36
           force_rls_expected_count=1
           immutable_trigger_expected_count=4
-          if [[ "${has_0062}" -eq 1 ]]; then
+          if [[ "${has_0065}" -eq 1 ]]; then
             rls_table_names="${rls_table_names},'prodx_payment_webhook_events'"
-            force_rls_table_names="${force_rls_table_names},'prodx_payment_webhook_events'"
             immutable_trigger_values="${immutable_trigger_values},('prodx_payment_webhook_events_no_delete_guard','prodx_payment_webhook_events')"
             rls_expected_count=37
             force_rls_expected_count=2
             immutable_trigger_expected_count=5
+          fi
+          if [[ "${has_0066}" -eq 1 ]]; then
+            rls_table_names="${rls_table_names},'prodx_payment_webhook_integrity_events'"
+            immutable_trigger_values="${immutable_trigger_values},('prodx_payment_webhook_integrity_events_immutable_guard','prodx_payment_webhook_integrity_events'),('prodx_payment_webhook_integrity_events_no_truncate_guard','prodx_payment_webhook_integrity_events')"
+            rls_expected_count=38
+            force_rls_expected_count=3
+            immutable_trigger_expected_count=7
           fi
 
           rls_enabled_count="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 \
