@@ -50,6 +50,7 @@ test('0066 atomically compares the complete event identity and records mismatche
   assert.match(migration, /INSERT INTO public\.prodx_payment_webhook_integrity_events/);
   assert.match(migration, /RETURN QUERY SELECT v_id, FALSE, TRUE/);
   assert.match(migration, /GRANT EXECUTE ON FUNCTION prodx_webhook_internal\.prodx_payment_webhook_record_event_v2[\s\S]*?TO prodx_app/);
+  assert.match(migration, /SECURITY INVOKER[\s\S]*?SET search_path = pg_catalog, public, prodx_webhook_internal/);
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.prodx_payment_webhook_record_event\([\s\S]*?RETURNS TABLE\(event_row_id UUID, inserted BOOLEAN\)/);
   assert.match(migration, /ALTER FUNCTION prodx_webhook_internal\.prodx_payment_webhook_record_event_v2[\s\S]*?OWNER TO prodx_webhook_integrity_writer/);
   assert.doesNotMatch(migration, /DROP FUNCTION public\.prodx_payment_webhook_record_event/);
