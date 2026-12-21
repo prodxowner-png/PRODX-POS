@@ -28,7 +28,7 @@ import unicodedata
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
-from core import search, DATA_DIR
+from core import search, DATA_DIR, _normalize
 from reasoning_contract import apply_decision_rules, parse_decision_rules
 
 # Force UTF-8 for stdout/stderr to handle emojis/box-drawing chars on Windows (cp1252 default)
@@ -97,20 +97,22 @@ def _chinese_script(lang: str):
 def resolve_preview_locale(text: str, lang: str = None, direction: str = None) -> tuple:
     """Resolve preview language and direction; only letters count for inference."""
     if lang:
-        default_direction = "rtl" if lang.split("-")[0].lower() in _RTL_LANGUAGES else "ltr"
+        subtags = lang.split("-")
+        script = next((part.title() for part in subtags[1:] if len(part) == 4 and part.isalpha()), None)
+        rtl_scripts = {"Adlm", "Arab", "Hebr", "Nkoo", "Rohg", "Syrc", "Thaa"}
+        default_direction = (
+            "rtl" if script in rtl_scripts
+            else "ltr" if script
+            else "rtl" if subtags[0].lower() in _RTL_LANGUAGES
+            else "ltr"
+        )
         return lang, direction or default_direction
 
     for character in text:
         if not character.isalpha() or unicodedata.bidirectional(character) not in {"R", "AL"}:
             continue
-        name = unicodedata.name(character, "")
-        if name.startswith("ARABIC "):
-            inferred_lang = "ar"
-        elif name.startswith("HEBREW "):
-            inferred_lang = "he"
-        else:
-            inferred_lang = "und"
-        return inferred_lang, direction or "rtl"
+        # Script determines writing direction, not a unique language.
+        return "und", direction or "rtl"
 
     chinese_lang = _infer_chinese_lang(text)
     if chinese_lang:
@@ -382,10 +384,14 @@ def _strip_negated_dark(query: str) -> str:
 
 def _query_wants_dark(query: str) -> bool:
     """True when the query explicitly asks for a dark theme."""
-    lowered = (_strip_negated_dark(query) or "").lower()
+    raw_lowered = (_strip_negated_dark(query) or "").lower()
+    normalized = _normalize(raw_lowered)
     # Anchor at a word start so "homeschooled" or "water-cooled" is not "oled".
-    return any(re.search(r"(?<!\w)" + re.escape(marker), lowered)
-               for marker in _DARK_QUERY_MARKERS)
+    return any(
+        re.search(r"(?<!\w)" + re.escape(marker), candidate)
+        for candidate in (raw_lowered, normalized)
+        for marker in _DARK_QUERY_MARKERS
+    )
 
 
 def _light_mode_search_query(query: str) -> Optional[str]:

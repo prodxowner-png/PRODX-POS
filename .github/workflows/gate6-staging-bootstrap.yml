@@ -167,6 +167,8 @@ jobs:
             'prodx-pos-edge-sync/migrations/003_failed_sequence_recovery.sql',
             'prodx-pos-edge-sync/migrations/004_terminal_retry_attempt_audit.sql',
             'prodx-pos-edge-sync/migrations/005_terminal_failure_sale_snapshot.sql',
+            'prodx-pos-edge-sync/migrations/006_terminal_recovery_role_separation.sql',
+            'prodx-pos-edge-sync/migrations/007_terminal_quarantine_and_retry_fk.sql',
             'prodx-pos-edge-sync/migrations/008_quarantine_void_disposition.sql',
             'prodx-pos-edge-sync/migrations/009_quarantine_sale_insert_serialization.sql',
             'prodx-pos-edge-sync/migrations/010_terminal_sequence_resolution_generation.sql',

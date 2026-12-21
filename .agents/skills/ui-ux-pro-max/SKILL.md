@@ -36,15 +36,15 @@ Use this skill when the user requests any of the following:
 
 | Scenario | Trigger Examples | Start From |
 |----------|-----------------|------------|
-| **New project / page** | "做一个 landing page"、"Build a dashboard" | Step 1 → Step 2 (design system) |
+| **New project / page** | "Build a landing page", "Build a dashboard" | Step 1 → Step 2 (design system) |
 | **New component** | "Create a pricing card"、"Fix modal focus" | Step 3 (one focused domain search) |
-| **Choose style / color / font** | "What style fits a fintech app?"、"推荐配色" | Step 2 (design system) |
-| **Review existing UI** | "Review this page for UX issues"、"检查无障碍" | Step 3 (`ux` domain) + Common Rules |
+| **Choose style / color / font** | "What style fits a fintech app?", "Recommend a color palette" | Step 2 (design system) |
+| **Review existing UI** | "Review this page for UX issues", "Audit accessibility" | Step 3 (`ux` domain) + Common Rules |
 | **Fix a UI bug** | "Button hover is broken"、"Layout shifts on load" | Step 3 (relevant domain) |
 | **Improve / optimize** | "Reduce React list rerenders"、"Fix mobile touch targets" | Step 3 (explicit `react`, `ux`, or `web` domain) |
 | **Implement dark mode** | "Add dark mode support" | Step 3 (domain: style "dark mode") |
 | **Add charts / data viz** | "Add an analytics dashboard chart" | Step 3 (domain: chart) |
-| **Stack best practices** | "React performance tips"、"SwiftUI navigation" | Step 4 (stack search) |
+| **Stack best practices** | "React performance tips", "SwiftUI navigation" | Step 4 (stack search) |
 
 Follow this workflow:
 
@@ -357,10 +357,10 @@ Scope notice: The rules below are for App UI (iOS/Android/React Native/Flutter),
 
 ### Icons & Visual Elements
 
-- 默认图标库使用 **Phosphor (`@phosphor-icons/react`)**。`data/icons.csv` 中列出的只是常用推荐图标，不是完整集合。
-- 当推荐表中找不到合适的图标时：
-  - **优先继续从 Phosphor 的完整图标集中选择任何语义更贴切的图标**；
-  - 如果 Phosphor 也没有理想选项，可以使用 **Heroicons (`@heroicons/react`)** 作为备选，注意保持风格一致（线性/填充、笔画粗细、圆角风格）。
+- Default icon library: **Phosphor (`@phosphor-icons/react`)**. `data/icons.csv` lists commonly recommended icons, not the full icon set.
+- When a needed icon is not in the curated table:
+  - **Prefer choosing a more semantically accurate icon from the full Phosphor catalog first**;
+  - If Phosphor has no suitable match, fall back to **Heroicons (`@heroicons/react`)** while keeping stroke weight, fill style, and corner rounding consistent.
 
 | Rule | Standard | Avoid | Why It Matters |
 |------|----------|--------|----------------|
@@ -471,3 +471,13 @@ Scope notice: This checklist is for App UI (iOS/Android/React Native/Flutter).
 - **FAIL**: a concrete accessibility, layout, interaction, or implementation defect is demonstrated and remains unresolved.
 - **BLOCKED**: the required interface, runtime, viewport, or test environment cannot be exercised in the available session.
 - **UNVERIFIED**: only static guidance or a partial check is available; do not present it as PASS.
+
+## Output Contract
+
+For a UI/UX implementation or review, report:
+
+1. **Scope** — screens/components, detected stack and versions, and target viewports.
+2. **Findings** — issue → cause → recommended fix, with High/Medium/Low severity and blocking status.
+3. **Design guidance used** — the search domain/stack and matched catalog result, or explicitly state when general fallback guidance was used.
+4. **Verification** — exact commands/tests and their PASS/FAIL/BLOCKED/UNVERIFIED results; include viewport and accessibility checks where relevant.
+5. **Safety boundary** — confirm that UI guidance did not weaken server authority, authentication, tenant/store isolation, RLS, grants, append-only audit, financial/inventory invariants, idempotency, or offline-sync guarantees.
