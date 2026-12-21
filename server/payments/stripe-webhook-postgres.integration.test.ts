@@ -703,7 +703,6 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
         WHERE pronamespace = 'public'::regnamespace
           AND proname IN (
             'prodx_payment_webhook_record_event',
-            'prodx_payment_webhook_record_event_v2',
             'prodx_payment_webhook_resolve_target',
             'prodx_payment_webhook_update_status',
             'prodx_payment_webhook_events_before_update_guard',
@@ -714,7 +713,7 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
     assert.deepEqual(procMeta, [
       { proname: 'prodx_payment_webhook_events_before_update_guard', prosecdef: false },
       { proname: 'prodx_payment_webhook_integrity_events_reject_mutation', prosecdef: false },
-      { proname: 'prodx_payment_webhook_record_event', prosecdef: true },
+      { proname: 'prodx_payment_webhook_record_event', prosecdef: false },
       { proname: 'prodx_payment_webhook_record_event_v2', prosecdef: true },
       { proname: 'prodx_payment_webhook_resolve_target', prosecdef: true },
       { proname: 'prodx_payment_webhook_update_status', prosecdef: true },
@@ -769,12 +768,12 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
          CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role')
            THEN has_table_privilege('service_role', 'public.prodx_payment_webhook_integrity_events', 'SELECT')
            ELSE FALSE END AS service_role_can_select,
-         has_function_privilege('prodx_app', 'public.prodx_payment_webhook_record_event_v2(text,text,text,text,text)', 'EXECUTE') AS can_record,
+         has_function_privilege('prodx_app', 'prodx_webhook_internal.prodx_payment_webhook_record_event_v2(text,text,text,text,text)', 'EXECUTE') AS can_record,
          CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon')
-           THEN has_function_privilege('anon', 'public.prodx_payment_webhook_record_event_v2(text,text,text,text,text)', 'EXECUTE')
+           THEN has_function_privilege('anon', 'prodx_webhook_internal.prodx_payment_webhook_record_event_v2(text,text,text,text,text)', 'EXECUTE')
            ELSE FALSE END AS anon_can_record,
          CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated')
-           THEN has_function_privilege('authenticated', 'public.prodx_payment_webhook_record_event_v2(text,text,text,text,text)', 'EXECUTE')
+           THEN has_function_privilege('authenticated', 'prodx_webhook_internal.prodx_payment_webhook_record_event_v2(text,text,text,text,text)', 'EXECUTE')
            ELSE FALSE END AS authenticated_can_record`,
     )).rows[0];
     assert.deepEqual(integrityPrivileges, {
@@ -784,13 +783,14 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
     });
     const writerRoleMeta = (await pool.query(
       `SELECT r.rolcanlogin, r.rolinherit, r.rolbypassrls,
-              has_schema_privilege(r.rolname, 'public', 'CREATE') AS can_create_public,
+              has_schema_privilege(r.rolname, 'prodx_webhook_internal', 'CREATE') AS can_create_internal,
+              has_schema_privilege(r.rolname, 'prodx_webhook_internal', 'USAGE') AS can_use_internal,
               (SELECT count(*)::int FROM pg_auth_members m WHERE m.roleid = r.oid OR m.member = r.oid) AS membership_count
          FROM pg_roles r
         WHERE r.rolname = 'prodx_webhook_integrity_writer'`,
     )).rows[0];
     assert.deepEqual(writerRoleMeta, {
-      rolcanlogin: false, rolinherit: false, rolbypassrls: false, can_create_public: false, membership_count: 0,
+      rolcanlogin: false, rolinherit: false, rolbypassrls: false, can_create_internal: false, can_use_internal: true, membership_count: 0,
     });
 
     const writerPrivileges = (await pool.query(
@@ -820,7 +820,7 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
     const v2Owner = (await pool.query(
       `SELECT r.rolname
          FROM pg_proc p JOIN pg_roles r ON r.oid = p.proowner
-        WHERE p.pronamespace = 'public'::regnamespace
+        WHERE p.pronamespace = 'prodx_webhook_internal'::regnamespace
           AND p.proname = 'prodx_payment_webhook_record_event_v2'`,
     )).rows[0];
     assert.deepEqual(v2Owner, { rolname: 'prodx_webhook_integrity_writer' });
