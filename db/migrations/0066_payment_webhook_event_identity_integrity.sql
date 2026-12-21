@@ -138,6 +138,7 @@ BEGIN
   END LOOP;
 END;
 $table_revoke$;
+GRANT INSERT ON TABLE public.prodx_payment_webhook_integrity_events TO prodx_webhook_integrity_writer;
 
 CREATE OR REPLACE FUNCTION public.prodx_payment_webhook_integrity_events_reject_mutation()
 RETURNS trigger
