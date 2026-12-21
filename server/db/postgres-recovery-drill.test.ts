@@ -308,6 +308,7 @@ if (shouldRunPgIntegration) {
 
       const sourcePool = new Pool({ connectionString: sourceUrl, max: 1 });
       let has0065 = false;
+      let has0066 = false;
       try {
         const migrationResult = await sourcePool.query<{ count: string }>(
           `SELECT count(*)::text AS count FROM public.prodx_schema_migrations
@@ -318,7 +319,7 @@ if (shouldRunPgIntegration) {
           `SELECT count(*)::text AS count FROM public.prodx_schema_migrations
            WHERE version = '0066_payment_webhook_event_identity_integrity'`,
         );
-        const has0066 = Number(migration0066Result.rows[0]?.count ?? 0) === 1;
+        has0066 = Number(migration0066Result.rows[0]?.count ?? 0) === 1;
         assert.equal(has0066, has0065, 'migration 0066 requires migration 0065 and its webhook inbox');
         // Seed synthetic PII, secrets, financial transactions, inventory ledger, and supervisor authorization rows
         const orgId = '11111111-1111-4111-8111-111111111111';
