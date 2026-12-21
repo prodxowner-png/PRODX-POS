@@ -6,6 +6,8 @@ CREATE TABLE public.prodx_payment_webhook_integrity_events (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   event_row_id UUID NOT NULL
     REFERENCES public.prodx_payment_webhook_events(id) ON DELETE RESTRICT,
+  organization_id UUID,
+  store_id UUID,
   provider TEXT NOT NULL,
   provider_event_id TEXT NOT NULL,
   stored_event_type TEXT NOT NULL,
@@ -15,6 +17,11 @@ CREATE TABLE public.prodx_payment_webhook_integrity_events (
   stored_provider_reference TEXT,
   incoming_provider_reference TEXT,
   detected_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+  CONSTRAINT prodx_payment_webhook_integrity_events_tenant_pair_valid
+    CHECK ((organization_id IS NULL) = (store_id IS NULL)),
+  CONSTRAINT prodx_payment_webhook_integrity_events_store_org_fk
+    FOREIGN KEY (store_id, organization_id)
+    REFERENCES public.prodx_stores(id, organization_id) ON DELETE RESTRICT,
   CONSTRAINT prodx_payment_webhook_integrity_events_provider_valid
     CHECK (length(btrim(provider)) > 0),
   CONSTRAINT prodx_payment_webhook_integrity_events_event_id_valid
@@ -90,6 +97,8 @@ DECLARE
   v_event_id TEXT := btrim(COALESCE(p_provider_event_id, ''));
   v_event_type TEXT := btrim(COALESCE(p_event_type, ''));
   v_provider_reference TEXT := NULLIF(btrim(COALESCE(p_provider_reference, '')), '');
+  v_stored_organization_id UUID;
+  v_stored_store_id UUID;
   v_stored_event_type TEXT;
   v_stored_payload_sha256 TEXT;
   v_stored_provider_reference TEXT;
@@ -126,8 +135,9 @@ BEGIN
     RETURN;
   END IF;
 
-  SELECT e.id, e.event_type, e.payload_sha256, e.provider_reference
-    INTO v_id, v_stored_event_type, v_stored_payload_sha256, v_stored_provider_reference
+  SELECT e.id, e.organization_id, e.store_id, e.event_type, e.payload_sha256, e.provider_reference
+    INTO v_id, v_stored_organization_id, v_stored_store_id,
+         v_stored_event_type, v_stored_payload_sha256, v_stored_provider_reference
     FROM public.prodx_payment_webhook_events e
    WHERE e.provider = v_provider
      AND e.provider_event_id = v_event_id
@@ -143,6 +153,8 @@ BEGIN
      OR v_stored_provider_reference IS DISTINCT FROM v_provider_reference THEN
     INSERT INTO public.prodx_payment_webhook_integrity_events (
       event_row_id,
+      organization_id,
+      store_id,
       provider,
       provider_event_id,
       stored_event_type,
@@ -154,6 +166,8 @@ BEGIN
     )
     VALUES (
       v_id,
+      v_stored_organization_id,
+      v_stored_store_id,
       v_provider,
       v_event_id,
       v_stored_event_type,
