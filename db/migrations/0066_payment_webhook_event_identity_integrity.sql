@@ -67,6 +67,7 @@ $writer_role$;
 CREATE SCHEMA IF NOT EXISTS prodx_webhook_internal;
 REVOKE ALL ON SCHEMA prodx_webhook_internal FROM PUBLIC;
 GRANT USAGE ON SCHEMA prodx_webhook_internal TO prodx_app, prodx_webhook_integrity_writer;
+GRANT USAGE ON SCHEMA public TO prodx_webhook_integrity_writer;
 GRANT CREATE ON SCHEMA prodx_webhook_internal TO prodx_webhook_integrity_writer;
 
 GRANT SELECT, INSERT ON TABLE public.prodx_payment_webhook_events TO prodx_webhook_integrity_writer;
