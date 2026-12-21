@@ -39,6 +39,21 @@ CREATE INDEX IF NOT EXISTS prodx_payment_webhook_integrity_events_event_idx
 ALTER TABLE public.prodx_payment_webhook_integrity_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.prodx_payment_webhook_integrity_events FORCE ROW LEVEL SECURITY;
 
+-- The runtime role is tenant-scoped even though the table is not directly exposed.
+DROP POLICY IF EXISTS prodx_app_tenant_isolation
+  ON public.prodx_payment_webhook_integrity_events;
+CREATE POLICY prodx_app_tenant_isolation
+  ON public.prodx_payment_webhook_integrity_events
+  FOR ALL TO prodx_app
+  USING (
+    organization_id = NULLIF(current_setting('app.organization_id', true), '')::uuid
+    AND store_id = NULLIF(current_setting('app.store_id', true), '')::uuid
+  )
+  WITH CHECK (
+    organization_id = NULLIF(current_setting('app.organization_id', true), '')::uuid
+    AND store_id = NULLIF(current_setting('app.store_id', true), '')::uuid
+  );
+
 -- The table has no direct runtime grants. This INSERT-only policy allows the table-owner
 -- SECURITY DEFINER RPC below to append while FORCE RLS remains enabled.
 DROP POLICY IF EXISTS prodx_payment_webhook_integrity_events_definer_insert
