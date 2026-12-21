@@ -174,10 +174,10 @@ test('postgres-recovery-drill.yml verifies RLS across all 36 migration-backed te
   assert.match(workflow, /"forceRlsExpectedTableCount":\s*\$\{force_rls_expected_count\}/);
   assert.match(workflow, /"immutableTriggerExpectedCount":\s*\$\{immutable_trigger_expected_count\}/);
   assert.match(workflow, /image: postgres:17/);
-  assert.match(workflow, /actions\\/checkout@v4/);
+  assert.match(workflow, /actions\/checkout@v4/);
   assert.match(workflow, /Bootstrap role names required by restored RLS policies/);
   assert.match(workflow, /CREATE ROLE %I NOLOGIN NOINHERIT NOBYPASSRLS/);
-  assert.match(workflow, /< db\\/migrations\\/0066_payment_webhook_event_identity_integrity\\.sql/);
+  assert.match(workflow, /< db\/migrations\/0066_payment_webhook_event_identity_integrity\.sql/);
   assert.match(script, /REPO_ROOT=/);
   assert.match(script, /MIGRATION_0066_FILE/);
   assert.match(script, /webhookIntegrityWriterVerified/);
