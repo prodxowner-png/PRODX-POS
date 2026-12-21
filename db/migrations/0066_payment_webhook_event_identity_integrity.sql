@@ -1,0 +1,197 @@
+-- 0066: Detect signed webhook event-ID identity collisions without applying duplicate effects.
+-- A provider event ID is immutable identity: event type, raw payload hash, and provider reference
+-- must all match the first accepted envelope. Collisions are recorded in a private append-only log.
+
+CREATE TABLE public.prodx_payment_webhook_integrity_events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_row_id UUID NOT NULL
+    REFERENCES public.prodx_payment_webhook_events(id) ON DELETE RESTRICT,
+  provider TEXT NOT NULL,
+  provider_event_id TEXT NOT NULL,
+  stored_event_type TEXT NOT NULL,
+  incoming_event_type TEXT NOT NULL,
+  stored_payload_sha256 TEXT NOT NULL,
+  incoming_payload_sha256 TEXT NOT NULL,
+  stored_provider_reference TEXT,
+  incoming_provider_reference TEXT,
+  detected_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+  CONSTRAINT prodx_payment_webhook_integrity_events_provider_valid
+    CHECK (length(btrim(provider)) > 0),
+  CONSTRAINT prodx_payment_webhook_integrity_events_event_id_valid
+    CHECK (length(btrim(provider_event_id)) > 0),
+  CONSTRAINT prodx_payment_webhook_integrity_events_stored_hash_valid
+    CHECK (stored_payload_sha256 ~ '^[0-9a-f]{64}$'),
+  CONSTRAINT prodx_payment_webhook_integrity_events_incoming_hash_valid
+    CHECK (incoming_payload_sha256 ~ '^[0-9a-f]{64}$')
+);
+
+CREATE INDEX prodx_payment_webhook_integrity_events_event_idx
+  ON public.prodx_payment_webhook_integrity_events
+     (provider, provider_event_id, detected_at DESC);
+
+ALTER TABLE public.prodx_payment_webhook_integrity_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.prodx_payment_webhook_integrity_events FORCE ROW LEVEL SECURITY;
+
+-- The table has no direct runtime grants. This INSERT-only policy allows the table-owner
+-- SECURITY DEFINER RPC below to append while FORCE RLS remains enabled.
+CREATE POLICY prodx_payment_webhook_integrity_events_definer_insert
+  ON public.prodx_payment_webhook_integrity_events
+  FOR INSERT TO PUBLIC
+  WITH CHECK (true);
+
+REVOKE ALL ON TABLE public.prodx_payment_webhook_integrity_events FROM PUBLIC;
+REVOKE ALL ON TABLE public.prodx_payment_webhook_integrity_events FROM prodx_app;
+
+CREATE OR REPLACE FUNCTION public.prodx_payment_webhook_integrity_events_reject_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog
+AS $trigger$
+BEGIN
+  RAISE EXCEPTION 'prodx_payment_webhook_integrity_events is append-only; % is forbidden', TG_OP
+    USING ERRCODE = '42501';
+END;
+$trigger$;
+
+REVOKE ALL ON FUNCTION public.prodx_payment_webhook_integrity_events_reject_mutation() FROM PUBLIC;
+
+CREATE TRIGGER prodx_payment_webhook_integrity_events_immutable_guard
+  BEFORE UPDATE OR DELETE ON public.prodx_payment_webhook_integrity_events
+  FOR EACH ROW
+  EXECUTE FUNCTION public.prodx_payment_webhook_integrity_events_reject_mutation();
+ALTER TABLE public.prodx_payment_webhook_integrity_events
+  ENABLE ALWAYS TRIGGER prodx_payment_webhook_integrity_events_immutable_guard;
+
+CREATE TRIGGER prodx_payment_webhook_integrity_events_no_truncate_guard
+  BEFORE TRUNCATE ON public.prodx_payment_webhook_integrity_events
+  FOR EACH STATEMENT
+  EXECUTE FUNCTION public.prodx_payment_webhook_integrity_events_reject_mutation();
+ALTER TABLE public.prodx_payment_webhook_integrity_events
+  ENABLE ALWAYS TRIGGER prodx_payment_webhook_integrity_events_no_truncate_guard;
+
+-- Change the RPC result contract to surface identity conflicts to the HTTP boundary.
+DROP FUNCTION public.prodx_payment_webhook_record_event(TEXT, TEXT, TEXT, TEXT, TEXT);
+
+CREATE FUNCTION public.prodx_payment_webhook_record_event(
+  p_provider TEXT,
+  p_provider_event_id TEXT,
+  p_event_type TEXT,
+  p_payload_sha256 TEXT,
+  p_provider_reference TEXT DEFAULT NULL
+)
+RETURNS TABLE(event_row_id UUID, inserted BOOLEAN, identity_conflict BOOLEAN)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $function$
+DECLARE
+  v_id UUID;
+  v_provider TEXT := btrim(COALESCE(p_provider, ''));
+  v_event_id TEXT := btrim(COALESCE(p_provider_event_id, ''));
+  v_event_type TEXT := btrim(COALESCE(p_event_type, ''));
+  v_provider_reference TEXT := NULLIF(btrim(COALESCE(p_provider_reference, '')), '');
+  v_stored_event_type TEXT;
+  v_stored_payload_sha256 TEXT;
+  v_stored_provider_reference TEXT;
+BEGIN
+  IF v_provider = ''
+     OR v_event_id = ''
+     OR v_event_type = ''
+     OR p_payload_sha256 IS NULL
+     OR p_payload_sha256 !~ '^[0-9a-f]{64}$' THEN
+    RAISE EXCEPTION 'Invalid payment webhook event payload' USING ERRCODE = '22023';
+  END IF;
+
+  INSERT INTO public.prodx_payment_webhook_events (
+    provider,
+    provider_event_id,
+    event_type,
+    payload_sha256,
+    provider_reference,
+    status
+  )
+  VALUES (
+    v_provider,
+    v_event_id,
+    v_event_type,
+    p_payload_sha256,
+    v_provider_reference,
+    'received'
+  )
+  ON CONFLICT (provider, provider_event_id) DO NOTHING
+  RETURNING id INTO v_id;
+
+  IF v_id IS NOT NULL THEN
+    RETURN QUERY SELECT v_id, TRUE, FALSE;
+    RETURN;
+  END IF;
+
+  SELECT e.id, e.event_type, e.payload_sha256, e.provider_reference
+    INTO v_id, v_stored_event_type, v_stored_payload_sha256, v_stored_provider_reference
+    FROM public.prodx_payment_webhook_events e
+   WHERE e.provider = v_provider
+     AND e.provider_event_id = v_event_id
+   FOR KEY SHARE;
+
+  IF v_id IS NULL THEN
+    RAISE EXCEPTION 'Conflicting payment webhook event disappeared during deduplication'
+      USING ERRCODE = '40001';
+  END IF;
+
+  IF v_stored_event_type IS DISTINCT FROM v_event_type
+     OR v_stored_payload_sha256 IS DISTINCT FROM p_payload_sha256
+     OR v_stored_provider_reference IS DISTINCT FROM v_provider_reference THEN
+    INSERT INTO public.prodx_payment_webhook_integrity_events (
+      event_row_id,
+      provider,
+      provider_event_id,
+      stored_event_type,
+      incoming_event_type,
+      stored_payload_sha256,
+      incoming_payload_sha256,
+      stored_provider_reference,
+      incoming_provider_reference
+    )
+    VALUES (
+      v_id,
+      v_provider,
+      v_event_id,
+      v_stored_event_type,
+      v_event_type,
+      v_stored_payload_sha256,
+      p_payload_sha256,
+      v_stored_provider_reference,
+      v_provider_reference
+    );
+
+    RETURN QUERY SELECT v_id, FALSE, TRUE;
+    RETURN;
+  END IF;
+
+  RETURN QUERY SELECT v_id, FALSE, FALSE;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.prodx_payment_webhook_record_event(TEXT, TEXT, TEXT, TEXT, TEXT) FROM PUBLIC;
+DO $rpc_revoke$
+DECLARE
+  role_name TEXT;
+BEGIN
+  FOREACH role_name IN ARRAY ARRAY['anon', 'authenticated', 'service_role'] LOOP
+    IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = role_name) THEN
+      EXECUTE format(
+        'REVOKE ALL ON FUNCTION public.prodx_payment_webhook_record_event(TEXT, TEXT, TEXT, TEXT, TEXT) FROM %I',
+        role_name
+      );
+    END IF;
+  END LOOP;
+END
+$rpc_revoke$;
+GRANT EXECUTE ON FUNCTION public.prodx_payment_webhook_record_event(TEXT, TEXT, TEXT, TEXT, TEXT) TO prodx_app;
+
+COMMENT ON TABLE public.prodx_payment_webhook_integrity_events IS
+  'Private append-only evidence of signed provider webhook event-ID identity collisions. Contains hashes and envelope metadata only; never raw payloads.';
+
+INSERT INTO public.prodx_schema_migrations(version)
+VALUES ('0066_payment_webhook_event_identity_integrity')
+ON CONFLICT (version) DO NOTHING;
