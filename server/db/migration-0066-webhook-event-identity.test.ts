@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const migration = readFileSync(
+  new URL('../../db/migrations/0066_payment_webhook_event_identity_integrity.sql', import.meta.url),
+  'utf8',
+);
+
+test('0066 records immutable webhook event identity collisions without storing raw payloads', () => {
+  assert.match(migration, /CREATE TABLE public\.prodx_payment_webhook_integrity_events/);
+  assert.match(migration, /event_row_id UUID NOT NULL[\s\S]*?REFERENCES public\.prodx_payment_webhook_events\(id\) ON DELETE RESTRICT/);
+  assert.match(migration, /stored_event_type TEXT NOT NULL/);
+  assert.match(migration, /incoming_event_type TEXT NOT NULL/);
+  assert.match(migration, /stored_payload_sha256 TEXT NOT NULL/);
+  assert.match(migration, /incoming_payload_sha256 TEXT NOT NULL/);
+  assert.doesNotMatch(migration, /raw_payload|request_body|payload_json/i);
+  assert.match(migration, /ENABLE ROW LEVEL SECURITY/);
+  assert.match(migration, /FORCE ROW LEVEL SECURITY/);
+  assert.match(migration, /FOR INSERT TO PUBLIC[\s\S]*?WITH CHECK \(true\)/);
+  assert.match(migration, /REVOKE ALL ON TABLE public\.prodx_payment_webhook_integrity_events FROM prodx_app/);
+});
+
+test('0066 protects integrity evidence against UPDATE, DELETE, and TRUNCATE', () => {
+  assert.match(migration, /BEFORE UPDATE OR DELETE ON public\.prodx_payment_webhook_integrity_events/);
+  assert.match(migration, /BEFORE TRUNCATE ON public\.prodx_payment_webhook_integrity_events/);
+  assert.match(migration, /ENABLE ALWAYS TRIGGER prodx_payment_webhook_integrity_events_immutable_guard/);
+  assert.match(migration, /ENABLE ALWAYS TRIGGER prodx_payment_webhook_integrity_events_no_truncate_guard/);
+  assert.match(migration, /RAISE EXCEPTION 'prodx_payment_webhook_integrity_events is append-only/);
+});
+
+test('0066 atomically compares the complete event identity and records mismatches in the same transaction', () => {
+  assert.match(migration, /DROP FUNCTION public\.prodx_payment_webhook_record_event/);
+  assert.match(migration, /RETURNS TABLE\(event_row_id UUID, inserted BOOLEAN, identity_conflict BOOLEAN\)/);
+  assert.match(migration, /ON CONFLICT \(provider, provider_event_id\) DO NOTHING/);
+  assert.match(migration, /FOR KEY SHARE/);
+  assert.match(migration, /v_stored_event_type IS DISTINCT FROM v_event_type/);
+  assert.match(migration, /v_stored_payload_sha256 IS DISTINCT FROM p_payload_sha256/);
+  assert.match(migration, /v_stored_provider_reference IS DISTINCT FROM v_provider_reference/);
+  assert.match(migration, /INSERT INTO public\.prodx_payment_webhook_integrity_events/);
+  assert.match(migration, /RETURN QUERY SELECT v_id, FALSE, TRUE/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.prodx_payment_webhook_record_event[\s\S]*?TO prodx_app/);
+  assert.match(migration, /VALUES \('0066_payment_webhook_event_identity_integrity'\)/);
+});
+
+test('0066 keeps the new integrity table and RPC least-privileged', () => {
+  assert.match(migration, /REVOKE ALL ON TABLE public\.prodx_payment_webhook_integrity_events FROM PUBLIC/);
+  assert.match(migration, /REVOKE ALL ON TABLE public\.prodx_payment_webhook_integrity_events FROM prodx_app/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.prodx_payment_webhook_record_event[\s\S]*?FROM PUBLIC/);
+  assert.ok(migration.includes("ARRAY['anon', 'authenticated', 'service_role']"));
+});
