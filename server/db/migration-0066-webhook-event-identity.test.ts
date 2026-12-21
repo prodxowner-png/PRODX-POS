@@ -8,13 +8,16 @@ const migration = readFileSync(
 );
 
 test('0066 records immutable webhook event identity collisions without storing raw payloads', () => {
-  assert.match(migration, /CREATE TABLE public\.prodx_payment_webhook_integrity_events/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.prodx_payment_webhook_integrity_events/);
   assert.match(migration, /event_row_id UUID NOT NULL[\s\S]*?REFERENCES public\.prodx_payment_webhook_events\(id\) ON DELETE RESTRICT/);
+  assert.match(migration, /organization_id UUID,[\s\S]*?store_id UUID/);
+  assert.match(migration, /FOREIGN KEY \(store_id, organization_id\)[\s\S]*?REFERENCES public\.prodx_stores\(id, organization_id\)/);
   assert.match(migration, /stored_event_type TEXT NOT NULL/);
   assert.match(migration, /incoming_event_type TEXT NOT NULL/);
   assert.match(migration, /stored_payload_sha256 TEXT NOT NULL/);
   assert.match(migration, /incoming_payload_sha256 TEXT NOT NULL/);
   assert.doesNotMatch(migration, /raw_payload|request_body|payload_json/i);
+  assert.match(migration, /CREATE INDEX IF NOT EXISTS prodx_payment_webhook_integrity_events_event_idx/);
   assert.match(migration, /ENABLE ROW LEVEL SECURITY/);
   assert.match(migration, /FORCE ROW LEVEL SECURITY/);
   assert.match(migration, /FOR INSERT TO PUBLIC[\s\S]*?WITH CHECK \(true\)/);
@@ -27,6 +30,8 @@ test('0066 protects integrity evidence against UPDATE, DELETE, and TRUNCATE', ()
   assert.match(migration, /ENABLE ALWAYS TRIGGER prodx_payment_webhook_integrity_events_immutable_guard/);
   assert.match(migration, /ENABLE ALWAYS TRIGGER prodx_payment_webhook_integrity_events_no_truncate_guard/);
   assert.match(migration, /RAISE EXCEPTION 'prodx_payment_webhook_integrity_events is append-only/);
+  assert.equal((migration.match(/DROP TRIGGER IF EXISTS/g) ?? []).length, 2);
+  assert.match(migration, /DROP POLICY IF EXISTS prodx_payment_webhook_integrity_events_definer_insert/);
 });
 
 test('0066 atomically compares the complete event identity and records mismatches in the same transaction', () => {
