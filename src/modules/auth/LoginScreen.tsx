@@ -451,7 +451,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onOpenAdminLogin }) =>
   );
 
   return (
-    <main className="min-h-[100svh] w-full bg-brand-bg text-brand-text font-sans flex items-center justify-center p-3 sm:p-6 lg:p-10 pb-[max(1rem,env(safe-area-inset-bottom))]">
+    <main
+      data-density="spacious"
+      className="min-h-[100dvh] w-full bg-brand-bg text-brand-text font-sans flex items-center justify-center p-3 sm:p-6 lg:p-10 pb-[max(1rem,var(--ds-safe-bottom))]"
+    >
       <div className="w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
         {/* Desktop Retail Hero Illustration */}
         <section
@@ -464,7 +467,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onOpenAdminLogin }) =>
         {/* Reference Floating Cream Card with Organic Orange Corner Swooshes */}
         <article
           aria-labelledby="login-card-title"
-          className="relative w-full max-w-[460px] mx-auto rounded-[28px] border border-brand-border bg-brand-surface text-brand-text shadow-2xl overflow-hidden"
+          className="relative w-full max-w-[460px] mx-auto rounded-[var(--ds-radius-2xl)] border border-brand-border bg-brand-surface text-brand-text shadow-[var(--ds-shadow-3)] overflow-hidden"
         >
           {/* Decorative Organic Orange Corner Swooshes */}
           <svg

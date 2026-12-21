@@ -259,3 +259,53 @@ test('Owner Console stylesheet aligns with canonical PRODX brand and foundation 
   assert.match(ownerCss, /\.owner-totp-qr\s*\{[^}]*background:\s*#ffffff;/s);
   assert.match(ownerHtml, /data-density="spacious"/);
 });
+
+test('Phase 5 full-system sweep covers Auth, Returns, Tasks, and eliminates legacy amber/white contrast & 100vh', () => {
+  const loginSource = readFileSync(resolve(process.cwd(), 'src/modules/auth/LoginScreen.tsx'), 'utf8');
+  const lockSource = readFileSync(resolve(process.cwd(), 'src/components/auth/LockScreenModal.tsx'), 'utf8');
+  const supervisorSource = readFileSync(resolve(process.cwd(), 'src/components/auth/SupervisorAuthModal.tsx'), 'utf8');
+  const returnsSource = readFileSync(resolve(process.cwd(), 'src/modules/returns/ReturnsAuthorizationModule.tsx'), 'utf8');
+  const tasksSource = readFileSync(resolve(process.cwd(), 'src/modules/tasks/TaskManagementScreen.tsx'), 'utf8');
+  const receiptPortalSource = readFileSync(resolve(process.cwd(), 'src/components/receipt/ReceiptValidationPortal.tsx'), 'utf8');
+
+  // Auth & Security: spacious density, 100dvh, scrim/radius tokens, dialog semantics, no legacy blue unlock button
+  assert.match(loginSource, /data-density="spacious"/);
+  assert.match(loginSource, /min-h-\[100dvh\]/);
+  assert.match(lockSource, /data-density="spacious"/);
+  assert.match(lockSource, /role="dialog"/);
+  assert.match(lockSource, /bg-\[var\(--ds-scrim\)\]/);
+  assert.match(lockSource, /ds-tabular-nums/);
+  assert.doesNotMatch(lockSource, /bg-blue-600/);
+  assert.match(supervisorSource, /data-density="spacious"/);
+  assert.match(supervisorSource, /role="alert"/);
+  assert.match(supervisorSource, /ds-tabular-nums/);
+
+  // Returns & Tasks: 44px+ touch targets, ds-tabular-nums, canonical text-cta-text (never undefined text-cta-foreground)
+  assert.match(returnsSource, /min-w-\[var\(--ds-touch-min\)\]\s+min-h-\[var\(--ds-touch-min\)\]/);
+  assert.match(returnsSource, /ds-tabular-nums/);
+  assert.match(tasksSource, /ds-container-workspace/);
+  assert.match(tasksSource, /min-h-\[80dvh\]/);
+  assert.match(tasksSource, /text-cta-text/);
+  assert.doesNotMatch(tasksSource, /text-cta-foreground/);
+  assert.match(receiptPortalSource, /min-h-\[100dvh\]/);
+  assert.doesNotMatch(receiptPortalSource, /min-h-screen/);
+
+  // Sweep files no longer pair bg-amber-500/600 with text-white
+  const sweptContrastFiles = [
+    'src/components/common/GraphicIcon.tsx',
+    'src/modules/admin/OrganizationAuditLogTab.tsx',
+    'src/modules/settings/components/HardwareStatusDashboard.tsx',
+    'src/modules/settings/components/UserToRoleAssignmentTable.tsx',
+    'src/components/admin/HardwareTestSuite.tsx',
+    'src/components/admin/InfrastructureDashboard.tsx',
+    'src/components/admin/BundleSizeTrendsModule.tsx',
+  ];
+  for (const relPath of sweptContrastFiles) {
+    const src = readFileSync(resolve(process.cwd(), relPath), 'utf8');
+    assert.doesNotMatch(
+      src,
+      /bg-amber-(500|600)[^'"`]*text-white/,
+      `${relPath} must not pair bg-amber-500/600 with text-white`,
+    );
+  }
+});

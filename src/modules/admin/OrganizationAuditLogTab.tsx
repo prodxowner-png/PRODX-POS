@@ -344,7 +344,7 @@ export const OrganizationAuditLogTab: React.FC<OrganizationAuditLogTabProps> = (
               onClick={() => setActionFilter('update')}
               className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
                 actionFilter === 'update'
-                  ? 'bg-amber-600 text-white'
+                  ? 'bg-cta text-cta-text'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >

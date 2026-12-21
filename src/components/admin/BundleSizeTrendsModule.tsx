@@ -286,7 +286,7 @@ export const BundleSizeTrendsModule: React.FC = () => {
             <button
               onClick={() => setSelectedSeries('firebase')}
               className={`px-3 py-1.5 text-xs font-bold rounded-lg transition ${
-                selectedSeries === 'firebase' ? 'bg-amber-600 text-white shadow' : 'text-slate-600 hover:text-slate-900'
+                selectedSeries === 'firebase' ? 'bg-cta text-cta-text shadow' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Firebase
