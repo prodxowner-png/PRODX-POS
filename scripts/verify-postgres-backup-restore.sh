@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
 usage() {
   cat <<'EOF' >&2
 Usage: scripts/verify-postgres-backup-restore.sh [options]
@@ -205,6 +207,25 @@ if [[ "${HAS_0066}" -eq 1 && "${HAS_0065}" -ne 1 ]]; then
   echo "ERROR: Migration 0066 cannot be present without migration 0065." >&2
   exit 1
 fi
+
+# pg_dump --no-owner/--no-acl does not carry cluster roles. Ensure role names exist
+# on the restore target before pg_restore creates policies that reference them.
+run_pg psql "${EXEC_TARGET_URL}" --set ON_ERROR_STOP=1 <<'SQL'
+DO $restore_roles$
+DECLARE
+  role_name TEXT;
+BEGIN
+  FOREACH role_name IN ARRAY ARRAY[
+    'anon', 'authenticated', 'service_role', 'prodx_app', 'prodx_webhook_integrity_writer'
+  ] LOOP
+    IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = role_name) THEN
+      EXECUTE format('CREATE ROLE %I NOLOGIN NOINHERIT NOBYPASSRLS', role_name);
+    END IF;
+  END LOOP;
+END;
+$restore_roles$;
+SQL
+
 SOURCE_FORCE_RLS_COUNT="$(psql_scalar "${EXEC_SOURCE_URL}" "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname IN ('prodx_discount_policies','prodx_payment_webhook_events','prodx_payment_webhook_integrity_events') AND c.relforcerowsecurity IS TRUE;")"
 
 # 1. Dump source database
@@ -241,6 +262,17 @@ run_pg pg_restore \
   --no-acl \
   --exit-on-error \
   "${DUMP_FILE}"
+
+# Restore 0066 ownership/ACLs after --no-owner/--no-acl restored the database objects.
+if [[ "${HAS_0066}" -eq 1 ]]; then
+  MIGRATION_0066_FILE="${REPO_ROOT}/db/migrations/0066_payment_webhook_event_identity_integrity.sql"
+  if [[ ! -f "${MIGRATION_0066_FILE}" ]]; then
+    echo "ERROR: Source has migration 0066 but its local SQL file is missing." >&2
+    exit 1
+  fi
+  run_pg psql "${EXEC_TARGET_URL}" --set ON_ERROR_STOP=1 < "${MIGRATION_0066_FILE}"
+fi
+
 RESTORE_END_MS="$(now_ms)"
 RESTORE_FINISHED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 RESTORE_DURATION_MS="$((RESTORE_END_MS - RESTORE_START_MS))"
@@ -329,6 +361,22 @@ IMMUTABLE_TRIGGER_COUNT="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT count(*) FRO
 if [[ "${IMMUTABLE_TRIGGER_COUNT}" -ne "${EXPECTED_IMMUTABLE_TRIGGER_COUNT}" ]]; then
   echo "ERROR: Expected ${EXPECTED_IMMUTABLE_TRIGGER_COUNT} append-only immutability triggers enabled after restore, found ${IMMUTABLE_TRIGGER_COUNT}." >&2
   exit 1
+fi
+
+WEBHOOK_WRITER_VERIFIED=0
+if [[ "${HAS_0066}" -eq 1 ]]; then
+  WRITER_ROLE_OK="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT count(*) FROM pg_roles WHERE rolname = 'prodx_webhook_integrity_writer' AND NOT rolcanlogin AND NOT rolinherit AND NOT rolbypassrls;")"
+  WRITER_MEMBERSHIP_COUNT="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT count(*) FROM pg_auth_members WHERE roleid = (SELECT oid FROM pg_roles WHERE rolname = 'prodx_webhook_integrity_writer') OR member = (SELECT oid FROM pg_roles WHERE rolname = 'prodx_webhook_integrity_writer');")"
+  WRITER_FUNCTION_OWNER_OK="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace JOIN pg_roles r ON r.oid = p.proowner WHERE n.nspname = 'prodx_webhook_internal' AND p.proname = 'prodx_payment_webhook_record_event_v2' AND p.prosecdef IS TRUE AND r.rolname = 'prodx_webhook_integrity_writer';")"
+  WRITER_SCHEMA_CREATE="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT CASE WHEN has_schema_privilege('prodx_webhook_integrity_writer', 'prodx_webhook_internal', 'CREATE') THEN 1 ELSE 0 END;")"
+  WRITER_PRIVILEGES_OK="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT CASE WHEN has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'SELECT') AND has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'INSERT') AND NOT has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'UPDATE') AND has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'INSERT') AND NOT has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'SELECT') AND NOT has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'UPDATE') THEN 1 ELSE 0 END;")"
+  API_TABLE_GRANTS="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT count(*) FROM (VALUES ('anon'),('authenticated'),('service_role'),('prodx_app')) AS api_roles(role_name) WHERE has_table_privilege(role_name, 'public.prodx_payment_webhook_integrity_events', 'SELECT') OR has_table_privilege(role_name, 'public.prodx_payment_webhook_integrity_events', 'INSERT') OR has_table_privilege(role_name, 'public.prodx_payment_webhook_integrity_events', 'UPDATE') OR has_table_privilege(role_name, 'public.prodx_payment_webhook_integrity_events', 'DELETE');")"
+  APP_V2_EXECUTE_OK="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT CASE WHEN has_schema_privilege('prodx_app', 'prodx_webhook_internal', 'USAGE') AND has_function_privilege('prodx_app', 'prodx_webhook_internal.prodx_payment_webhook_record_event_v2(text,text,text,text,text)', 'EXECUTE') THEN 1 ELSE 0 END;")"
+  if [[ "${WRITER_ROLE_OK}" -ne 1 || "${WRITER_MEMBERSHIP_COUNT}" -ne 0 || "${WRITER_FUNCTION_OWNER_OK}" -ne 1 || "${WRITER_SCHEMA_CREATE}" -ne 0 || "${WRITER_PRIVILEGES_OK}" -ne 1 || "${API_TABLE_GRANTS}" -ne 0 || "${APP_V2_EXECUTE_OK}" -ne 1 ]]; then
+    echo "ERROR: Restored webhook integrity writer role, ownership, or least-privilege grants failed verification." >&2
+    exit 1
+  fi
+  WEBHOOK_WRITER_VERIFIED=1
 fi
 
 RLS_VERIFIED_TABLES_JSON="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT COALESCE(json_agg(c.relname ORDER BY c.relname)::text, '[]') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname IN (${RLS_QUERY_LIST}) AND c.relrowsecurity IS TRUE;")"
@@ -428,6 +476,7 @@ REPORT_JSON="$(cat <<EOF
     "forceRlsVerifiedTables": ${FORCE_RLS_VERIFIED_TABLES_JSON},
     "immutableTriggerCount": ${IMMUTABLE_TRIGGER_COUNT},
     "immutableTriggerExpectedCount": ${EXPECTED_IMMUTABLE_TRIGGER_COUNT},
+    "webhookIntegrityWriterVerified": ${WEBHOOK_WRITER_VERIFIED},
     "rowCounts": {${ROW_COUNTS_JSON}},
     "reconciliation": {
       "inventoryLedgerDeltaSum": ${TARGET_INVENTORY_DELTA_SUM},
