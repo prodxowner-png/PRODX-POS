@@ -2,7 +2,7 @@
 -- A provider event ID is immutable identity: event type, raw payload hash, and provider reference
 -- must all match the first accepted envelope. Collisions are recorded in a private append-only log.
 
-CREATE TABLE public.prodx_payment_webhook_integrity_events (
+CREATE TABLE IF NOT EXISTS public.prodx_payment_webhook_integrity_events (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   event_row_id UUID NOT NULL
     REFERENCES public.prodx_payment_webhook_events(id) ON DELETE RESTRICT,
@@ -32,7 +32,7 @@ CREATE TABLE public.prodx_payment_webhook_integrity_events (
     CHECK (incoming_payload_sha256 ~ '^[0-9a-f]{64}$')
 );
 
-CREATE INDEX prodx_payment_webhook_integrity_events_event_idx
+CREATE INDEX IF NOT EXISTS prodx_payment_webhook_integrity_events_event_idx
   ON public.prodx_payment_webhook_integrity_events
      (provider, provider_event_id, detected_at DESC);
 
@@ -41,6 +41,8 @@ ALTER TABLE public.prodx_payment_webhook_integrity_events FORCE ROW LEVEL SECURI
 
 -- The table has no direct runtime grants. This INSERT-only policy allows the table-owner
 -- SECURITY DEFINER RPC below to append while FORCE RLS remains enabled.
+DROP POLICY IF EXISTS prodx_payment_webhook_integrity_events_definer_insert
+  ON public.prodx_payment_webhook_integrity_events;
 CREATE POLICY prodx_payment_webhook_integrity_events_definer_insert
   ON public.prodx_payment_webhook_integrity_events
   FOR INSERT TO PUBLIC
@@ -62,6 +64,8 @@ $trigger$;
 
 REVOKE ALL ON FUNCTION public.prodx_payment_webhook_integrity_events_reject_mutation() FROM PUBLIC;
 
+DROP TRIGGER IF EXISTS prodx_payment_webhook_integrity_events_immutable_guard
+  ON public.prodx_payment_webhook_integrity_events;
 CREATE TRIGGER prodx_payment_webhook_integrity_events_immutable_guard
   BEFORE UPDATE OR DELETE ON public.prodx_payment_webhook_integrity_events
   FOR EACH ROW
@@ -69,6 +73,8 @@ CREATE TRIGGER prodx_payment_webhook_integrity_events_immutable_guard
 ALTER TABLE public.prodx_payment_webhook_integrity_events
   ENABLE ALWAYS TRIGGER prodx_payment_webhook_integrity_events_immutable_guard;
 
+DROP TRIGGER IF EXISTS prodx_payment_webhook_integrity_events_no_truncate_guard
+  ON public.prodx_payment_webhook_integrity_events;
 CREATE TRIGGER prodx_payment_webhook_integrity_events_no_truncate_guard
   BEFORE TRUNCATE ON public.prodx_payment_webhook_integrity_events
   FOR EACH STATEMENT
