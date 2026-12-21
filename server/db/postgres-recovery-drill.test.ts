@@ -88,7 +88,7 @@ const EXPECTED_37_TENANT_SENSITIVE_RLS_TABLES = [
 const EXPECTED_38_TENANT_SENSITIVE_RLS_TABLES = [
   ...EXPECTED_37_TENANT_SENSITIVE_RLS_TABLES,
   'prodx_payment_webhook_integrity_events',
-] as const;
+].sort();
 
 const EXPECTED_1_FORCE_RLS_TABLES = ['prodx_discount_policies'] as const;
 const EXPECTED_2_FORCE_RLS_TABLES = [
