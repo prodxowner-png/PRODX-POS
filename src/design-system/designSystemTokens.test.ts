@@ -242,3 +242,20 @@ test('Phase 3 screens adopt accessible tables, CFD spacious white QR quiet zone,
   assert.match(adminLayoutSource, /--ds-shell-sidebar-width/);
   assert.match(adminLayoutSource, /--ds-z-header/);
 });
+
+test('Owner Console stylesheet aligns with canonical PRODX brand and foundation tokens', () => {
+  const ownerCss = readFileSync(resolve(process.cwd(), 'owner-console/src/styles.css'), 'utf8');
+  const ownerHtml = readFileSync(resolve(process.cwd(), 'owner-console/index.html'), 'utf8');
+
+  assert.match(ownerCss, /--brand-cream-100:\s*#f7f1e8;/);
+  assert.match(ownerCss, /--brand-night-bg:\s*#12171a;/);
+  assert.match(ownerCss, /--brand-orange-500:\s*#e8894a;/);
+  assert.match(ownerCss, /--brand-cta-text:\s*var\(--brand-ink-900\);/);
+  assert.match(ownerCss, /--on-accent:\s*var\(--brand-cta-text\);/);
+  assert.doesNotMatch(ownerCss, /--on-accent:\s*#fff/i);
+  assert.doesNotMatch(ownerCss, /0\.01ms\s*!important/i);
+  assert.doesNotMatch(ownerCss, /100vh/);
+  assert.match(ownerCss, /min-block-size:\s*100dvh;/);
+  assert.match(ownerCss, /\.owner-totp-qr\s*\{[^}]*background:\s*#ffffff;/s);
+  assert.match(ownerHtml, /data-density="spacious"/);
+});
