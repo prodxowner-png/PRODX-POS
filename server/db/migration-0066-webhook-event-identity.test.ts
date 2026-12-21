@@ -21,7 +21,7 @@ test('0066 records immutable webhook event identity collisions without storing r
   assert.match(migration, /CREATE INDEX IF NOT EXISTS prodx_payment_webhook_integrity_events_event_idx/);
   assert.match(migration, /ENABLE ROW LEVEL SECURITY/);
   assert.match(migration, /FORCE ROW LEVEL SECURITY/);
-  assert.match(migration, /CREATE POLICY prodx_payment_webhook_integrity_events_tenant_guard[\s\S]*?AS RESTRICTIVE[\\s\\S]*?FOR ALL TO prodx_app/);
+  assert.match(migration, /CREATE POLICY prodx_payment_webhook_integrity_events_tenant_guard[\s\S]*?AS RESTRICTIVE[\s\S]*?FOR ALL TO prodx_app/);
   assert.match(migration, /CREATE POLICY prodx_app_tenant_isolation[\s\S]*?FOR ALL TO prodx_app/);
   assert.match(migration, /FOR INSERT TO PUBLIC[\s\S]*?WITH CHECK \(true\)/);
   assert.match(migration, /REVOKE ALL ON TABLE public\.prodx_payment_webhook_integrity_events FROM prodx_app/);
@@ -42,6 +42,7 @@ test('0066 atomically compares the complete event identity and records mismatche
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.prodx_payment_webhook_record_event_v2/);
   assert.match(migration, /RETURNS TABLE\(event_row_id UUID, inserted BOOLEAN, identity_conflict BOOLEAN\)/);
   assert.match(migration, /ON CONFLICT \(provider, provider_event_id\) DO NOTHING/);
+  assert.match(migration, /ON CONFLICT \(provider, provider_event_id, incoming_payload_sha256\) DO NOTHING/);
   assert.match(migration, /FOR KEY SHARE/);
   assert.match(migration, /v_stored_event_type IS DISTINCT FROM v_event_type/);
   assert.match(migration, /v_stored_payload_sha256 IS DISTINCT FROM p_payload_sha256/);
