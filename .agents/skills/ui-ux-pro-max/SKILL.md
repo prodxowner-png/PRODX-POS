@@ -464,3 +464,10 @@ Scope notice: This checklist is for App UI (iOS/Android/React Native/Flutter).
 - [ ] Auto-rotating content has pause/stop controls and stops on focus or reduced motion
 - [ ] Failed forms retain inline field errors; multi-error forms also focus a linked error summary after submit
 - [ ] Accessibility traits/roles/states (selected, disabled, expanded) are announced correctly
+
+## Evidence contract
+
+- **PASS**: named UI checks, exact source paths, and reproducible viewport/theme/test evidence support every design recommendation and any implementation claim.
+- **FAIL**: a concrete accessibility, layout, interaction, or implementation defect is demonstrated and remains unresolved.
+- **BLOCKED**: the required interface, runtime, viewport, or test environment cannot be exercised in the available session.
+- **UNVERIFIED**: only static guidance or a partial check is available; do not present it as PASS.
