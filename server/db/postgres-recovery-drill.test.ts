@@ -461,12 +461,12 @@ if (shouldRunPgIntegration) {
         if (has0066) {
           await sourcePool.query(
             `INSERT INTO public.prodx_payment_webhook_integrity_events (
-               event_row_id, provider, provider_event_id,
+               event_row_id, organization_id, store_id, provider, provider_event_id,
                stored_event_type, incoming_event_type,
                stored_payload_sha256, incoming_payload_sha256,
                stored_provider_reference, incoming_provider_reference
              )
-             SELECT id, 'stripe', 'evt_secret_webhook_777',
+             SELECT id, organization_id, store_id, 'stripe', 'evt_secret_webhook_777',
                     'payment_intent.succeeded', 'payment_intent.payment_failed',
                     payload_sha256, repeat('b', 64),
                     provider_reference, 'pi_conflicting_reference'
