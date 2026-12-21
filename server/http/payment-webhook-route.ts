@@ -103,7 +103,7 @@ export const registerPaymentWebhookRoute = (
     const outcome = await db.transaction(async (tx) => {
       const recorded = (await tx.query<WebhookRecordRow>(
         `SELECT event_row_id, inserted, identity_conflict
-           FROM public.prodx_payment_webhook_record_event($1, $2, $3, $4, $5)`,
+           FROM public.prodx_payment_webhook_record_event_v2($1, $2, $3, $4, $5)`,
         [
           verifiedEvent.provider,
           verifiedEvent.eventId,
