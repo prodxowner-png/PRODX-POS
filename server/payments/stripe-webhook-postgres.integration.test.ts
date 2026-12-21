@@ -781,7 +781,7 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
       can_record: true, anon_can_record: false, authenticated_can_record: false,
     });
     const writerRoleMeta = (await pool.query(
-      `SELECT r.rolcanlogin, r.rolinherit, r.rolbypassrls,
+      `SELECT r.rolsuper, r.rolcreatedb, r.rolcreaterole, r.rolcanlogin, r.rolinherit, r.rolreplication, r.rolbypassrls,
               has_schema_privilege(r.rolname, 'public', 'USAGE') AS can_use_public,
               has_schema_privilege(r.rolname, 'prodx_webhook_internal', 'CREATE') AS can_create_internal,
               has_schema_privilege(r.rolname, 'prodx_webhook_internal', 'USAGE') AS can_use_internal,
@@ -790,7 +790,7 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
         WHERE r.rolname = 'prodx_webhook_integrity_writer'`,
     )).rows[0];
     assert.deepEqual(writerRoleMeta, {
-      rolcanlogin: false, rolinherit: false, rolbypassrls: false, can_use_public: true, can_create_internal: false, can_use_internal: true, membership_count: 0,
+      rolsuper: false, rolcreatedb: false, rolcreaterole: false, rolcanlogin: false, rolinherit: false, rolreplication: false, rolbypassrls: false, can_use_public: true, can_create_internal: false, can_use_internal: true, membership_count: 0,
     });
 
     const writerPrivileges = (await pool.query(
