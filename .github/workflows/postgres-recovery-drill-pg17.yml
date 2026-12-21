@@ -1,17 +1,10 @@
 name: PostgreSQL 17 Backup & Restore Integration Gate
 
 on:
+  # This is a required branch-protection check, so it must run for every PR.
+  # A paths filter can leave the required check permanently "Expected" on PRs
+  # that do not touch the backup/restore implementation itself.
   pull_request:
-    paths:
-      - ".github/workflows/postgres-recovery-drill.yml"
-      - ".github/workflows/postgres-recovery-drill-pg17.yml"
-      - "db/migrations/**"
-      - "docs/operations/postgres-backup-recovery.md"
-      - "scripts/verify-postgres-backup-restore.sh"
-      - "server/db/postgres-recovery-drill.test.ts"
-      - "server/db/test-database-guard.ts"
-      - "package.json"
-      - "package-lock.json"
   workflow_dispatch:
 
 permissions:

@@ -69,6 +69,7 @@ jobs:
         run: |
           set -euo pipefail
           worker_role_password="$(openssl rand -hex 32)"
+          recovery_role_password="$(openssl rand -hex 32)"
           catalog_writer_role_password="$(openssl rand -hex 32)"
           device_admin_role_password="$(openssl rand -hex 32)"
           inventory_admin_role_password="$(openssl rand -hex 32)"
@@ -76,10 +77,12 @@ jobs:
           reconciliation_admin_role_password="$(openssl rand -hex 32)"
           catalog_signing_key="$(openssl rand -hex 32)"
           runtime_database_url="postgres://prodx_pos_worker:${worker_role_password}@localhost:5432/prodx_pos_ci"
+          recovery_database_url="postgres://prodx_pos_recovery:${recovery_role_password}@localhost:5432/prodx_pos_ci"
           rls_audit_database_url="postgres://prodx_rls_auditor:${rls_auditor_role_password}@localhost:5432/prodx_pos_ci"
           reconciliation_database_url="postgres://prodx_reconciliation_admin:${reconciliation_admin_role_password}@localhost:5432/prodx_pos_ci"
           {
             printf 'CI_WORKER_ROLE_PASSWORD=%s\n' "$worker_role_password"
+            printf 'CI_RECOVERY_ROLE_PASSWORD=%s\n' "$recovery_role_password"
             printf 'CI_CATALOG_WRITER_ROLE_PASSWORD=%s\n' "$catalog_writer_role_password"
             printf 'CI_DEVICE_ADMIN_ROLE_PASSWORD=%s\n' "$device_admin_role_password"
             printf 'CI_INVENTORY_ADMIN_ROLE_PASSWORD=%s\n' "$inventory_admin_role_password"
@@ -87,10 +90,12 @@ jobs:
             printf 'CI_RECONCILIATION_ADMIN_ROLE_PASSWORD=%s\n' "$reconciliation_admin_role_password"
             printf 'CATALOG_SIGNING_KEY=%s\n' "$catalog_signing_key"
             printf 'RUNTIME_DATABASE_URL=%s\n' "$runtime_database_url"
+            printf 'RECOVERY_DATABASE_URL=%s\n' "$recovery_database_url"
             printf 'RLS_AUDIT_DATABASE_URL=%s\n' "$rls_audit_database_url"
             printf 'RECONCILIATION_DATABASE_URL=%s\n' "$reconciliation_database_url"
           } >> "$GITHUB_ENV"
           echo "::add-mask::$worker_role_password"
+          echo "::add-mask::$recovery_role_password"
           echo "::add-mask::$catalog_writer_role_password"
           echo "::add-mask::$device_admin_role_password"
           echo "::add-mask::$inventory_admin_role_password"
@@ -98,6 +103,7 @@ jobs:
           echo "::add-mask::$reconciliation_admin_role_password"
           echo "::add-mask::$catalog_signing_key"
           echo "::add-mask::$runtime_database_url"
+          echo "::add-mask::$recovery_database_url"
           echo "::add-mask::$rls_audit_database_url"
           echo "::add-mask::$reconciliation_database_url"
 
@@ -117,9 +123,70 @@ jobs:
       - name: Gate 3.1a — Validate manual Cloudflare Staging automation syntax
         run: |
           bash -n scripts/provision-staging.sh
-          ruby -e 'require "yaml"; YAML.parse_file("../.github/workflows/verify-gate6-staging.yml"); puts "Gate 6 workflow YAML syntax: PASS"'
+          ruby <<'RUBY'
+          require "yaml"
+          YAML.parse_file("../.github/workflows/verify-gate6-staging.yml")
+          YAML.parse_file("../.github/workflows/gate6-staging-bootstrap.yml")
+
+          main_workflow = YAML.load_file("../.github/workflows/verify-gate6-staging.yml")
+          abort "Main Gate 6 must run only from protected main" unless main_workflow.dig("jobs", "staging", "if").to_s.include?("github.ref_protected")
+          main_steps = main_workflow.dig("jobs", "staging", "steps")
+          abort "Main Gate 6 protected-ref runtime assertion must be the first step" unless main_steps.first.fetch("name") == "Enforce protected default-branch dispatch"
+
+          workflow = YAML.load_file("../.github/workflows/gate6-staging-bootstrap.yml")
+          abort "Gate 6 bootstrap must run only from protected main" unless workflow.dig("jobs", "staging", "if").to_s.include?("github.ref_protected")
+          abort "Gate 6 requires pull-requests: read only" unless workflow.dig("permissions", "pull-requests") == "read"
+
+          steps = workflow.dig("jobs", "staging", "steps")
+          abort "protected-main runtime assertion must be the first step" unless steps.first.fetch("name") == "Enforce protected default-branch dispatch"
+          validate_index = steps.index { |step| step["name"] == "Validate requested PR and exact owner-controlled target" }
+          checkout_index = steps.index { |step| step["name"] == "Checkout exact reviewed PR head by immutable SHA" }
+          signature_index = steps.index { |step| step["name"] == "Verify owner-signed immutable target commit before exposing Staging credentials" }
+          secrets_index = steps.index { |step| step["name"] == "Preflight — require isolated Staging credentials and fixtures" }
+          abort "Gate 6 validation/checkout/signature/secret steps are incomplete or out of order" unless [validate_index, checkout_index, signature_index, secrets_index].all? && validate_index < checkout_index && checkout_index < signature_index && signature_index < secrets_index
+
+          validator = steps.fetch(validate_index)
+          abort "PR number input is not wired" unless validator.dig("env", "PR_NUMBER") == "$" + "{{ inputs.pr_number }}"
+          abort "expected SHA input is not wired" unless validator.dig("env", "EXPECTED_HEAD_SHA") == "$" + "{{ inputs.expected_head_sha }}"
+          guard = validator.fetch("run")
+          [
+            ".head.sha == $sha",
+            ".head.repo.full_name == $repository",
+            ".base.repo.full_name == $repository",
+            '.user.login == "prodxowner-png"',
+            '.head.user.login == "prodxowner-png"',
+            'startswith("fix/")',
+            '.base.ref == "main"',
+          ].each { |contract| abort "Gate 6 PR target guard missing: #{contract}" unless guard.include?(contract) }
+
+          checkout = steps.fetch(checkout_index)
+          abort "Gate 6 checkout must use immutable expected_head_sha" unless checkout.dig("with", "ref") == "$" + "{{ inputs.expected_head_sha }}"
+          abort "Gate 6 candidate checkout must not persist GitHub credentials" unless checkout.dig("with", "persist-credentials") == false
+          puts "Gate 6 YAML + protected dispatch + owner-controlled PR/SHA + immutable credential-free checkout + secret-order contracts: PASS"
+          RUBY
           echo "Staging provisioning shell syntax: PASS"
 
+      - name: Gate 3.1a.1 — Checkout trusted migration verifier from protected main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          path: trusted-main
+          sparse-checkout: |
+            db/migrations
+            scripts/check-migration-governance.ts
+            scripts/check-migration-governance-trusted.mjs
+            scripts/check-migration-governance-trusted.test.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Gate 3.1a.2 — Verify candidate migrations with trusted main verifier
+        working-directory: ${{ github.workspace }}
+        env:
+          MIGRATION_CANDIDATE_ROOT: ${{ github.workspace }}
+          CI: "true"
+        run: |
+          node --test trusted-main/scripts/check-migration-governance-trusted.test.mjs
+          node trusted-main/scripts/check-migration-governance-trusted.mjs "$MIGRATION_CANDIDATE_ROOT" "$GITHUB_WORKSPACE/trusted-main"
 
       - name: Gate 3.2 — Generate Wrangler bindings
         id: wrangler_types
@@ -136,7 +203,7 @@ jobs:
       # ─────────────────────────────────────────────────────────────
       # Gate 4 — PostgreSQL 16 CTE, RLS, Signed Price & Ledger Tests
       # ─────────────────────────────────────────────────────────────
-      - name: Gate 4.1 — Apply PostgreSQL migration
+      - name: Gate 4.1 — Apply immutable PostgreSQL base migration
         id: migration
         run: psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/001_pos_ledger.sql 2>&1 | tee artifacts/logs/migration.log
 
@@ -148,11 +215,37 @@ jobs:
         id: inventory_migration
         run: psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/002_store_scoped_inventory.sql 2>&1 | tee artifacts/logs/migration-002-store-scoped.log
 
+      - name: Gate 4.1.3 — Apply forward failed-sequence recovery migrations twice
+        id: failed_sequence_recovery_migration
+        run: |
+          set -euo pipefail
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/003_failed_sequence_recovery.sql 2>&1 | tee artifacts/logs/failed-sequence-recovery-migration.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/003_failed_sequence_recovery.sql 2>&1 | tee artifacts/logs/failed-sequence-recovery-migration-rerun.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/004_terminal_retry_attempt_audit.sql 2>&1 | tee artifacts/logs/terminal-retry-attempt-audit-migration.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/004_terminal_retry_attempt_audit.sql 2>&1 | tee artifacts/logs/terminal-retry-attempt-audit-migration-rerun.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/005_terminal_failure_sale_snapshot.sql 2>&1 | tee artifacts/logs/terminal-failure-sale-snapshot-migration.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/005_terminal_failure_sale_snapshot.sql 2>&1 | tee artifacts/logs/terminal-failure-sale-snapshot-migration-rerun.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/006_terminal_recovery_role_separation.sql 2>&1 | tee artifacts/logs/terminal-recovery-role-separation-migration.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/006_terminal_recovery_role_separation.sql 2>&1 | tee artifacts/logs/terminal-recovery-role-separation-migration-rerun.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/007_terminal_quarantine_and_retry_fk.sql 2>&1 | tee artifacts/logs/terminal-quarantine-and-retry-fk-migration.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/007_terminal_quarantine_and_retry_fk.sql 2>&1 | tee artifacts/logs/terminal-quarantine-and-retry-fk-migration-rerun.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/008_quarantine_void_disposition.sql 2>&1 | tee artifacts/logs/quarantine-void-disposition-migration.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/008_quarantine_void_disposition.sql 2>&1 | tee artifacts/logs/quarantine-void-disposition-migration-rerun.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/009_quarantine_sale_insert_serialization.sql 2>&1 | tee artifacts/logs/quarantine-sale-insert-serialization-migration.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/009_quarantine_sale_insert_serialization.sql 2>&1 | tee artifacts/logs/quarantine-sale-insert-serialization-migration-rerun.log
+          node --test scripts/assert-local-postgres-url.test.mjs 2>&1 | tee artifacts/logs/local-postgres-url-guard-tests.log
+          bash scripts/test-resolution-order-migration.sh 2>&1 | tee artifacts/logs/resolution-order-migration-regression.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/010_terminal_sequence_resolution_generation.sql 2>&1 | tee artifacts/logs/terminal-sequence-resolution-generation-migration.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/010_terminal_sequence_resolution_generation.sql 2>&1 | tee artifacts/logs/terminal-sequence-resolution-generation-migration-rerun.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/011_terminal_sequence_resolution_legacy_order_guard.sql 2>&1 | tee artifacts/logs/terminal-sequence-resolution-legacy-order-guard-migration.log
+          psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/011_terminal_sequence_resolution_legacy_order_guard.sql 2>&1 | tee artifacts/logs/terminal-sequence-resolution-legacy-order-guard-migration-rerun.log
+
       - name: Gate 4.2 — Create isolated CI database roles
         id: create_roles
         run: |
           psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 \
             -v worker_role_password="$CI_WORKER_ROLE_PASSWORD" \
+            -v recovery_role_password="$CI_RECOVERY_ROLE_PASSWORD" \
             -v catalog_writer_role_password="$CI_CATALOG_WRITER_ROLE_PASSWORD" \
             -v device_admin_role_password="$CI_DEVICE_ADMIN_ROLE_PASSWORD" \
             -v inventory_admin_role_password="$CI_INVENTORY_ADMIN_ROLE_PASSWORD" \
@@ -164,9 +257,17 @@ jobs:
         id: grants
         run: psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/grant-runtime-role.sql 2>&1 | tee artifacts/logs/grant-runtime-role.log
 
+      - name: Gate 4.3b — Verify least-privilege runtime role permissions across all business tables
+        id: verify_privileges
+        run: psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/verify-runtime-role-privileges.sql 2>&1 | tee artifacts/logs/verify-runtime-role-privileges.log
+
       - name: Gate 4.4 — Verify RLS with NOBYPASSRLS auditor
         id: rls
         run: psql "$RLS_AUDIT_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/rls-smoke.sql 2>&1 | tee artifacts/logs/rls-smoke.log
+
+      - name: Gate 4.4b — Verify Recovery role tenant isolation and FORCE RLS
+        id: recovery_rls
+        run: psql "$RECOVERY_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/recovery-rls-smoke.sql 2>&1 | tee artifacts/logs/recovery-rls-smoke.log
 
       - name: Gate 4.5 — PostgreSQL 16 signed offline price & CTE integration
         id: postgres_integration
@@ -175,6 +276,14 @@ jobs:
       - name: Gate 4.6 — Store-scoped inventory and concurrent oversell integration
         id: inventory_integration
         run: npm run integration:inventory 2>&1 | tee artifacts/logs/inventory-integration.log
+
+      - name: Gate 4.7 — Bounded terminal recovery checkpoint and history pagination
+        id: terminal_recovery_integration
+        run: npm run integration:terminal-recovery 2>&1 | tee artifacts/logs/terminal-recovery-checkpoint-integration.log
+
+      - name: Gate 4.8 — PostgreSQL 16 audited quarantine VOID and concurrency
+        id: quarantine_recovery_integration
+        run: npm run integration:quarantine-recovery 2>&1 | tee artifacts/logs/quarantine-recovery-integration.log
 
       # No opening-stock seed is needed here: the CI chaos harness creates a
       # disposable tenant/product and records its opening quantity through the
@@ -208,11 +317,16 @@ jobs:
           MIGRATION_OUTCOME: ${{ steps.migration.outcome }}
           INVENTORY_PREFLIGHT_OUTCOME: ${{ steps.inventory_migration_preflight.outcome }}
           INVENTORY_MIGRATION_OUTCOME: ${{ steps.inventory_migration.outcome }}
+          RECOVERY_MIGRATION_OUTCOME: ${{ steps.failed_sequence_recovery_migration.outcome }}
           ROLES_OUTCOME: ${{ steps.create_roles.outcome }}
           GRANTS_OUTCOME: ${{ steps.grants.outcome }}
+          PRIVILEGES_OUTCOME: ${{ steps.verify_privileges.outcome }}
           RLS_OUTCOME: ${{ steps.rls.outcome }}
+          RECOVERY_RLS_OUTCOME: ${{ steps.recovery_rls.outcome }}
           INTEGRATION_OUTCOME: ${{ steps.postgres_integration.outcome }}
           INVENTORY_OUTCOME: ${{ steps.inventory_integration.outcome }}
+          TERMINAL_RECOVERY_OUTCOME: ${{ steps.terminal_recovery_integration.outcome }}
+          QUARANTINE_RECOVERY_OUTCOME: ${{ steps.quarantine_recovery_integration.outcome }}
           CHAOS_OUTCOME: ${{ steps.chaos.outcome }}
           RECONCILE_OUTCOME: ${{ steps.reconcile.outcome }}
         run: |
@@ -225,7 +339,7 @@ jobs:
             echo "| 1. Architecture Approved | Reviewed architecture baseline; not re-evaluated by this workflow | BASELINE |"
             echo "| 2. Implementation Complete | Versioned source package checked out | BASELINE |"
             echo "| 3. Build Verified | npm ci: $(result "$INSTALL_OUTCOME"); dependency audit: $(result "$AUDIT_OUTCOME"); Wrangler types: $(result "$TYPES_OUTCOME"); TypeScript: $(result "$TYPECHECK_OUTCOME"); workerd: $(result "$EDGE_OUTCOME") | $( [ "$INSTALL_OUTCOME" = success ] && [ "$AUDIT_OUTCOME" = success ] && [ "$TYPES_OUTCOME" = success ] && [ "$TYPECHECK_OUTCOME" = success ] && [ "$EDGE_OUTCOME" = success ] && echo PASS || echo FAIL ) |"
-            echo "| 4. Integration Verified | Base migration: $(result "$MIGRATION_OUTCOME"); legacy Store preflight: $(result "$INVENTORY_PREFLIGHT_OUTCOME"); Store migration: $(result "$INVENTORY_MIGRATION_OUTCOME"); roles/grants: $(result "$ROLES_OUTCOME")/$(result "$GRANTS_OUTCOME"); RLS: $(result "$RLS_OUTCOME"); PostgreSQL CTE: $(result "$INTEGRATION_OUTCOME"); Store inventory: $(result "$INVENTORY_OUTCOME") | $( [ "$MIGRATION_OUTCOME" = success ] && [ "$INVENTORY_PREFLIGHT_OUTCOME" = success ] && [ "$INVENTORY_MIGRATION_OUTCOME" = success ] && [ "$ROLES_OUTCOME" = success ] && [ "$GRANTS_OUTCOME" = success ] && [ "$RLS_OUTCOME" = success ] && [ "$INTEGRATION_OUTCOME" = success ] && [ "$INVENTORY_OUTCOME" = success ] && echo PASS || echo FAIL ) |"
+            echo "| 4. Integration Verified | Base migration: $(result "$MIGRATION_OUTCOME"); legacy Store preflight: $(result "$INVENTORY_PREFLIGHT_OUTCOME"); Store migration: $(result "$INVENTORY_MIGRATION_OUTCOME"); recovery migrations: $(result "$RECOVERY_MIGRATION_OUTCOME"); roles/grants/privileges: $(result "$ROLES_OUTCOME")/$(result "$GRANTS_OUTCOME")/$(result "$PRIVILEGES_OUTCOME"); RLS: $(result "$RLS_OUTCOME")/$(result "$RECOVERY_RLS_OUTCOME"); PostgreSQL CTE: $(result "$INTEGRATION_OUTCOME"); Store inventory: $(result "$INVENTORY_OUTCOME"); bounded terminal recovery: $(result "$TERMINAL_RECOVERY_OUTCOME"); quarantine VOID: $(result "$QUARANTINE_RECOVERY_OUTCOME") | $( [ "$MIGRATION_OUTCOME" = success ] && [ "$INVENTORY_PREFLIGHT_OUTCOME" = success ] && [ "$INVENTORY_MIGRATION_OUTCOME" = success ] && [ "$RECOVERY_MIGRATION_OUTCOME" = success ] && [ "$ROLES_OUTCOME" = success ] && [ "$GRANTS_OUTCOME" = success ] && [ "$PRIVILEGES_OUTCOME" = success ] && [ "$RLS_OUTCOME" = success ] && [ "$RECOVERY_RLS_OUTCOME" = success ] && [ "$INTEGRATION_OUTCOME" = success ] && [ "$INVENTORY_OUTCOME" = success ] && [ "$TERMINAL_RECOVERY_OUTCOME" = success ] && [ "$QUARANTINE_RECOVERY_OUTCOME" = success ] && echo PASS || echo FAIL ) |"
             echo "| 5. Load & Recovery Verified | 300 terminal CI-scale PostgreSQL load: $(result "$CHAOS_OUTCOME"); SQL reconciliation: $(result "$RECONCILE_OUTCOME") | $( [ "$CHAOS_OUTCOME" = success ] && [ "$RECONCILE_OUTCOME" = success ] && echo PASS || echo FAIL ) |"
             echo "| 6. Production Ready | Requires deployed Cloudflare staging, real DO/Queue crash recovery, mTLS/WAF validation and production-like load evidence | HOLD |"
             echo ""
