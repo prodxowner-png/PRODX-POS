@@ -556,6 +556,7 @@ if (shouldRunPgIntegration) {
           forceRlsVerifiedTables: string[];
           immutableTriggerCount: number;
           immutableTriggerExpectedCount: number;
+          webhookIntegrityWriterVerified: number;
           rowCounts: Record<string, number>;
           reconciliation: {
             inventoryLedgerDeltaSum: number;
