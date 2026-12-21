@@ -39,11 +39,14 @@ function makeDeps(overrides = {}) {
   };
 
   const denials = [];
+  const auditFailures = [];
   return {
     denials,
+    auditFailures,
     getEnv: (name) => env[name],
     createAuthClient: overrides.createAuthClient ?? (() => defaultClient),
     recordDenied: overrides.recordDenied ?? (async (event) => { denials.push(event); }),
+    onAuditFailure: overrides.onAuditFailure ?? ((reasonCode) => { auditFailures.push(reasonCode); }),
   };
 }
 
@@ -317,6 +320,8 @@ describe("owner-authorize Edge Function handler", () => {
     );
     assert.equal(res.status, 403);
     assert.deepEqual(await res.json(), { error: "owner_role_required" });
+    assert.deepEqual(deps.auditFailures, ["owner_role_required"]);
+    assert.deepEqual(deps.denials, []);
   });
 
   it("returns 403 when owner has no active verified TOTP factor", async () => {
@@ -359,24 +364,22 @@ describe("owner-authorize Edge Function handler", () => {
     assert.deepEqual(await res.json(), { error: "aal2_required" });
   });
 
-  it("fails closed with 503 when upstream auth throws", async () => {
-    const handler = createOwnerAuthorizeHandler(
-      makeDeps({
-        createAuthClient: () => ({
-          auth: {
-            async getUser() {
-              throw new Error("secret upstream failure details");
-            },
-            mfa: {
-              async getAuthenticatorAssuranceLevel() {
-                return { data: null, error: null };
-              },
+  it("fails closed and audits authorization_unavailable when user lookup throws", async () => {
+    const deps = makeDeps({
+      createAuthClient: () => ({
+        auth: {
+          async getUser() {
+            throw new Error("secret upstream failure details");
+          },
+          mfa: {
+            async getAuthenticatorAssuranceLevel() {
+              return { data: null, error: null };
             },
           },
-        }),
+        },
       }),
-    );
-    const res = await handler(
+    });
+    const res = await createOwnerAuthorizeHandler(deps)(
       new Request("https://edge.local/owner-authorize", {
         method: "POST",
         headers: {
@@ -389,6 +392,51 @@ describe("owner-authorize Edge Function handler", () => {
     const body = await res.json();
     assert.deepEqual(body, { error: "authorization_unavailable" });
     assert.equal(JSON.stringify(body).includes("secret"), false);
+    assert.deepEqual(deps.denials, [{
+      actorUserId: null,
+      reasonCode: "authorization_unavailable",
+    }]);
+  });
+
+  it("audits the verified actor when MFA assurance lookup throws", async () => {
+    const deps = makeDeps({
+      createAuthClient: () => ({
+        auth: {
+          async getUser() {
+            return {
+              data: {
+                user: {
+                  id: "owner-2",
+                  app_metadata: { owner_role: "owner" },
+                  factors: [{ factor_type: "totp", status: "verified" }],
+                },
+              },
+              error: null,
+            };
+          },
+          mfa: {
+            async getAuthenticatorAssuranceLevel() {
+              throw new Error("secret MFA provider failure");
+            },
+          },
+        },
+      }),
+    });
+    const res = await createOwnerAuthorizeHandler(deps)(
+      new Request("https://edge.local/owner-authorize", {
+        method: "POST",
+        headers: {
+          Origin: ALLOWED_ORIGIN,
+          Authorization: "Bearer owner-token",
+        },
+      }),
+    );
+    assert.equal(res.status, 503);
+    assert.deepEqual(await res.json(), { error: "authorization_unavailable" });
+    assert.deepEqual(deps.denials, [{
+      actorUserId: "owner-2",
+      reasonCode: "authorization_unavailable",
+    }]);
   });
 
   it("authorizes verified Owner with active TOTP factor and AAL2", async () => {
