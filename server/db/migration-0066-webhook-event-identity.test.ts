@@ -20,6 +20,7 @@ test('0066 records immutable webhook event identity collisions without storing r
   assert.match(migration, /CREATE INDEX IF NOT EXISTS prodx_payment_webhook_integrity_events_event_idx/);
   assert.match(migration, /ENABLE ROW LEVEL SECURITY/);
   assert.match(migration, /FORCE ROW LEVEL SECURITY/);
+  assert.match(migration, /CREATE POLICY prodx_app_tenant_isolation[\\s\\S]*?FOR ALL TO prodx_app/);
   assert.match(migration, /FOR INSERT TO PUBLIC[\s\S]*?WITH CHECK \(true\)/);
   assert.match(migration, /REVOKE ALL ON TABLE public\.prodx_payment_webhook_integrity_events FROM prodx_app/);
 });
