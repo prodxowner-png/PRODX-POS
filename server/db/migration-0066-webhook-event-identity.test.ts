@@ -42,7 +42,7 @@ test('0066 protects integrity evidence against UPDATE, DELETE, and TRUNCATE', ()
 
 test('0066 atomically compares the complete event identity and records mismatches in the same transaction', () => {
   assert.match(migration, /CREATE OR REPLACE FUNCTION prodx_webhook_internal\.prodx_payment_webhook_record_event_v2/);
-  assert.match(migration, /current_user <> 'prodx_webhook_integrity_writer'[\\s\\S]*?has_table_privilege\(current_user, 'public\\.prodx_payment_webhook_integrity_events', 'INSERT'\)/);
+  assert.match(migration, /current_user <> 'prodx_webhook_integrity_writer'[\s\S]*?has_table_privilege\(current_user, 'public\.prodx_payment_webhook_integrity_events', 'INSERT'\)/);
   assert.match(migration, /RETURNS TABLE\(event_row_id UUID, inserted BOOLEAN, identity_conflict BOOLEAN\)/);
   assert.match(migration, /ON CONFLICT \(provider, provider_event_id\) DO NOTHING/);
   assert.match(migration, /ON CONFLICT \(provider, provider_event_id, incoming_payload_sha256\) DO NOTHING/);
