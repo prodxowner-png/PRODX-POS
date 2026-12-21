@@ -508,7 +508,7 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
     assert.equal(((await changedTypeAndReferenceRes.json()) as { error: { code: string } }).error.code, 'PAYMENT_WEBHOOK_EVENT_IDENTITY_CONFLICT');
 
     const integrityEvidence = await pool.query(
-      `SELECT stored_event_type, incoming_event_type,
+      `SELECT organization_id, store_id, stored_event_type, incoming_event_type,
               stored_payload_sha256 <> incoming_payload_sha256 AS payload_changed,
               stored_provider_reference, incoming_provider_reference
          FROM public.prodx_payment_webhook_integrity_events
@@ -535,7 +535,8 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
       (err: { code?: string; message?: string }) => err.code === '42501' && /append-only/i.test(err.message ?? ''),
     );
 
-    assert.ok(integrityEvidence.rows.every((row: { payload_changed: boolean }) => row.payload_changed));
+    assert.ok(integrityEvidence.rows.every((row: { payload_changed: boolean; organization_id: string; store_id: string }) =>
+      row.payload_changed && row.organization_id === id.org && row.store_id === id.store));
     assert.ok(integrityEvidence.rows.some((row: { stored_provider_reference: string; incoming_provider_reference: string }) =>
       row.stored_provider_reference === piRef1 && row.incoming_provider_reference === piRef2));
 
