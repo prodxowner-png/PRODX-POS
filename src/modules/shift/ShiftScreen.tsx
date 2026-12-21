@@ -532,10 +532,10 @@ export const ShiftScreen: React.FC = () => {
           </div>
           <div className="w-full lg:w-[55%]">
           {/* Cash Movements Ledger */}
-          <Card className="shadow-2xs flex-1">
+          <Card className="shadow-ds-1 flex-1">
             <CardHeader>
               <div>
-                <h3 className="text-sm font-bold text-text">
+                <h3 className="text-sm font-bold text-text ds-text-balance">
                   {language === 'th' ? 'ประวัติความเคลื่อนไหวเงินสดในลิ้นชัก' : 'Shift Drawer Activity & Movements'}
                 </h3>
                 <p className="text-xs text-text/70 mt-0.5">
@@ -543,18 +543,23 @@ export const ShiftScreen: React.FC = () => {
                 </p>
               </div>
             </CardHeader>
-            <div className="w-full overflow-x-auto rounded-lg border border-border bg-card">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label={language === 'th' ? 'ตารางประวัติความเคลื่อนไหวเงินสดในกะ' : 'Shift cash movements table'}
+              className="ds-container-panel w-full overflow-x-auto rounded-lg border border-border bg-card"
+            >
               <table className="w-full text-left text-xs border-collapse">
-                <thead>
+                <thead className="sticky top-0 z-[var(--ds-z-sticky)] bg-card">
                   <tr className="border-b border-border border-crisp text-text/70 bg-card font-medium">
-                    <th className="py-3 px-5">{t.audit.timestamp}</th>
-                    <th className="py-3 px-4">{language === 'th' ? 'ประเภทรายการ' : 'Action Type'}</th>
-                    <th className="py-3 px-4">{t.shift.cashier}</th>
-                    <th className="py-3 px-4">{language === 'th' ? 'เหตุผล / หมายเหตุ' : 'Audit Reason / Notes'}</th>
-                    <th className="py-3 px-5 text-right">{language === 'th' ? 'จำนวนเงิน' : 'Amount'}</th>
+                    <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{t.audit.timestamp}</th>
+                    <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{language === 'th' ? 'ประเภทรายการ' : 'Action Type'}</th>
+                    <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{t.shift.cashier}</th>
+                    <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{language === 'th' ? 'เหตุผล / หมายเหตุ' : 'Audit Reason / Notes'}</th>
+                    <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] text-right ds-tabular-nums">{language === 'th' ? 'จำนวนเงิน' : 'Amount'}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border font-mono tabular-nums">
+                <tbody className="divide-y divide-border font-mono ds-tabular-nums">
                   {currentShift.movements.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="py-8 text-center text-brand-text-secondary font-sans">
@@ -563,11 +568,11 @@ export const ShiftScreen: React.FC = () => {
                     </tr>
                   ) : (
                     currentShift.movements.map((m) => (
-                      <tr key={m.id} className="hover:bg-background">
-                        <td className="py-3 px-5 text-brand-text-secondary">
+                      <tr key={m.id} className="hover:bg-background ds-transition-surface">
+                        <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] text-brand-text-secondary">
                           {new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </td>
-                        <td className="py-3 px-4 font-sans">
+                        <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] font-sans">
                           <Badge
                             variant={
                               m.type === 'paid_in' || m.type === 'opening_float' || m.type === 'cash_sale'
@@ -585,11 +590,11 @@ export const ShiftScreen: React.FC = () => {
                               : m.type.replace('_', ' ').toUpperCase()}
                           </Badge>
                         </td>
-                        <td className="py-3 px-4 font-mono tabular-nums text-xs text-brand-text-secondary">{m.performedByUserId}</td>
-                        <td className="py-3 px-4 font-sans text-text/70">
+                        <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] font-mono ds-tabular-nums text-xs text-brand-text-secondary">{m.performedByUserId}</td>
+                        <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] font-sans text-text/70">
                           {m.reason}
                         </td>
-                        <td className="py-3 px-5 text-right font-mono tabular-nums font-bold text-text">
+                        <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] text-right font-mono ds-tabular-nums font-bold text-text">
                           {formatMoney(m.amount)}
                         </td>
                       </tr>

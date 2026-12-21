@@ -225,20 +225,25 @@ export const AuditScreen: React.FC = () => {
       {/* Master Table and Side Inspector */}
       <div className="flex flex-col lg:flex-row gap-6 items-start flex-1 min-h-0">
         <div className={`flex flex-col gap-4 min-h-0 transition-all duration-200 ${selectedLog ? 'w-full lg:w-[60%]' : 'w-full'}`}>
-          <Card className="bg-card border-border border-crisp rounded-xl shadow-2xs flex-1 flex flex-col overflow-hidden min-h-0">
-            <div className="w-full overflow-x-auto rounded-lg border border-border bg-card">
+          <Card className="bg-card border-border border-crisp rounded-xl shadow-ds-1 flex-1 flex flex-col overflow-hidden min-h-0">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label={language === 'th' ? 'ตารางบันทึกความปลอดภัยและเหตุการณ์ระบบ' : 'Security and operational audit log table'}
+              className="ds-container-panel w-full overflow-x-auto rounded-lg border border-border bg-card"
+            >
               <table className="w-full text-left text-xs border-collapse min-w-[620px]">
-                <thead>
+                <thead className="sticky top-0 z-[var(--ds-z-sticky)] bg-card">
                   <tr className="border-b border-border text-text/70 bg-card font-semibold">
-                    <th className="py-3.5 px-5">{t.audit.timestamp}</th>
-                    <th className="py-3.5 px-4">{t.audit.action}</th>
-                    <th className="py-3.5 px-4">{t.audit.user}</th>
-                    <th className="py-3.5 px-4">{t.audit.severity}</th>
-                    <th className="py-3.5 px-4">{t.audit.terminal}</th>
-                    <th className="py-3.5 px-5">{t.audit.details}</th>
+                    <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{t.audit.timestamp}</th>
+                    <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{t.audit.action}</th>
+                    <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{t.audit.user}</th>
+                    <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{t.audit.severity}</th>
+                    <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{t.audit.terminal}</th>
+                    <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{t.audit.details}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border font-mono tabular-nums">
+                <tbody className="divide-y divide-border font-mono ds-tabular-nums">
                   {filtered.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="py-12 text-center text-brand-text-secondary font-sans">
@@ -254,21 +259,29 @@ export const AuditScreen: React.FC = () => {
                       return (
                         <tr
                           key={log.id}
+                          tabIndex={0}
+                          aria-selected={isSelected}
                           onClick={() => setSelectedLog(log)}
-                          className={`odd:bg-card even:bg-background/30 hover:bg-primary/5 cursor-pointer transition-colors ${
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setSelectedLog(log);
+                            }
+                          }}
+                          className={`odd:bg-card even:bg-background/30 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cta cursor-pointer ds-transition-surface ${
                             isSelected ? 'bg-primary/10 border-l-4 border-primary font-semibold' : ''
                           }`}
                         >
-                          <td className="py-3 px-5 text-text/70 whitespace-nowrap">
+                          <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] text-text/70 whitespace-nowrap">
                             {new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                           </td>
-                          <td className="py-3 px-4 font-bold text-text">
+                          <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] font-bold text-text">
                             {log.action}
                           </td>
-                          <td className="py-3 px-4 font-sans font-medium text-text">
+                          <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] font-sans font-medium text-text">
                             {log.userName}
                           </td>
-                          <td className="py-3 px-4 font-sans">
+                          <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] font-sans">
                             <Badge
                               variant={
                                 log.severity === 'critical'
@@ -283,8 +296,8 @@ export const AuditScreen: React.FC = () => {
                               {log.severity}
                             </Badge>
                           </td>
-                          <td className="py-3 px-4 text-text/70 font-mono tabular-nums">{log.registerId}</td>
-                          <td className="py-3 px-5 font-mono tabular-nums text-[11px] text-text/70 truncate max-w-xs">
+                          <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] text-text/70 font-mono ds-tabular-nums">{log.registerId}</td>
+                          <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] font-mono ds-tabular-nums text-[11px] text-text/70 truncate max-w-xs">
                             {JSON.stringify(log.details)}
                           </td>
                         </tr>
@@ -299,19 +312,20 @@ export const AuditScreen: React.FC = () => {
 
         {/* Selected Log Inspector Panel (Desktop) */}
         {selectedLog && (
-          <div className="hidden lg:flex w-full lg:w-[40%] flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-sm sticky top-4">
+          <div className="ds-container-panel hidden lg:flex w-full lg:w-[40%] flex-col gap-4 rounded-xl border border-border bg-card p-[var(--ds-panel-pad)] shadow-ds-2 sticky top-4">
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <div className="flex items-center gap-2">
                 <Terminal className="h-4 w-4 text-primary" />
-                <h3 className="text-sm font-bold text-text">
+                <h3 className="text-sm font-bold text-text ds-text-balance">
                   {language === 'th' ? 'การตรวจสอบบันทึกเชิงลึก' : 'Audit Log Inspector'}
                 </h3>
               </div>
               <Button
                 variant="ghost"
                 size="sm"
+                aria-label={language === 'th' ? 'ปิดหน้าต่างตรวจสอบบันทึก' : 'Close audit log inspector'}
                 onClick={() => setSelectedLog(null)}
-                className="h-8 px-2 text-brand-text-secondary hover:text-text"
+                className="min-h-[var(--ds-touch-min)] min-w-[var(--ds-touch-min)] px-2 text-brand-text-secondary hover:text-text"
               >
                 ✕
               </Button>

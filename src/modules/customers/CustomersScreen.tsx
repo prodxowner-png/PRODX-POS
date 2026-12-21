@@ -175,16 +175,21 @@ export const CustomersScreen: React.FC = () => {
       </div>
 
       {/* Balanced Full-Width Customers Table */}
-      <Card className="shadow-2xs flex-1 flex flex-col overflow-hidden min-h-0 border-border">
-        <div className="w-full overflow-x-auto rounded-lg border border-border bg-card">
+      <Card className="shadow-ds-1 flex-1 flex flex-col overflow-hidden min-h-0 border-border">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label={language === 'th' ? 'ตารางรายชื่อสมาชิกและลูกค้า' : 'Customers directory table'}
+          className="ds-container-panel w-full overflow-x-auto rounded-lg border border-border bg-card"
+        >
           <table className="w-full text-left text-xs border-collapse min-w-[600px]">
-            <thead>
+            <thead className="sticky top-0 z-[var(--ds-z-sticky)] bg-card">
               <tr className="border-b border-border text-text/70 bg-card font-semibold">
-                <th className="py-3.5 px-5">{t.customers.name}</th>
-                <th className="py-3.5 px-4">{t.customers.phone}</th>
-                <th className="py-3.5 px-4">{t.customers.email}</th>
-                <th className="py-3.5 px-4">{t.customers.tier}</th>
-                <th className="py-3.5 px-5 text-right">{t.customers.points}</th>
+                <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{t.customers.name}</th>
+                <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{t.customers.phone}</th>
+                <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{t.customers.email}</th>
+                <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{t.customers.tier}</th>
+                <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] text-right ds-tabular-nums">{t.customers.points}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -202,26 +207,26 @@ export const CustomersScreen: React.FC = () => {
                 </tr>
               ) : (
                 filtered.map((c) => (
-                  <tr key={c.id} className="hover:bg-background/80 transition-colors">
-                    <td className="py-3.5 px-5 font-bold text-text">
+                  <tr key={c.id} className="hover:bg-background/80 ds-transition-surface">
+                    <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] font-bold text-text">
                       {c.name}
                     </td>
-                    <td className="py-3.5 px-4 text-text/70 font-mono tabular-nums flex items-center gap-1.5">
-                      <Phone className="h-3 w-3 text-brand-text-secondary" />
+                    <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] text-text/70 font-mono ds-tabular-nums flex items-center gap-1.5">
+                      <Phone className="h-3 w-3 text-brand-text-secondary shrink-0" />
                       <span>{c.phone}</span>
                     </td>
-                    <td className="py-3.5 px-4 text-text/70">
+                    <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] text-text/70">
                       <span className="flex items-center gap-1.5">
-                        <Mail className="h-3 w-3 text-brand-text-secondary" />
+                        <Mail className="h-3 w-3 text-brand-text-secondary shrink-0" />
                         <span>{c.email}</span>
                       </span>
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)]">
                       <Badge variant={c.loyaltyTier === 'VIP' ? 'purple' : 'neutral'} size="sm">
                         {c.loyaltyTier}
                       </Badge>
                     </td>
-                    <td className="py-3.5 px-5 text-right font-mono tabular-nums font-bold text-primary">
+                    <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] text-right font-mono ds-tabular-nums font-bold text-primary">
                       {c.loyaltyPoints} {language === 'th' ? 'แต้ม' : 'pts'}
                     </td>
                   </tr>

@@ -197,3 +197,48 @@ test('Phase 2 operational screens adopt responsive tables, chart palette tokens,
   assert.match(kdsSource, /bg-cta hover:bg-cta-hover active:bg-cta-pressed text-cta-text/);
   assert.doesNotMatch(kdsSource, /<Timer[^>]*animate-spin/);
 });
+
+test('Phase 3 screens adopt accessible tables, CFD spacious white QR quiet zone, and Admin Console tokens', () => {
+  const shiftSource = readFileSync(resolve(process.cwd(), 'src/modules/shift/ShiftScreen.tsx'), 'utf8');
+  const customersSource = readFileSync(resolve(process.cwd(), 'src/modules/customers/CustomersScreen.tsx'), 'utf8');
+  const auditSource = readFileSync(resolve(process.cwd(), 'src/modules/audit/AuditScreen.tsx'), 'utf8');
+  const cfdSource = readFileSync(
+    resolve(process.cwd(), 'src/modules/customerDisplay/CustomerDisplayView.tsx'),
+    'utf8',
+  );
+  const adminLayoutSource = readFileSync(
+    resolve(process.cwd(), 'src/modules/admin/AdminConsoleLayout.tsx'),
+    'utf8',
+  );
+
+  // Shift, Customers, Audit: keyboard-scrollable table region, sticky thead, scope="col", density padding
+  for (const [name, src] of [
+    ['ShiftScreen', shiftSource],
+    ['CustomersScreen', customersSource],
+    ['AuditScreen', auditSource],
+  ] as const) {
+    assert.match(src, /tabIndex=\{0\}[\s\S]*?role="region"/, `${name} must expose keyboard-scrollable table region`);
+    assert.match(src, /z-\[var\(--ds-z-sticky\)\]/, `${name} must use sticky header z-index token`);
+    assert.match(src, /scope="col"/, `${name} must declare scope="col" on table headers`);
+    assert.match(src, /--ds-table-cell-pad-block/, `${name} must consume density table cell padding`);
+    assert.match(src, /ds-tabular-nums/, `${name} must apply tabular numerals`);
+  }
+
+  // Audit: keyboard row selection and 44px inspector close button
+  assert.match(auditSource, /aria-selected=\{isSelected\}/);
+  assert.match(auditSource, /min-h-\[var\(--ds-touch-min\)\]/);
+
+  // Customer Display (CFD): spacious density, 100dvh, explicit #ffffff QR quiet zone, display total token
+  assert.match(cfdSource, /data-density="spacious"/);
+  assert.match(cfdSource, /min-h-\[100dvh\]/);
+  assert.match(cfdSource, /bg-\[#ffffff\]/);
+  assert.match(cfdSource, /text-\[var\(--ds-type-display\)\]/);
+  assert.match(cfdSource, /aria-label=\{isFullscreen/);
+
+  // Admin Console: 100dvh, route-aware admin density, sidebar & header tokens, container workspace
+  assert.match(adminLayoutSource, /resolveDensityForRoute\(densityPreference,\s*'admin'\)/);
+  assert.match(adminLayoutSource, /data-density=\{adminDensity\}/);
+  assert.match(adminLayoutSource, /ds-container-workspace/);
+  assert.match(adminLayoutSource, /--ds-shell-sidebar-width/);
+  assert.match(adminLayoutSource, /--ds-z-header/);
+});

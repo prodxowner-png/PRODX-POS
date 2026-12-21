@@ -71,7 +71,10 @@ export const CustomerDisplayView: React.FC = () => {
   const hasItems = items.length > 0;
 
   return (
-    <div className="min-h-screen w-full bg-background text-text flex flex-col select-none font-sans overflow-hidden">
+    <div
+      data-density="spacious"
+      className="ds-container-workspace min-h-[100dvh] w-full bg-background text-text flex flex-col select-none font-sans overflow-hidden"
+    >
       {/* Top Banner Header */}
       <header className="h-20 px-6 sm:px-10 border-b border-border border-crisp bg-card flex items-center justify-between shrink-0">
         <div className="flex items-center gap-4">
@@ -85,24 +88,25 @@ export const CustomerDisplayView: React.FC = () => {
 
         <div className="flex items-center gap-4">
           {customer && (
-            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-semibold">
-              <UserCheck className="h-4 w-4 text-amber-400" />
+            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-warning-subtle border border-warning/30 text-warning-text text-xs font-semibold">
+              <UserCheck className="h-4 w-4 text-warning-text" />
               <span>{customer.name}</span>
-              <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-[11px] font-bold">
+              <span className="px-2 py-0.5 rounded-full bg-background/60 text-[11px] font-mono ds-tabular-nums font-bold">
                 {customer.loyaltyPoints} แต้ม
               </span>
             </div>
           )}
 
-          <div className="flex items-center gap-2 text-text/70 font-mono tabular-nums text-sm">
+          <div className="flex items-center gap-2 text-text/70 font-mono ds-tabular-nums text-sm">
             <Clock className="h-4 w-4 text-brand-text-secondary" />
             <span>{currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
           </div>
 
           <button
             type="button"
+            aria-label={isFullscreen ? 'Exit fullscreen display' : 'Enter fullscreen display'}
             onClick={toggleFullscreen}
-            className="p-2 rounded-lg border border-border bg-card hover:bg-background text-text/80 transition-colors cursor-pointer"
+            className="min-h-[var(--ds-touch-min)] min-w-[var(--ds-touch-min)] p-2 rounded-lg border border-brand-border-strong bg-card hover:bg-background text-text/80 flex items-center justify-center ds-transition-surface cursor-pointer"
             title="Fullscreen Mode"
           >
             {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
@@ -245,9 +249,9 @@ export const CustomerDisplayView: React.FC = () => {
 
               <div className="text-sm text-text/70">สแกนจ่ายผ่านแอปธนาคารทุกแห่ง</div>
 
-              {/* Simulated Authentic PromptPay QR Container */}
-              <div className="p-4 bg-white rounded-lg shadow-2xl inline-block relative border-4 border-[#003B70]">
-                <div className="w-56 h-56 flex flex-col items-center justify-center relative bg-white">
+              {/* Authentic PromptPay QR Container (explicit #ffffff quiet zone, immune to dark-mode bg-white override) */}
+              <div className="p-4 bg-[#ffffff] text-[#20242b] rounded-xl shadow-ds-3 inline-block relative border-4 border-[#003B70]">
+                <div className="w-56 h-56 flex flex-col items-center justify-center relative bg-[#ffffff]">
                   {/* PromptPay Header Monogram */}
                   <div className="text-[10px] font-black text-[#003B70] tracking-widest uppercase mb-1">
                     PROMPTPAY
@@ -255,9 +259,9 @@ export const CustomerDisplayView: React.FC = () => {
                   <img
                     src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=00020101021229370016A000000677010111011300668123456785802TH5303764540${(totals.grandTotal.amountInCents / 100).toFixed(2)}6304`}
                     alt="PromptPay QR Code"
-                    className="w-44 h-44 object-contain rounded-lg"
+                    className="w-44 h-44 aspect-square object-contain rounded-lg"
                   />
-                  <div className="text-[9px] font-bold text-text/70 mt-1">
+                  <div className="text-[9px] font-bold text-[#3a404a] mt-1">
                     บัญชี: {storeName}
                   </div>
                 </div>
@@ -265,7 +269,7 @@ export const CustomerDisplayView: React.FC = () => {
 
               <div className="space-y-1">
                 <div className="text-xs text-text/70">ยอดเงินที่ต้องชำระ (Amount Due)</div>
-                <div className="text-3xl font-black font-mono tabular-nums text-primary">
+                <div className="text-[var(--ds-type-3xl)] font-black font-mono ds-tabular-nums text-primary">
                   {formatMoney(totals.grandTotal)}
                 </div>
               </div>
@@ -273,22 +277,22 @@ export const CustomerDisplayView: React.FC = () => {
           ) : activePayment?.method === 'cash' ? (
             /* Cash Payment Status */
             <div className="flex-1 flex flex-col items-center justify-center text-center space-y-4">
-              <div className="w-16 h-16 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+              <div className="w-16 h-16 rounded-lg bg-success-subtle border border-success/30 flex items-center justify-center text-success-text">
                 <Banknote className="h-8 w-8" />
               </div>
-              <h4 className="text-xl font-bold text-text">ชำระด้วยเงินสด (Cash)</h4>
+              <h4 className="text-xl font-bold text-text ds-text-balance">ชำระด้วยเงินสด (Cash)</h4>
 
-              <div className="w-full max-w-xs space-y-2 p-4 rounded-lg bg-card border border-border border-crisp text-sm">
+              <div className="w-full max-w-xs space-y-2 p-4 rounded-lg bg-card border border-border border-crisp text-sm shadow-ds-1">
                 <div className="flex justify-between text-text/70">
                   <span>รับเงินสดมา</span>
-                  <span className="font-mono tabular-nums text-text font-bold">
+                  <span className="font-mono ds-tabular-nums text-text font-bold">
                     {activePayment.tenderedCents ? formatMoney(createMoney(activePayment.tenderedCents)) : formatMoney(totals.grandTotal)}
                   </span>
                 </div>
                 {activePayment.changeCents && activePayment.changeCents > 0 ? (
-                  <div className="flex justify-between text-amber-400 font-bold text-base pt-2 border-t border-border">
+                  <div className="flex justify-between text-warning-text font-bold text-base pt-2 border-t border-border">
                     <span>เงินทอน</span>
-                    <span className="font-mono tabular-nums">
+                    <span className="font-mono ds-tabular-nums">
                       {formatMoney(createMoney(activePayment.changeCents))}
                     </span>
                   </div>
@@ -304,27 +308,27 @@ export const CustomerDisplayView: React.FC = () => {
 
               <div className="space-y-2.5 text-sm">
                 <div className="flex justify-between text-text/70">
-                  <span>ยอดรวมสินค้า (<span className="font-mono tabular-nums">{totals.totalItemsCount}</span> ชิ้น)</span>
-                  <span className="font-mono tabular-nums text-text font-medium">{formatMoney(totals.grossSubtotal)}</span>
+                  <span>ยอดรวมสินค้า (<span className="font-mono ds-tabular-nums">{totals.totalItemsCount}</span> ชิ้น)</span>
+                  <span className="font-mono ds-tabular-nums text-text font-medium">{formatMoney(totals.grossSubtotal)}</span>
                 </div>
 
                 {totals.itemDiscounts.amountInCents > 0 && (
-                  <div className="flex justify-between text-rose-400 font-semibold">
+                  <div className="flex justify-between text-danger-text font-semibold">
                     <span>ส่วนลดรายการ</span>
-                    <span className="font-mono tabular-nums">-{formatMoney(totals.itemDiscounts)}</span>
+                    <span className="font-mono ds-tabular-nums">-{formatMoney(totals.itemDiscounts)}</span>
                   </div>
                 )}
 
                 {totals.orderDiscount.amountInCents > 0 && (
-                  <div className="flex justify-between text-rose-400 font-semibold">
+                  <div className="flex justify-between text-danger-text font-semibold">
                     <span>ส่วนลดท้ายบิล</span>
-                    <span className="font-mono tabular-nums">-{formatMoney(totals.orderDiscount)}</span>
+                    <span className="font-mono ds-tabular-nums">-{formatMoney(totals.orderDiscount)}</span>
                   </div>
                 )}
 
                 <div className="flex justify-between text-text/70">
                   <span>ภาษีมูลค่าเพิ่ม (VAT 7% รวมแล้ว)</span>
-                  <span className="font-mono tabular-nums text-text">{formatMoney(totals.totalTax)}</span>
+                  <span className="font-mono ds-tabular-nums text-text">{formatMoney(totals.totalTax)}</span>
                 </div>
               </div>
             </div>
@@ -332,11 +336,11 @@ export const CustomerDisplayView: React.FC = () => {
 
           {/* Large Grand Total Box */}
           <div className="mt-8 pt-6 border-t border-border border-crisp space-y-2">
-            <div className="flex justify-between items-baseline">
+            <div className="flex justify-between items-baseline gap-4">
               <span className="text-base font-bold text-text uppercase tracking-wide">
                 ยอดสุทธิ (Total Due)
               </span>
-              <span className="text-4xl sm:text-5xl font-black font-mono tabular-nums text-primary tracking-tight">
+              <span className="text-[var(--ds-type-display)] leading-none font-black font-mono ds-tabular-nums text-primary tracking-tight">
                 {formatMoney(totals.grandTotal)}
               </span>
             </div>
