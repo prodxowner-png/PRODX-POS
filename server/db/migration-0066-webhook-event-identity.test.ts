@@ -20,7 +20,7 @@ test('0066 records immutable webhook event identity collisions without storing r
   assert.match(migration, /CREATE INDEX IF NOT EXISTS prodx_payment_webhook_integrity_events_event_idx/);
   assert.match(migration, /ENABLE ROW LEVEL SECURITY/);
   assert.match(migration, /FORCE ROW LEVEL SECURITY/);
-  assert.match(migration, /CREATE POLICY prodx_app_tenant_isolation[\\s\\S]*?FOR ALL TO prodx_app/);
+  assert.match(migration, /CREATE POLICY prodx_app_tenant_isolation[\s\S]*?FOR ALL TO prodx_app/);
   assert.match(migration, /FOR INSERT TO PUBLIC[\s\S]*?WITH CHECK \(true\)/);
   assert.match(migration, /REVOKE ALL ON TABLE public\.prodx_payment_webhook_integrity_events FROM prodx_app/);
 });
@@ -32,11 +32,12 @@ test('0066 protects integrity evidence against UPDATE, DELETE, and TRUNCATE', ()
   assert.match(migration, /ENABLE ALWAYS TRIGGER prodx_payment_webhook_integrity_events_no_truncate_guard/);
   assert.match(migration, /RAISE EXCEPTION 'prodx_payment_webhook_integrity_events is append-only/);
   assert.equal((migration.match(/DROP TRIGGER IF EXISTS/g) ?? []).length, 2);
+  assert.match(migration, /DROP POLICY IF EXISTS prodx_app_tenant_isolation/);
   assert.match(migration, /DROP POLICY IF EXISTS prodx_payment_webhook_integrity_events_definer_insert/);
 });
 
 test('0066 atomically compares the complete event identity and records mismatches in the same transaction', () => {
-  assert.match(migration, /DROP FUNCTION public\.prodx_payment_webhook_record_event/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.prodx_payment_webhook_record_event_v2/);
   assert.match(migration, /RETURNS TABLE\(event_row_id UUID, inserted BOOLEAN, identity_conflict BOOLEAN\)/);
   assert.match(migration, /ON CONFLICT \(provider, provider_event_id\) DO NOTHING/);
   assert.match(migration, /FOR KEY SHARE/);
@@ -45,13 +46,16 @@ test('0066 atomically compares the complete event identity and records mismatche
   assert.match(migration, /v_stored_provider_reference IS DISTINCT FROM v_provider_reference/);
   assert.match(migration, /INSERT INTO public\.prodx_payment_webhook_integrity_events/);
   assert.match(migration, /RETURN QUERY SELECT v_id, FALSE, TRUE/);
-  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.prodx_payment_webhook_record_event[\s\S]*?TO prodx_app/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.prodx_payment_webhook_record_event_v2[\s\S]*?TO prodx_app/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.prodx_payment_webhook_record_event\([\s\S]*?RETURNS TABLE\(event_row_id UUID, inserted BOOLEAN\)/);
+  assert.doesNotMatch(migration, /DROP FUNCTION public\.prodx_payment_webhook_record_event/);
   assert.match(migration, /VALUES \('0066_payment_webhook_event_identity_integrity'\)/);
 });
 
-test('0066 keeps the new integrity table and RPC least-privileged', () => {
+test('0066 keeps the new integrity table and RPC least-privileged and replay-safe', () => {
   assert.match(migration, /REVOKE ALL ON TABLE public\.prodx_payment_webhook_integrity_events FROM PUBLIC/);
   assert.match(migration, /REVOKE ALL ON TABLE public\.prodx_payment_webhook_integrity_events FROM prodx_app/);
-  assert.match(migration, /REVOKE ALL ON FUNCTION public\.prodx_payment_webhook_record_event[\s\S]*?FROM PUBLIC/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.prodx_payment_webhook_record_event_v2[\s\S]*?FROM PUBLIC/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.prodx_payment_webhook_record_event\([\s\S]*?FROM PUBLIC/);
   assert.ok(migration.includes("ARRAY['anon', 'authenticated', 'service_role']"));
 });
