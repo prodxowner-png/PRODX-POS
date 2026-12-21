@@ -222,7 +222,7 @@ test('verify-postgres-backup-restore.sh and runbook cover all 36 migration-backe
     );
   }
   assert.match(runbook, /--no-owner --no-acl/);
-  assert.match(runbook, /full role\/credential backup/);
+  assert.match(runbook, /complete role\/credential backup/);
   assert.match(runbook, /reapplies migration/);
 });
 
