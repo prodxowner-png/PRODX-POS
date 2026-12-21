@@ -16,6 +16,7 @@ test('0066 records immutable webhook event identity collisions without storing r
   assert.match(migration, /incoming_event_type TEXT NOT NULL/);
   assert.match(migration, /stored_payload_sha256 TEXT NOT NULL/);
   assert.match(migration, /incoming_payload_sha256 TEXT NOT NULL/);
+  assert.match(migration, /UNIQUE \\(provider, provider_event_id, incoming_payload_sha256\\)/);
   assert.doesNotMatch(migration, /raw_payload|request_body|payload_json/i);
   assert.match(migration, /CREATE INDEX IF NOT EXISTS prodx_payment_webhook_integrity_events_event_idx/);
   assert.match(migration, /ENABLE ROW LEVEL SECURITY/);
