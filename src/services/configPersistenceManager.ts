@@ -1,3 +1,5 @@
+import { parseDensityPreference, type DensityPreference } from '../design-system/designSystemTokens';
+
 export interface AppConfiguration {
   branding: {
     customLogo: string | null;
@@ -6,6 +8,7 @@ export interface AppConfiguration {
   theme: {
     mode: 'light' | 'dark' | 'system';
     presetId: string;
+    density: DensityPreference;
   };
   hardware: {
     keyboardFocusCapture: boolean;
@@ -24,6 +27,7 @@ const DEFAULT_CONFIG: AppConfiguration = {
   theme: {
     mode: 'system',
     presetId: 'prodx_signature',
+    density: 'auto',
   },
   hardware: {
     keyboardFocusCapture: true,
@@ -62,7 +66,11 @@ class ConfigPersistenceManager {
         const parsed = JSON.parse(raw);
         return {
           branding: { ...DEFAULT_CONFIG.branding, ...parsed.branding },
-          theme: { ...DEFAULT_CONFIG.theme, ...parsed.theme },
+          theme: {
+            ...DEFAULT_CONFIG.theme,
+            ...parsed.theme,
+            density: parseDensityPreference(parsed.theme?.density),
+          },
           hardware: { ...DEFAULT_CONFIG.hardware, ...parsed.hardware },
           payments: { ...DEFAULT_CONFIG.payments, ...parsed.payments },
         };

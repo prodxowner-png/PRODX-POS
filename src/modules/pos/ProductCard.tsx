@@ -39,18 +39,18 @@ export const ProductCard = React.memo<ProductCardProps>(({ product, onAddToCart,
           }
         }
       }}
-      className={`group relative min-h-[128px] theme-btn-radius border-crisp border p-3.5 sm:p-4 text-left transition-all duration-300 select-none flex flex-col justify-between shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-card ${
+      className={`ds-container-card group relative min-h-[128px] theme-btn-radius border-crisp border p-[var(--ds-card-pad)] text-left ds-transition-tactile select-none flex flex-col justify-between shadow-ds-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-card ${
         isOutOfStock
           ? 'opacity-50 border-border bg-card/60 cursor-not-allowed'
           : isFocused
             ? 'ring-2 ring-primary border-primary bg-primary/10 cursor-pointer active-scale shadow-[0_0_20px_rgba(59,130,246,0.15)]'
-            : 'border-border bg-card hover:border-primary/50 hover:bg-card/80 hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] cursor-pointer active-scale'
+            : 'border-border bg-card hover:border-primary/50 hover:bg-card/80 hover:shadow-ds-2 cursor-pointer active-scale'
       }`}
     >
       {/* Top Details */}
       <div>
         <div className="flex items-start justify-between gap-1.5 mb-1.5 sm:mb-2">
-          <span className="text-mono-xs text-text/50 font-bold uppercase truncate">
+          <span className="text-mono-xs ds-tabular-nums text-text/50 font-bold uppercase truncate">
             {product.sku}
           </span>
 
@@ -62,11 +62,11 @@ export const ProductCard = React.memo<ProductCardProps>(({ product, onAddToCart,
           ) : isLowStock ? (
             <span className="text-label-xs px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 flex items-center gap-1 shrink-0">
               <AlertCircle className="h-3 w-3" />
-              <span className="font-mono">{product.currentStock}</span>
+              <span className="font-mono ds-tabular-nums">{product.currentStock}</span>
             </span>
           ) : (
             <span className="text-label-xs font-medium text-text/50 shrink-0">
-              <span className="font-mono">{product.currentStock}</span> {t.pos.inStock}
+              <span className="font-mono ds-tabular-nums">{product.currentStock}</span> {t.pos.inStock}
             </span>
           )}
         </div>
@@ -84,11 +84,11 @@ export const ProductCard = React.memo<ProductCardProps>(({ product, onAddToCart,
 
       {/* Bottom Price & Add Action */}
       <div className="mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-border border-crisp flex items-center justify-between gap-1">
-        <div className="text-mono-md font-bold text-primary truncate">
+        <div className="text-mono-md ds-tabular-nums font-bold text-primary truncate">
           {formatMoney(product.price)}
         </div>
 
-        <div className="h-10 w-10 theme-btn-radius bg-background border-crisp border border-border text-text/70 flex items-center justify-center group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-all shrink-0 shadow-2xs">
+        <div className="min-h-[var(--ds-touch-min)] min-w-[var(--ds-touch-min)] theme-btn-radius bg-background border-crisp border border-border text-text/70 flex items-center justify-center group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-all shrink-0 shadow-2xs">
           <Plus className="h-4 w-4" />
         </div>
       </div>

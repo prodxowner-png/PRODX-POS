@@ -8,8 +8,16 @@ import React, { createContext, useContext, useEffect, useState, useMemo } from '
 import ConfigPersistenceManager from '../services/configPersistenceManager';
 import { THEME_PRESETS, resolveLegacyPresetId, type ThemePreset } from './themePresets';
 import { buildThemeVariables } from './themeTokenAdapter';
+import {
+  applyDensityMode,
+  parseDensityPreference,
+  resolveDensityForRoute,
+  type DensityMode,
+  type DensityPreference,
+} from '../design-system/designSystemTokens';
 
 export { THEME_PRESETS, resolveLegacyPresetId, type ThemePreset } from './themePresets';
+export type { DensityMode, DensityPreference } from '../design-system/designSystemTokens';
 
 export type Theme = 'light' | 'dark';
 export type ThemeMode = 'light' | 'dark' | 'system';
@@ -23,6 +31,8 @@ interface ThemeContextType {
   activePresetId: string;
   currentPreset: ThemePreset;
   setPreset: (id: string) => void;
+  densityPreference: DensityPreference;
+  setDensityPreference: (density: DensityPreference) => void;
   customAccentColor: string | null;
   setCustomAccentColor: (color: string | null) => void;
   customLogo: string | null;
@@ -36,6 +46,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [activePresetId, setActivePresetId] = useState<string>(() => {
     const saved = ConfigPersistenceManager.getConfig().theme.presetId;
     return resolveLegacyPresetId(saved || 'prodx_signature');
+  });
+
+  const [densityPreference, setDensityPreferenceState] = useState<DensityPreference>(() => {
+    return parseDensityPreference(ConfigPersistenceManager.getConfig().theme.density);
   });
 
   const [customAccentColor, setCustomAccentColorState] = useState<string | null>(() => {
@@ -67,17 +81,21 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => mediaQuery.removeEventListener('change', handleChange);
   }, []);
 
-  // Synchronize theme across open tabs when localStorage changes
+  // Synchronize theme & density across open tabs when localStorage changes
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'PRODX_STORE_CONFIG_STATE') {
+      if (e.key === 'PRODX_STORE_CONFIG_STATE' || e.key === 'prodx_enterprise_config_v1') {
         const config = ConfigPersistenceManager.getConfig();
         if (config.theme?.presetId && config.theme.presetId !== activePresetId) {
           setActivePresetId(resolveLegacyPresetId(config.theme.presetId));
         }
         if (config.theme?.mode && config.theme.mode !== themeMode) {
           setThemeModeState(config.theme.mode);
+        }
+        const nextDensity = parseDensityPreference(config.theme?.density);
+        if (nextDensity !== densityPreference) {
+          setDensityPreferenceState(nextDensity);
         }
         if (config.branding?.customAccentColor !== undefined && config.branding.customAccentColor !== customAccentColor) {
           setCustomAccentColorState(config.branding.customAccentColor);
@@ -86,7 +104,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
-  }, [activePresetId, themeMode, customAccentColor]);
+  }, [activePresetId, themeMode, densityPreference, customAccentColor]);
 
   const currentPreset = useMemo(() => {
     return THEME_PRESETS.find((p) => p.id === activePresetId) || THEME_PRESETS[0];
@@ -103,6 +121,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       root.style.setProperty(property, value);
     }
 
+    applyDensityMode(resolveDensityForRoute(densityPreference), root);
+
     if (isDarkMode) {
       root.classList.add('dark');
     } else {
@@ -111,7 +131,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     // Persist current visual settings via the unified config manager
     ConfigPersistenceManager.updateConfig({
-      theme: { mode: themeMode, presetId: activePresetId },
+      theme: { mode: themeMode, presetId: activePresetId, density: densityPreference },
       branding: { customLogo, customAccentColor },
     });
 
@@ -122,7 +142,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } else {
       localStorage.removeItem('prodx_custom_accent_color');
     }
-  }, [theme, themeMode, activePresetId, customAccentColor, customLogo, currentPreset]);
+  }, [theme, themeMode, activePresetId, densityPreference, customAccentColor, customLogo, currentPreset]);
 
   const setThemeMode = (mode: ThemeMode) => {
     setThemeModeState(mode);
@@ -148,6 +168,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
+  const setDensityPreference = (density: DensityPreference) => {
+    setDensityPreferenceState(parseDensityPreference(density));
+  };
+
   const setCustomAccentColor = (color: string | null) => {
     setCustomAccentColorState(color);
   };
@@ -158,6 +182,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const resetAllThemeSettings = () => {
     setActivePresetId('prodx_signature');
+    setDensityPreferenceState('auto');
     setCustomAccentColorState(null);
     setCustomLogoState(null);
     setThemeModeState('light');
@@ -174,6 +199,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         activePresetId,
         currentPreset,
         setPreset,
+        densityPreference,
+        setDensityPreference,
         customAccentColor,
         setCustomAccentColor,
         customLogo,
@@ -200,6 +227,8 @@ export function useTheme(): ThemeContextType {
       activePresetId: resolveLegacyPresetId(cfg.theme?.presetId || fallbackPreset.id),
       currentPreset: fallbackPreset,
       setPreset: () => {},
+      densityPreference: parseDensityPreference(cfg.theme?.density),
+      setDensityPreference: () => {},
       customAccentColor: cfg.branding?.customAccentColor ?? null,
       setCustomAccentColor: () => {},
       customLogo: cfg.branding?.customLogo ?? null,

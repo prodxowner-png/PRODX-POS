@@ -257,10 +257,10 @@ export const SupervisorAuthModal: React.FC<SupervisorAuthModalProps> = ({
         </div>
       }
     >
-      <div className="space-y-4 select-none">
+      <div data-density="spacious" className="space-y-4 select-none">
         {/* Action Target Banner */}
         <div className="p-3 rounded-lg border border-amber-500/20 bg-amber-500/10 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2.5">
-          <ShieldAlert className="h-4.5 w-4.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <ShieldAlert className="h-4.5 w-4.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="space-y-1">
             <span className="font-semibold">
               {language === 'th' ? 'รายการที่ต้องขออนุมัติ:' : 'Action pending approval:'}
@@ -273,13 +273,13 @@ export const SupervisorAuthModal: React.FC<SupervisorAuthModalProps> = ({
 
         {/* Supervisor Selection Chips */}
         <div>
-          <label className="text-[11px] font-semibold text-text/60 uppercase tracking-wider block mb-1.5">
+          <label className="text-[11px] font-semibold text-brand-text-secondary uppercase tracking-wider block mb-1.5">
             {language === 'th' ? 'เลือกผู้อนุมัติ (Supervisor):' : 'Select Authorizing Supervisor:'}
           </label>
           {isLoadingSupervisors ? (
-            <p className="text-xs text-text/60 py-3">{language === 'th' ? 'กำลังโหลดรายชื่อผู้จัดการ...' : 'Loading eligible supervisors...'}</p>
+            <p className="text-xs text-brand-text-secondary py-3">{language === 'th' ? 'กำลังโหลดรายชื่อผู้จัดการ...' : 'Loading eligible supervisors...'}</p>
           ) : eligibleSupervisors.length === 0 ? (
-            <p className="text-xs text-rose-600 dark:text-rose-400 py-3">{language === 'th' ? 'ไม่พบผู้จัดการที่มีสิทธิ์ในสาขานี้' : 'No eligible supervisors are available for this store.'}</p>
+            <p className="text-xs text-rose-600 dark:text-rose-400 py-3" role="alert">{language === 'th' ? 'ไม่พบผู้จัดการที่มีสิทธิ์ในสาขานี้' : 'No eligible supervisors are available for this store.'}</p>
           ) : (
           <div className="grid grid-cols-2 gap-2">
             {eligibleSupervisors.map((sup) => {
@@ -288,13 +288,14 @@ export const SupervisorAuthModal: React.FC<SupervisorAuthModalProps> = ({
                 <button
                   key={sup.id}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => {
                     setSelectedSupervisor(sup);
                     setSupervisorEmail('');
                     setPin('');
                     setErrorMsg(null);
                   }}
-                  className={`p-2.5 rounded-lg border text-left flex items-center justify-between cursor-pointer transition-all ${
+                  className={`min-h-[var(--ds-touch-min)] p-2.5 rounded-lg border text-left flex items-center justify-between cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                     isSelected
                       ? 'border-primary bg-primary/10 ring-1 ring-primary'
                       : 'border-border border-crisp hover:bg-background/60'
@@ -304,11 +305,11 @@ export const SupervisorAuthModal: React.FC<SupervisorAuthModalProps> = ({
                     <div className="text-xs font-semibold text-text truncate">
                       {sup.name}
                     </div>
-                    <div className="text-[10px] text-text/60 capitalize">
+                    <div className="text-[10px] text-brand-text-secondary ds-tabular-nums capitalize">
                       {sup.role} ({sup.employeeCode})
                     </div>
                   </div>
-                  {isSelected && <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />}
+                  {isSelected && <CheckCircle2 className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />}
                 </button>
               );
             })}
@@ -331,7 +332,7 @@ export const SupervisorAuthModal: React.FC<SupervisorAuthModalProps> = ({
                 autoComplete="username"
                 autoCapitalize="none"
                 spellCheck={false}
-                className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary"
+                className="min-h-[var(--ds-control-min-block)] w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
                 placeholder="name@example.com"
               />
             </div>
@@ -348,10 +349,10 @@ export const SupervisorAuthModal: React.FC<SupervisorAuthModalProps> = ({
               autoComplete="current-password"
               autoCapitalize="none"
               spellCheck={false}
-              className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary"
+              className="min-h-[var(--ds-control-min-block)] w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
               placeholder={language === 'th' ? 'กรอกรหัสผ่านผู้จัดการ' : 'Enter supervisor account password'}
             />
-            {errorMsg && <div className="text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1"><AlertCircle className="h-3.5 w-3.5" /><span>{errorMsg}</span></div>}
+            {errorMsg && <div role="alert" className="text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1"><AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span>{errorMsg}</span></div>}
             <p className="text-[11px] text-brand-text-secondary">{language === 'th' ? 'เซิร์ฟเวอร์จะตรวจสอบอีเมล รหัสผ่าน ตัวตน และสิทธิ์อนุมัติทุกครั้ง' : 'The server verifies the email, password, identity, and approval permission for every request.'}</p>
             </div>
           </div>
@@ -360,7 +361,7 @@ export const SupervisorAuthModal: React.FC<SupervisorAuthModalProps> = ({
             {/* PIN Input Indicator */}
             <div className="text-center py-2 space-y-2">
               <div className="flex justify-center items-center gap-2">
-                <Lock className="h-4 w-4 text-brand-text-secondary" />
+                <Lock className="h-4 w-4 text-brand-text-secondary" aria-hidden="true" />
                 <span className="text-xs font-semibold text-text/80">
                   {language === 'th' ? 'ใส่รหัส PIN 4-6 หลัก' : 'Enter 4-6 Digit Security PIN'}
                 </span>
@@ -372,7 +373,7 @@ export const SupervisorAuthModal: React.FC<SupervisorAuthModalProps> = ({
                 })}
               </div>
               {errorMsg ? (
-                <div className="text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center justify-center gap-1"><AlertCircle className="h-3.5 w-3.5" /><span>{errorMsg}</span></div>
+                <div role="alert" className="text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center justify-center gap-1"><AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span>{errorMsg}</span></div>
               ) : (
                 <div className="text-[11px] text-brand-text-secondary">{language === 'th' ? (import.meta.env.DEV ? 'คำใบ้ทดสอบ: Admin = 1234, Manager = 5678' : 'การอนุมัติจะตรวจสอบกับเซิร์ฟเวอร์') : (import.meta.env.DEV ? 'Demo Hint: Admin = 1234, Manager = 5678' : 'Supervisor authorization is verified by the server')}</div>
               )}
@@ -380,11 +381,11 @@ export const SupervisorAuthModal: React.FC<SupervisorAuthModalProps> = ({
             {/* Numeric Keypad */}
             <div className="grid grid-cols-3 gap-2 max-w-xs mx-auto">
               {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
-                <button key={digit} type="button" onClick={() => handleKeyPress(digit)} className="h-11 rounded-lg bg-background hover:bg-background dark:hover:bg-slate-700 active:bg-primary active:text-primary-foreground font-mono tabular-nums font-semibold text-sm text-text border border-border border-crisp transition-all cursor-pointer shadow-2xs">{digit}</button>
+                <button key={digit} type="button" onClick={() => handleKeyPress(digit)} className="min-h-[var(--ds-touch-min)] rounded-xl bg-background hover:bg-background dark:hover:bg-slate-700 active:bg-primary active:text-primary-foreground font-mono ds-tabular-nums font-semibold text-sm text-text border border-border border-crisp transition-all cursor-pointer shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta">{digit}</button>
               ))}
-              <button type="button" onClick={handleClear} className="h-11 rounded-lg bg-background hover:bg-background dark:hover:bg-slate-700 text-xs font-semibold text-text/70 border border-border border-crisp transition-all cursor-pointer">{language === 'th' ? 'ล้าง' : 'Clear'}</button>
-              <button type="button" onClick={() => handleKeyPress('0')} className="h-11 rounded-lg bg-background hover:bg-background dark:hover:bg-slate-700 active:bg-primary active:text-primary-foreground font-mono tabular-nums font-semibold text-sm text-text border border-border border-crisp transition-all cursor-pointer shadow-2xs">0</button>
-              <button type="button" onClick={handleDelete} className="h-11 rounded-lg bg-background hover:bg-background dark:hover:bg-slate-700 flex items-center justify-center text-text/70 border border-border border-crisp transition-all cursor-pointer"><Delete className="h-4 w-4" /></button>
+              <button type="button" onClick={handleClear} className="min-h-[var(--ds-touch-min)] rounded-xl bg-background hover:bg-background dark:hover:bg-slate-700 text-xs font-semibold text-brand-text-secondary border border-border border-crisp transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta">{language === 'th' ? 'ล้าง' : 'Clear'}</button>
+              <button type="button" onClick={() => handleKeyPress('0')} className="min-h-[var(--ds-touch-min)] rounded-xl bg-background hover:bg-background dark:hover:bg-slate-700 active:bg-primary active:text-primary-foreground font-mono ds-tabular-nums font-semibold text-sm text-text border border-border border-crisp transition-all cursor-pointer shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta">0</button>
+              <button type="button" onClick={handleDelete} aria-label={language === 'th' ? 'ลบตัวเลขล่าสุด' : 'Delete last digit'} className="min-h-[var(--ds-touch-min)] rounded-xl bg-background hover:bg-background dark:hover:bg-slate-700 flex items-center justify-center text-brand-text-secondary border border-border border-crisp transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"><Delete className="h-4 w-4" aria-hidden="true" /></button>
             </div>
           </>
         )}
@@ -396,13 +397,13 @@ export const SupervisorAuthModal: React.FC<SupervisorAuthModalProps> = ({
             type="button"
             onClick={handlePasskeyOverride}
             disabled={isVerifyingPasskey}
-            className="w-full h-11 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98 shadow-xs"
+            className="w-full min-h-[var(--ds-touch-min)] rounded-xl bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
           >
             {isVerifyingPasskey ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
             ) : (
               <>
-                <Fingerprint className="w-4 h-4" />
+                <Fingerprint className="w-4 h-4" aria-hidden="true" />
                 <span>
                   {language === 'th'
                     ? 'อนุมัติด้วยชีวมิติผู้จัดการ (Passkey)'

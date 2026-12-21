@@ -1089,7 +1089,7 @@ export const HardwareStatusDashboard: React.FC = () => {
                 onClick={() => setLogFilterDevice('printer')}
                 className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors cursor-pointer flex items-center gap-1 shrink-0 ${
                   logFilterDevice === 'printer'
-                    ? 'bg-amber-600 text-white'
+                    ? 'bg-cta text-cta-text'
                     : 'bg-card border border-border text-text/70 hover:text-text'
                 }`}
               >

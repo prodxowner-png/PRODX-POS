@@ -1681,30 +1681,36 @@ export const InventoryScreen: React.FC = () => {
             /* ================================================================ */
             /* RESPONSIVE TABLE VIEW                                            */
             /* ================================================================ */
-            <Card>
-              <div className="w-full overflow-x-auto rounded-lg border border-border bg-card">
+            <Card className="shadow-ds-1">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label={language === 'th' ? 'ตารางรายการสินค้าและสต็อก' : 'Inventory table'}
+                className="ds-container-panel w-full overflow-x-auto rounded-lg border border-border bg-card"
+              >
                 <table className="w-full text-left text-xs border-collapse">
-                  <thead>
+                  <thead className="sticky top-0 z-[var(--ds-z-sticky)] bg-background">
                     <tr className="border-b border-border border-crisp text-text/60 bg-background font-medium">
-                      <th className="py-3.5 px-5">
+                      <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">
                         <div className="flex items-center gap-2.5">
                           <input
                             type="checkbox"
+                            aria-label={language === 'th' ? 'เลือกสินค้าทั้งหมด' : 'Select all products'}
                             checked={selectedProductIds.length > 0 && selectedProductIds.length === filteredProducts.length}
                             onChange={handleToggleSelectAll}
-                            className="rounded border-border text-primary focus:ring-primary h-4 w-4"
+                            className="rounded border-border text-primary focus:ring-primary h-4 w-4 cursor-pointer"
                           />
                           <span>{t.inventory.sku} / Barcode</span>
                         </div>
                       </th>
-                      <th className="py-3.5 px-4">{t.inventory.productName}</th>
-                      <th className="py-3.5 px-4">{t.inventory.retailPrice}</th>
-                      <th className="py-3.5 px-4">{t.inventory.costPrice}</th>
-                      <th className="py-3.5 px-4">{t.inventory.margin}</th>
-                      <th className="py-3.5 px-4">{t.inventory.stockStatus}</th>
-                      <th className="py-3.5 px-4">{t.inventory.minAlert}</th>
-                      <th className="py-3.5 px-4">{language === 'th' ? 'ความเร็วขาย / คาดการณ์' : 'Velocity & Horizon'}</th>
-                      <th className="py-3.5 px-5 text-right">{language === 'th' ? 'จัดการ' : 'Actions'}</th>
+                      <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{t.inventory.productName}</th>
+                      <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{t.inventory.retailPrice}</th>
+                      <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{t.inventory.costPrice}</th>
+                      <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{t.inventory.margin}</th>
+                      <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{t.inventory.stockStatus}</th>
+                      <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{t.inventory.minAlert}</th>
+                      <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{language === 'th' ? 'ความเร็วขาย / คาดการณ์' : 'Velocity & Horizon'}</th>
+                      <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] text-right ds-text-balance">{language === 'th' ? 'จัดการ' : 'Actions'}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -1719,7 +1725,7 @@ export const InventoryScreen: React.FC = () => {
                       return (
                         <tr
                           key={p.id}
-                          className={`transition-colors ${
+                          className={`ds-transition-surface ${
                             isHighlighted
                               ? 'bg-amber-500/10 dark:bg-amber-950/40 hover:bg-amber-500/15 dark:hover:bg-amber-900/50 border-l-4 border-l-amber-500 shadow-2xs'
                               : selectedProductIds.includes(p.id)
@@ -1727,10 +1733,11 @@ export const InventoryScreen: React.FC = () => {
                               : 'hover:bg-muted'
                           }`}
                         >
-                          <td className="py-3.5 px-5 font-mono tabular-nums">
+                          <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] font-mono ds-tabular-nums">
                             <div className="flex items-center gap-2.5">
                               <input
                                 type="checkbox"
+                                aria-label={language === 'th' ? `เลือกสินค้า ${p.name}` : `Select product ${p.name}`}
                                 checked={selectedProductIds.includes(p.id)}
                                 onChange={(e) => {
                                   e.stopPropagation();
@@ -1746,7 +1753,7 @@ export const InventoryScreen: React.FC = () => {
                               </div>
                             </div>
                           </td>
-                          <td className="py-3.5 px-4 font-semibold text-text">
+                          <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] font-semibold text-text">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span>{p.name}</span>
                               {isHighlighted && (
@@ -1758,10 +1765,10 @@ export const InventoryScreen: React.FC = () => {
                             </div>
                             <div className="text-[10px] text-text/60 line-clamp-1">{p.description}</div>
                           </td>
-                          <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-text">
+                          <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] font-mono ds-tabular-nums font-bold text-text">
                             {formatMoney(p.price)}
                           </td>
-                          <td className="py-3.5 px-4 font-mono tabular-nums text-text/60">
+                          <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] font-mono ds-tabular-nums text-text/60">
                             {formatMoney(p.costPrice)}
                           </td>
                           <td className="py-3.5 px-4 font-mono tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">

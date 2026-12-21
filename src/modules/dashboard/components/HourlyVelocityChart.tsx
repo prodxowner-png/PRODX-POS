@@ -609,9 +609,9 @@ export const HourlyVelocityChart: React.FC<HourlyVelocityChartProps> = ({
                           ? peakPoint.units
                           : peakPoint.orders
                       }
-                      stroke="var(--success)"
+                      stroke="var(--ds-chart-5)"
                       strokeDasharray="4 4"
-                      strokeOpacity={0.4}
+                      strokeOpacity={0.5}
                     />
                   )}
 
@@ -619,17 +619,17 @@ export const HourlyVelocityChart: React.FC<HourlyVelocityChartProps> = ({
                     type="monotone"
                     dataKey={activeMetricKey}
                     name={activeMetricLabel}
-                    stroke="var(--primary-color)"
+                    stroke="var(--ds-chart-1)"
                     strokeWidth={2.5}
                     dot={{
                       r: 4,
                       fill: 'var(--card-color)',
-                      stroke: 'var(--primary-color)',
+                      stroke: 'var(--ds-chart-1)',
                       strokeWidth: 2,
                     }}
                     activeDot={{
                       r: 6,
-                      fill: 'var(--primary-color)',
+                      fill: 'var(--ds-chart-1)',
                       stroke: 'var(--text-color)',
                       strokeWidth: 2,
                     }}
@@ -678,30 +678,30 @@ export const HourlyVelocityChart: React.FC<HourlyVelocityChartProps> = ({
                     type="monotone"
                     dataKey="priorMonthSales"
                     name={momMetrics.priorMonthName}
-                    stroke="var(--chart-purple)"
+                    stroke="var(--ds-chart-3)"
                     strokeWidth={2}
                     strokeDasharray="4 4"
                     dot={false}
-                    activeDot={{ r: 5, fill: 'var(--chart-purple)' }}
+                    activeDot={{ r: 5, fill: 'var(--ds-chart-3)' }}
                     animationDuration={600}
                   />
 
-                  {/* Current Month Line (Solid Primary Blue) */}
+                  {/* Current Month Line (Solid Primary Brand) */}
                   <Line
                     type="monotone"
                     dataKey="currentMonthSales"
                     name={momMetrics.currentMonthName}
-                    stroke="var(--primary-color)"
+                    stroke="var(--ds-chart-1)"
                     strokeWidth={2.5}
                     dot={{
                       r: 3.5,
                       fill: 'var(--card-color)',
-                      stroke: 'var(--primary-color)',
+                      stroke: 'var(--ds-chart-1)',
                       strokeWidth: 2,
                     }}
                     activeDot={{
                       r: 6,
-                      fill: 'var(--primary-color)',
+                      fill: 'var(--ds-chart-1)',
                       stroke: 'var(--text-color)',
                       strokeWidth: 2,
                     }}

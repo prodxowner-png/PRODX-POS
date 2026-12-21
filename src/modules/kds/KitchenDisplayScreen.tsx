@@ -170,32 +170,48 @@ export const KitchenDisplayScreen: React.FC = () => {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const getUrgencyColor = (createdIso: string) => {
+  const getUrgencyState = (createdIso: string) => {
     const elapsedMins = (now - new Date(createdIso).getTime()) / 60000;
-    if (elapsedMins >= 15) return 'bg-rose-500/10 border-rose-500/40 text-rose-600 dark:text-rose-400';
-    if (elapsedMins >= 8) return 'bg-amber-500/10 border-amber-500/40 text-amber-600 dark:text-amber-400';
-    return 'bg-emerald-500/10 border-emerald-500/40 text-emerald-600 dark:text-emerald-400';
+    if (elapsedMins >= 15) {
+      return {
+        level: 'overdue' as const,
+        bannerClass: 'bg-danger-subtle border-danger/40 text-danger-text',
+        borderClass: 'border-l-4 border-l-danger',
+      };
+    }
+    if (elapsedMins >= 8) {
+      return {
+        level: 'warning' as const,
+        bannerClass: 'bg-warning-subtle border-warning/40 text-warning-text',
+        borderClass: 'border-l-4 border-l-warning',
+      };
+    }
+    return {
+      level: 'ontime' as const,
+      bannerClass: 'bg-success-subtle border-success/40 text-success-text',
+      borderClass: 'border-l-4 border-l-success',
+    };
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6 bg-background text-text no-scrollbar">
+    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto p-[var(--ds-panel-pad)] space-y-[var(--ds-section-gap)] bg-background text-text no-scrollbar">
       {/* KDS Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/50">
         <div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-warning-subtle text-warning-text border border-warning/30">
               <ChefHat className="h-3.5 w-3.5" />
               <span>{language === 'th' ? 'ระบบจอแสดงรายการในครัว (KDS Live)' : 'Kitchen Display System'}</span>
             </span>
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-500">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-success-text">
+              <span className="w-1.5 h-1.5 rounded-full bg-success motion-safe:animate-pulse" />
               <span>{language === 'th' ? 'อัปเดตเรียลไทม์' : 'Real-time Ticket Sync'}</span>
             </span>
           </div>
-          <h1 className="text-2xl font-black tracking-tight text-text mt-1">
+          <h1 className="text-2xl font-black tracking-tight text-text mt-1 ds-text-balance">
             {language === 'th' ? 'จอแสดงออเดอร์ห้องครัว & บาร์' : 'Kitchen & Preparation Orders'}
           </h1>
-          <p className="text-xs text-text/60 mt-0.5">
+          <p className="text-xs text-text/60 mt-0.5 ds-text-pretty">
             {language === 'th'
               ? 'จัดการสถานะการปรุงอาหาร ติดตามเวลารอ และแจ้งเตือนเสิร์ฟหน้าร้าน'
               : 'Track order preparation tickets, cooking timer velocity, and dispatch alerts.'}
@@ -206,10 +222,11 @@ export const KitchenDisplayScreen: React.FC = () => {
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
+            aria-pressed={!isMuted}
             onClick={() => setIsMuted(!isMuted)}
-            className={`min-h-[42px] px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs ${
+            className={`min-h-[var(--ds-touch-min)] px-3.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 ds-transition-surface cursor-pointer shadow-ds-1 ${
               isMuted
-                ? 'bg-card border-border text-brand-text-secondary hover:text-text'
+                ? 'bg-card border-brand-border-strong text-brand-text-secondary hover:text-text'
                 : 'bg-primary/10 border-primary/30 text-primary'
             }`}
           >
@@ -222,9 +239,9 @@ export const KitchenDisplayScreen: React.FC = () => {
           <button
             type="button"
             onClick={loadOrders}
-            className="min-h-[42px] px-3.5 rounded-xl border border-border bg-card hover:bg-background text-text text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
+            className="min-h-[var(--ds-touch-min)] px-3.5 rounded-xl border border-brand-border-strong bg-card hover:bg-background text-text text-xs font-bold flex items-center gap-1.5 ds-transition-surface cursor-pointer shadow-ds-1"
           >
-            <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin text-primary' : 'text-text/60'}`} />
+            <RefreshCw className={`h-4 w-4 ${isLoading ? 'motion-safe:animate-spin text-primary' : 'text-text/60'}`} />
             <span className="hidden sm:inline">{language === 'th' ? 'รีเฟรช' : 'Refresh'}</span>
           </button>
         </div>
@@ -233,7 +250,11 @@ export const KitchenDisplayScreen: React.FC = () => {
       {/* Filter Tabs & Search Row */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         {/* Status Segmented Buttons */}
-        <div className="flex items-center gap-1.5 p-1 bg-card rounded-xl border border-border overflow-x-auto no-scrollbar">
+        <div
+          role="tablist"
+          aria-label={language === 'th' ? 'ตัวกรองสถานะออเดอร์ในครัว' : 'Kitchen ticket status filters'}
+          className="flex items-center gap-1.5 p-1 bg-card rounded-xl border border-border overflow-x-auto no-scrollbar"
+        >
           {[
             { id: 'active', label: language === 'th' ? 'ออเดอร์ในครัว' : 'Active Kitchen', count: activeTickets.length },
             { id: 'preparing', label: language === 'th' ? 'กำลังปรุง' : 'Cooking', count: orders.filter((o) => kdsStates[o.id]?.status === 'preparing').length },
@@ -245,16 +266,18 @@ export const KitchenDisplayScreen: React.FC = () => {
               <button
                 key={tab.id}
                 type="button"
+                role="tab"
+                aria-selected={isSel}
                 onClick={() => setFilterTab(tab.id as any)}
-                className={`py-2 px-3.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-2 ${
+                className={`min-h-[var(--ds-touch-min)] py-2 px-3.5 rounded-lg text-xs font-bold whitespace-nowrap ds-transition-surface cursor-pointer flex items-center gap-2 ${
                   isSel
-                    ? 'bg-primary text-primary-foreground shadow-2xs'
+                    ? 'bg-primary text-primary-foreground shadow-ds-1'
                     : 'text-text/70 hover:text-text hover:bg-background'
                 }`}
               >
                 <span>{tab.label}</span>
                 <span
-                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums ${
+                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ds-tabular-nums ${
                     isSel ? 'bg-white/20 text-white' : 'bg-background border border-border text-text/60'
                   }`}
                 >
@@ -270,19 +293,20 @@ export const KitchenDisplayScreen: React.FC = () => {
           <Search className="h-4 w-4 text-brand-text-secondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
+            aria-label={language === 'th' ? 'ค้นหาเลขบิลหรือเมนูในครัว' : 'Filter kitchen ticket or item'}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={language === 'th' ? 'ค้นหาเลขบิล หรือเมนู...' : 'Filter ticket or item...'}
-            className="w-full h-10 pl-9 pr-3 rounded-xl border border-border bg-card text-xs text-text placeholder-text/40 focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full min-h-[var(--ds-touch-min)] pl-9 pr-3 rounded-xl border border-brand-border-strong bg-card text-xs text-text placeholder-text/40 focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
       </div>
 
       {/* Kitchen Order Tickets Grid */}
       {isLoading && activeTickets.length === 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-[var(--ds-grid-gap)]">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-64 rounded-2xl border border-border bg-card p-4 animate-pulse space-y-3">
+            <div key={i} className="h-64 rounded-2xl border border-border bg-card p-[var(--ds-card-pad)] motion-safe:animate-pulse space-y-3">
               <div className="h-6 bg-background rounded w-1/3" />
               <div className="h-4 bg-background rounded w-2/3" />
               <div className="h-32 bg-background rounded w-full" />
@@ -290,21 +314,21 @@ export const KitchenDisplayScreen: React.FC = () => {
           ))}
         </div>
       ) : activeTickets.length === 0 ? (
-        <div className="p-12 rounded-2xl border border-border bg-card text-center max-w-md mx-auto my-8 space-y-3">
-          <div className="h-14 w-14 rounded-full bg-emerald-500/10 text-emerald-500 flex items-center justify-center mx-auto">
+        <div className="p-12 rounded-2xl border border-border bg-card shadow-ds-1 text-center max-w-md mx-auto my-8 space-y-3">
+          <div className="h-14 w-14 rounded-full bg-success-subtle text-success-text flex items-center justify-center mx-auto">
             <CheckCheck className="h-8 w-8" />
           </div>
-          <h3 className="text-base font-bold text-text">
+          <h3 className="text-base font-bold text-text ds-text-balance">
             {language === 'th' ? 'ไม่มีออเดอร์ค้างในครัว' : 'All Kitchen Tickets Clear!'}
           </h3>
-          <p className="text-xs text-text/60">
+          <p className="text-xs text-text/60 ds-text-pretty">
             {language === 'th'
               ? 'ทุกรายการได้รับการปรุงและเสิร์ฟเรียบร้อยแล้ว ออเดอร์ใหม่จะปรากฏที่นี่อัตโนมัติ'
               : 'No pending orders waiting for kitchen preparation.'}
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 content-start">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-[var(--ds-grid-gap)] content-start">
           {activeTickets.map((ticket) => {
             const state = kdsStates[ticket.id] || {
               orderId: ticket.id,
@@ -314,41 +338,46 @@ export const KitchenDisplayScreen: React.FC = () => {
 
             const isPreparing = state.status === 'preparing';
             const isReady = state.status === 'ready';
-            const isServed = state.status === 'served';
-            const urgencyClass = getUrgencyColor(ticket.createdAt);
+            const urgency = getUrgencyState(ticket.createdAt);
 
             return (
               <div
                 key={ticket.id}
-                className={`rounded-2xl border bg-card flex flex-col justify-between shadow-2xs transition-all overflow-hidden ${
+                className={`ds-container-card rounded-2xl border bg-card flex flex-col justify-between shadow-ds-1 ds-transition-surface overflow-hidden ${urgency.borderClass} ${
                   isReady
-                    ? 'border-emerald-500/60 ring-2 ring-emerald-500/20'
+                    ? 'border-success/60 ring-2 ring-success/20'
                     : isPreparing
-                    ? 'border-amber-500/60'
+                    ? 'border-warning/60'
                     : 'border-border'
                 }`}
               >
                 {/* Ticket Top Banner */}
-                <div className={`p-3.5 border-b border-border flex items-center justify-between ${urgencyClass}`}>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono tabular-nums font-black text-sm text-text">
+                <div className={`p-3.5 border-b border-border flex items-center justify-between gap-2 ${urgency.bannerClass}`}>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-mono ds-tabular-nums font-black text-base text-text">
                         {ticket.orderNumber}
                       </span>
+                      {urgency.level === 'overdue' && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-danger text-white">
+                          <AlertCircle className="h-3 w-3 shrink-0" />
+                          <span>{language === 'th' ? 'เกินเวลา' : 'OVERDUE'}</span>
+                        </span>
+                      )}
                       {ticket.customer && (
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-background border border-border text-text/80 truncate max-w-[120px]">
                           {ticket.customer.name}
                         </span>
                       )}
                     </div>
-                    <div className="text-[10px] text-text/60 font-mono tabular-nums mt-0.5">
+                    <div className="text-[10px] text-text/60 font-mono ds-tabular-nums mt-0.5">
                       {new Date(ticket.createdAt).toLocaleTimeString()} · {ticket.registerId}
                     </div>
                   </div>
 
-                  {/* Elapsed Timer Counter */}
-                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-background border border-border font-mono tabular-nums font-bold text-xs shadow-2xs">
-                    <Timer className="h-3.5 w-3.5 text-amber-500 animate-spin" />
+                  {/* Elapsed Timer Counter (static icon: WCAG 2.3.1 & reduced-motion safe) */}
+                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-background border border-border font-mono ds-tabular-nums font-bold text-xs shadow-ds-1 shrink-0">
+                    <Timer className="h-3.5 w-3.5 text-warning-text shrink-0" />
                     <span>{formatElapsed(ticket.createdAt)}</span>
                   </div>
                 </div>
@@ -363,6 +392,7 @@ export const KitchenDisplayScreen: React.FC = () => {
                       <button
                         key={item.lineId}
                         type="button"
+                        aria-pressed={isItemDone}
                         onClick={() =>
                           handleUpdateItemStatus(
                             ticket.id,
@@ -370,21 +400,21 @@ export const KitchenDisplayScreen: React.FC = () => {
                             isItemDone ? 'pending' : 'ready'
                           )
                         }
-                        className={`w-full text-left p-2.5 rounded-xl border text-xs flex items-start justify-between gap-2 transition-all cursor-pointer ${
+                        className={`w-full min-h-[var(--ds-touch-min)] text-left p-2.5 rounded-xl border text-xs flex items-start justify-between gap-2 ds-transition-surface cursor-pointer ${
                           isItemDone
-                            ? 'bg-emerald-500/10 border-emerald-500/30 text-brand-text-secondary line-through'
+                            ? 'bg-success-subtle border-success/30 text-brand-text-secondary line-through'
                             : 'bg-background border-border hover:border-primary/40 text-text'
                         }`}
                       >
                         <div className="min-w-0 flex-1">
                           <div className="font-bold flex items-center gap-1.5">
-                            <span className="font-mono tabular-nums font-black text-primary text-sm shrink-0">
+                            <span className="font-mono ds-tabular-nums font-black text-primary text-sm shrink-0">
                               {item.quantity}x
                             </span>
                             <span className="truncate">{item.product.name}</span>
                           </div>
                           {((item as any).notes || item.product.description) && (
-                            <div className="text-[10px] text-rose-500 font-bold mt-0.5 truncate">
+                            <div className="text-[10px] text-danger-text font-bold mt-0.5 truncate">
                               * {(item as any).notes || item.product.description}
                             </div>
                           )}
@@ -392,7 +422,7 @@ export const KitchenDisplayScreen: React.FC = () => {
 
                         <div
                           className={`p-1 rounded-md shrink-0 ${
-                            isItemDone ? 'bg-emerald-500 text-white' : 'bg-card border border-border text-brand-text-secondary'
+                            isItemDone ? 'bg-success text-white' : 'bg-card border border-border text-brand-text-secondary'
                           }`}
                         >
                           <Check className="h-3.5 w-3.5" />
@@ -402,15 +432,15 @@ export const KitchenDisplayScreen: React.FC = () => {
                   })}
                 </div>
 
-                {/* Ticket Bottom Actions Bar */}
+                {/* Ticket Bottom Actions Bar (KDS spacious primary touch target = 52px) */}
                 <div className="p-3 border-t border-border bg-background/60 flex items-center gap-2">
                   {state.status === 'pending' && (
                     <button
                       type="button"
                       onClick={() => handleUpdateOrderStatus(ticket.id, 'preparing')}
-                      className="w-full min-h-[40px] py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs transition-all active:scale-95"
+                      className="w-full min-h-[var(--ds-control-primary-min-block)] py-2 px-3 rounded-xl bg-cta hover:bg-cta-hover active:bg-cta-pressed text-cta-text text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer shadow-ds-cta ds-transition-tactile"
                     >
-                      <Flame className="h-4 w-4" />
+                      <Flame className="h-4 w-4 shrink-0" />
                       <span>{language === 'th' ? 'เริ่มปรุงอาหาร' : 'Start Prep'}</span>
                     </button>
                   )}
@@ -419,9 +449,9 @@ export const KitchenDisplayScreen: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleUpdateOrderStatus(ticket.id, 'ready')}
-                      className="w-full min-h-[40px] py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs transition-all active:scale-95"
+                      className="w-full min-h-[var(--ds-control-primary-min-block)] py-2 px-3 rounded-xl bg-primary hover:bg-brand-primary-hover active:bg-brand-primary-pressed text-primary-foreground text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-ds-1 ds-transition-tactile"
                     >
-                      <CheckCircle2 className="h-4 w-4" />
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
                       <span>{language === 'th' ? 'ปรุงเสร็จ / พร้อมเสิร์ฟ' : 'Mark Ready'}</span>
                     </button>
                   )}
@@ -430,9 +460,9 @@ export const KitchenDisplayScreen: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleUpdateOrderStatus(ticket.id, 'served')}
-                      className="w-full min-h-[40px] py-2 px-3 rounded-xl bg-card border border-border hover:bg-background text-text text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95"
+                      className="w-full min-h-[var(--ds-control-primary-min-block)] py-2 px-3 rounded-xl bg-card border border-brand-border-strong hover:bg-background text-text text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ds-transition-tactile"
                     >
-                      <CheckCheck className="h-4 w-4 text-emerald-500" />
+                      <CheckCheck className="h-4 w-4 text-success shrink-0" />
                       <span>{language === 'th' ? 'เสิร์ฟแล้ว (เคลียร์ตั๋ว)' : 'Mark Served (Clear)'}</span>
                     </button>
                   )}

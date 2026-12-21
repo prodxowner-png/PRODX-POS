@@ -1,0 +1,354 @@
+/* ==========================================================================
+ * PRODX POS — Canonical Design System Foundation Tokens
+ * Direction: Forest Luxury × PRODX Signature (Green × Cream × Orange CTA)
+ * Standards: WCAG 2.2 AA, W3C DTCG-aligned, Modern CSS (rem/clamp, dvh, @container)
+ *
+ * Layering & Compatibility:
+ * - Color truth lives in src/prodx-brand-tokens.css and src/context/themePresets.ts.
+ * - This stylesheet defines typography, spacing, layout, density, radius,
+ *   elevation, z-index, chart, and motion tokens without overriding legacy vars.
+ * ========================================================================== */
+
+:root {
+  /* ------------------------------------------------------------------------
+   * 1. Extended Color Semantics (Chart, Scrim & Glass — Light Mode)
+   * ------------------------------------------------------------------------ */
+  --ds-chart-1: var(--brand-primary, #183d32);
+  --ds-chart-2: var(--brand-cta, #e8894a);
+  --ds-chart-3: var(--brand-info, #2b6cb0);
+  --ds-chart-4: var(--brand-gold, #d5a64a);
+  --ds-chart-5: var(--brand-success, #1a7f4f);
+  --ds-chart-6: var(--brand-danger, #c62f2f);
+
+  --ds-scrim: rgba(15, 42, 34, 0.56);
+  --ds-glass-bg: rgba(251, 248, 243, 0.84);
+  --ds-glass-border: rgba(32, 36, 43, 0.12);
+
+  /* ------------------------------------------------------------------------
+   * 2. Typography Tokens (Thai + Latin K2D, JetBrains Mono Tabular Numerals)
+   *    All font sizes use rem or WCAG 1.4.4 zoom-safe clamp(rem, rem+vw, rem)
+   *    where max <= 2.5 * min so 200% zoom always resizes text cleanly.
+   * ------------------------------------------------------------------------ */
+  --ds-font-sans: 'K2D', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", "Leelawadee UI", sans-serif;
+  --ds-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --ds-type-xs: 0.75rem;                                    /* 12px — metadata, table tags, timestamps */
+  --ds-type-sm: 0.875rem;                                   /* 14px — secondary labels, controls, compact rows */
+  --ds-type-md: 1rem;                                       /* 16px — default body, form inputs */
+  --ds-type-lg: 1.125rem;                                   /* 18px — card titles, subtotal emphasis */
+  --ds-type-xl: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);    /* 18–22px — section headers */
+  --ds-type-2xl: clamp(1.25rem, 1.05rem + 0.85vw, 1.75rem); /* 20–28px — page titles */
+  --ds-type-3xl: clamp(1.5rem, 1.2rem + 1.3vw, 2.25rem);    /* 24–36px — KPI metrics, cart grand totals */
+  --ds-type-display: clamp(1.875rem, 1.4rem + 2vw, 3rem);   /* 30–48px — CFD hero totals, lock screen clock */
+
+  /* Unitless line-heights (WCAG 1.4.12 text-spacing safe) */
+  --ds-leading-none: 1;
+  --ds-leading-tight: 1.15;
+  --ds-leading-snug: 1.3;
+  --ds-leading-normal: 1.5;
+  --ds-leading-relaxed: 1.65;
+
+  /* Letter spacing */
+  --ds-tracking-tighter: -0.03em;
+  --ds-tracking-tight: -0.015em;
+  --ds-tracking-normal: 0em;
+  --ds-tracking-wide: 0.04em;
+  --ds-tracking-wider: 0.08em;
+
+  /* Weights */
+  --ds-weight-regular: 400;
+  --ds-weight-medium: 500;
+  --ds-weight-semibold: 600;
+  --ds-weight-bold: 700;
+  --ds-weight-extrabold: 800;
+
+  /* Reading measure */
+  --ds-measure-compact: 45ch;
+  --ds-measure-prose: 65ch;
+
+  /* ------------------------------------------------------------------------
+   * 3. Spacing Scale (4px / 0.25rem Base Grid)
+   * ------------------------------------------------------------------------ */
+  --ds-space-0: 0rem;
+  --ds-space-0-5: 0.125rem; /* 2px */
+  --ds-space-1: 0.25rem;    /* 4px */
+  --ds-space-2: 0.5rem;     /* 8px */
+  --ds-space-3: 0.75rem;    /* 12px */
+  --ds-space-4: 1rem;       /* 16px */
+  --ds-space-5: 1.25rem;    /* 20px */
+  --ds-space-6: 1.5rem;     /* 24px */
+  --ds-space-8: 2rem;       /* 32px */
+  --ds-space-10: 2.5rem;    /* 40px */
+  --ds-space-12: 3rem;      /* 48px */
+  --ds-space-16: 4rem;      /* 64px */
+  --ds-space-20: 5rem;      /* 80px */
+  --ds-space-24: 6rem;      /* 96px */
+
+  /* ------------------------------------------------------------------------
+   * 4. Shape & Border Radius Tokens (Preset-harmonized)
+   * ------------------------------------------------------------------------ */
+  --ds-radius-xs: 0.375rem;                     /* 6px — badges, inline tags */
+  --ds-radius-sm: 0.5rem;                       /* 8px — small buttons, inputs */
+  --ds-radius-md: var(--button-radius, 0.75rem);/* 12px — standard controls */
+  --ds-radius-lg: var(--card-radius, 1rem);     /* 16px — cards, panels */
+  --ds-radius-xl: 1.25rem;                      /* 20px — modals, sheets */
+  --ds-radius-2xl: 1.5rem;                      /* 24px — hero/auth surfaces */
+  --ds-radius-pill: 9999px;
+
+  /* ------------------------------------------------------------------------
+   * 5. Elevation & Shadow Tokens (Light Mode — subtle, border-first on cream)
+   * ------------------------------------------------------------------------ */
+  --ds-shadow-0: none;
+  --ds-shadow-1: 0 1px 2px rgba(15, 42, 34, 0.06), 0 1px 3px rgba(15, 42, 34, 0.04);
+  --ds-shadow-2: 0 8px 24px rgba(15, 42, 34, 0.09), 0 2px 6px rgba(15, 42, 34, 0.05);
+  --ds-shadow-3: 0 20px 48px rgba(15, 42, 34, 0.16), 0 4px 12px rgba(15, 42, 34, 0.08);
+  --ds-shadow-cta: 0 6px 18px rgba(232, 137, 74, 0.28);
+  --ds-shadow-focus: 0 0 0 2px var(--brand-surface, #fbf8f3), 0 0 0 4px var(--focus-ring, #0f2a22);
+
+  /* ------------------------------------------------------------------------
+   * 6. Z-Index Layer Hierarchy (Synced 1:1 with src/utils/ZIndexManager.ts)
+   * ------------------------------------------------------------------------ */
+  --ds-z-background: 0;
+  --ds-z-base: 10;
+  --ds-z-sticky: 20;
+  --ds-z-dropdown-backdrop: 65;
+  --ds-z-overlay: 70;
+  --ds-z-header: 80;
+  --ds-z-dropdown: 90;
+  --ds-z-modal: 100;
+  --ds-z-toast: 110;
+  --ds-z-scanner-overlay: 9999;
+  --ds-z-scanner-notification: 10000;
+
+  /* ------------------------------------------------------------------------
+   * 7. Layout Shell, Grid & Safe-Area Tokens
+   * ------------------------------------------------------------------------ */
+  --ds-shell-sidebar-width: 17.5rem;            /* 280px — persistent desktop sidebar */
+  --ds-shell-sidebar-collapsed: 4.5rem;         /* 72px — icon-rail tablet/collapsed mode */
+  --ds-shell-topnav-height: 4rem;               /* 64px */
+  --ds-shell-breadcrumb-height: 2.5rem;         /* 40px */
+  --ds-shell-statusbar-height: 2rem;            /* 32px */
+  --ds-shell-bottom-nav-height: 4rem;           /* 64px */
+  --ds-pos-cart-width: clamp(21.5rem, 26vw, 26.25rem); /* 344px–420px */
+
+  --ds-container-sm: 40rem;                     /* 640px */
+  --ds-container-md: 48rem;                     /* 768px */
+  --ds-container-lg: 64rem;                     /* 1024px */
+  --ds-container-xl: 80rem;                     /* 1280px */
+  --ds-container-2xl: 96rem;                    /* 1536px */
+
+  --ds-safe-top: env(safe-area-inset-top, 0px);
+  --ds-safe-right: env(safe-area-inset-right, 0px);
+  --ds-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --ds-safe-left: env(safe-area-inset-left, 0px);
+
+  /* ------------------------------------------------------------------------
+   * 8. Touch & Density System (Default: comfortable)
+   *    WCAG 2.2 AA Invariant: interactive controls NEVER drop below 44px.
+   * ------------------------------------------------------------------------ */
+  --ds-touch-min: 44px;
+  --ds-touch-pos: 48px;
+  --ds-touch-gap: 8px;
+
+  --ds-density-scale: 1;
+  --ds-control-min-block: 44px;
+  --ds-control-primary-min-block: 48px;
+  --ds-control-pad-inline: 1rem;
+  --ds-control-pad-block: 0.625rem;
+  --ds-card-pad: 1rem;
+  --ds-panel-pad: 1.25rem;
+  --ds-grid-gap: 0.75rem;
+  --ds-section-gap: 1.5rem;
+  --ds-table-row-min-block: 48px;
+  --ds-table-cell-pad-inline: 1rem;
+  --ds-table-cell-pad-block: 0.625rem;
+
+  /* ------------------------------------------------------------------------
+   * 9. Motion System (Compositor-first, exit faster than enter, WCAG 2.3.1 safe)
+   * ------------------------------------------------------------------------ */
+  --ds-duration-instant: 80ms;
+  --ds-duration-fast: 140ms;
+  --ds-duration-base: 200ms;
+  --ds-duration-moderate: 280ms;
+  --ds-duration-slow: 380ms;
+  --ds-duration-feedback: 1200ms;
+
+  --ds-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ds-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ds-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ds-ease-tactile: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+/* ==========================================================================
+ * Dark Mode Foundation Overrides (Charts, Scrim, Glass, Elevation)
+ * ========================================================================== */
+:root.dark,
+.dark,
+[data-theme="dark"] {
+  --ds-chart-1: #4fd1a5;
+  --ds-chart-2: #ee9659;
+  --ds-chart-3: #60a5fa;
+  --ds-chart-4: #e6be6a;
+  --ds-chart-5: #34d399;
+  --ds-chart-6: #f87171;
+
+  --ds-scrim: rgba(6, 10, 14, 0.74);
+  --ds-glass-bg: rgba(27, 34, 39, 0.84);
+  --ds-glass-border: rgba(242, 237, 228, 0.14);
+
+  --ds-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.34), 0 1px 3px rgba(0, 0, 0, 0.24);
+  --ds-shadow-2: 0 10px 28px rgba(0, 0, 0, 0.44), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --ds-shadow-3: 0 24px 56px rgba(0, 0, 0, 0.62), 0 6px 16px rgba(0, 0, 0, 0.36);
+  --ds-shadow-cta: 0 8px 22px rgba(232, 137, 74, 0.22);
+  --ds-shadow-focus: 0 0 0 2px var(--brand-surface, #1b2227), 0 0 0 4px var(--focus-ring, #ff782e);
+}
+
+/* ==========================================================================
+ * Density Scopes — Can be applied on <html> or per-module container
+ * ========================================================================== */
+[data-density="compact"] {
+  --ds-density-scale: 0.85;
+  --ds-control-min-block: 44px;         /* Touch target floor preserved */
+  --ds-control-primary-min-block: 44px;
+  --ds-control-pad-inline: 0.75rem;
+  --ds-control-pad-block: 0.5rem;
+  --ds-card-pad: 0.75rem;
+  --ds-panel-pad: 1rem;
+  --ds-grid-gap: 0.5rem;
+  --ds-section-gap: 1rem;
+  --ds-table-row-min-block: 44px;
+  --ds-table-cell-pad-inline: 0.75rem;
+  --ds-table-cell-pad-block: 0.5rem;
+}
+
+[data-density="comfortable"] {
+  --ds-density-scale: 1;
+  --ds-control-min-block: 44px;
+  --ds-control-primary-min-block: 48px;
+  --ds-control-pad-inline: 1rem;
+  --ds-control-pad-block: 0.625rem;
+  --ds-card-pad: 1rem;
+  --ds-panel-pad: 1.25rem;
+  --ds-grid-gap: 0.75rem;
+  --ds-section-gap: 1.5rem;
+  --ds-table-row-min-block: 48px;
+  --ds-table-cell-pad-inline: 1rem;
+  --ds-table-cell-pad-block: 0.625rem;
+}
+
+[data-density="spacious"] {
+  --ds-density-scale: 1.2;
+  --ds-control-min-block: 48px;
+  --ds-control-primary-min-block: 52px;
+  --ds-control-pad-inline: 1.25rem;
+  --ds-control-pad-block: 0.75rem;
+  --ds-card-pad: 1.5rem;
+  --ds-panel-pad: 1.75rem;
+  --ds-grid-gap: 1.25rem;
+  --ds-section-gap: 2rem;
+  --ds-table-row-min-block: 56px;
+  --ds-table-cell-pad-inline: 1.25rem;
+  --ds-table-cell-pad-block: 0.875rem;
+}
+
+/* ==========================================================================
+ * Modern CSS Foundation Utilities (Container Queries, Typography, Motion)
+ * ========================================================================== */
+.ds-container-workspace {
+  container-type: inline-size;
+  container-name: workspace;
+}
+
+.ds-container-card {
+  container-type: inline-size;
+  container-name: card;
+}
+
+.ds-container-panel {
+  container-type: inline-size;
+  container-name: panel;
+}
+
+.ds-tabular-nums {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "zero" 1;
+}
+
+.ds-text-balance {
+  text-wrap: balance;
+}
+
+.ds-text-pretty {
+  text-wrap: pretty;
+}
+
+.ds-prose {
+  max-inline-size: var(--ds-measure-prose);
+  line-height: var(--ds-leading-normal);
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+/* Non-motion surface transitions remain active even under reduced motion */
+.ds-transition-surface {
+  transition:
+    background-color var(--ds-duration-fast) var(--ds-ease-standard),
+    border-color var(--ds-duration-fast) var(--ds-ease-standard),
+    color var(--ds-duration-fast) var(--ds-ease-standard),
+    box-shadow var(--ds-duration-fast) var(--ds-ease-standard);
+}
+
+/* Spatial press/lift feedback opts into motion only when user permits */
+.ds-transition-tactile {
+  transition:
+    background-color var(--ds-duration-fast) var(--ds-ease-standard),
+    border-color var(--ds-duration-fast) var(--ds-ease-standard),
+    color var(--ds-duration-fast) var(--ds-ease-standard);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      background-color var(--ds-duration-fast) var(--ds-ease-standard),
+      border-color var(--ds-duration-fast) var(--ds-ease-standard),
+      color var(--ds-duration-fast) var(--ds-ease-standard),
+      transform var(--ds-duration-instant) var(--ds-ease-tactile),
+      box-shadow var(--ds-duration-fast) var(--ds-ease-standard);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ds-transition-tactile:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+}
+
+/* Native top-layer entry/exit transition for <dialog> and [popover] */
+.ds-top-layer-transition {
+  transition:
+    opacity var(--ds-duration-base) var(--ds-ease-enter),
+    display var(--ds-duration-base) var(--ds-ease-exit),
+    overlay var(--ds-duration-base) var(--ds-ease-exit);
+  transition-behavior: allow-discrete;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity var(--ds-duration-base) var(--ds-ease-enter),
+      transform var(--ds-duration-base) var(--ds-ease-enter),
+      display var(--ds-duration-base) var(--ds-ease-exit),
+      overlay var(--ds-duration-base) var(--ds-ease-exit);
+    transition-behavior: allow-discrete;
+  }
+}
+
+@starting-style {
+  .ds-top-layer-transition:is([open], :popover-open) {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style {
+    .ds-top-layer-transition:is([open], :popover-open) {
+      transform: translateY(6px) scale(0.985);
+    }
+  }
+}

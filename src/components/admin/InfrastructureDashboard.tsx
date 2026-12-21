@@ -2936,7 +2936,7 @@ export function InfrastructureDashboard() {
                     </div>
                     <button
                       onClick={() => handleTogglePowerSave(peripheral.id, false)}
-                      className="px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-bold text-[10px] transition-colors cursor-pointer"
+                      className="px-2 py-0.5 rounded bg-cta hover:bg-cta-hover text-cta-text font-bold text-[10px] transition-colors cursor-pointer"
                     >
                       Wake Up
                     </button>
@@ -3108,7 +3108,7 @@ export function InfrastructureDashboard() {
                       onClick={() => handleToggleMaintenanceMode(peripheral)}
                       className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition-all cursor-pointer ${
                         peripheral.isMaintenanceMode
-                          ? 'bg-amber-500 text-white border-amber-600 shadow-sm'
+                          ? 'bg-cta text-cta-text border-cta-pressed shadow-sm'
                           : 'bg-background hover:bg-card border-border text-text/70'
                       }`}
                       title={peripheral.isMaintenanceMode ? 'ปิดโหมดซ่อมบำรุง (เปิดรับแจ้งเตือนปกติ)' : 'เปิดโหมดซ่อมบำรุง (ระงับแจ้งเตือนอุปกรณ์นี้ชั่วคราว)'}
@@ -3563,7 +3563,7 @@ export function InfrastructureDashboard() {
                     className={`px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase ${
                       alert.advisory.advisoryType === 'SECURITY_CRITICAL'
                         ? 'bg-rose-500 text-white'
-                        : 'bg-amber-500 text-white'
+                        : 'bg-cta text-cta-text'
                     }`}
                   >
                     {alert.advisory.advisoryType.replace(/_/g, ' ')}

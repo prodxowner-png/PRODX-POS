@@ -755,7 +755,7 @@ export const UserToRoleAssignmentTable: React.FC = () => {
                                   ? r.id === 'admin'
                                     ? 'bg-primary text-white shadow-2xs'
                                     : r.id === 'manager'
-                                    ? 'bg-amber-500 text-white shadow-2xs'
+                                    ? 'bg-cta text-cta-text shadow-2xs'
                                     : 'bg-text/70 text-white shadow-2xs'
                                   : 'text-text/60 hover:text-text hover:bg-card'
                               }`}
@@ -1042,7 +1042,7 @@ export const UserToRoleAssignmentTable: React.FC = () => {
                                       ? r.id === 'admin'
                                         ? 'bg-primary text-white shadow-2xs'
                                         : r.id === 'manager'
-                                        ? 'bg-amber-500 text-white shadow-2xs'
+                                        ? 'bg-cta text-cta-text shadow-2xs'
                                         : 'bg-slate-700 dark:bg-slate-300 text-white dark:text-slate-950 shadow-2xs'
                                       : 'text-text/70 hover:text-text hover:bg-card'
                                   }`}

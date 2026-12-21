@@ -458,7 +458,7 @@ export const HardwareTestSuite: React.FC<HardwareTestSuiteProps> = ({ onTriggerA
                         ? 'bg-emerald-600 text-white'
                         : result.status === 'FAIL'
                         ? 'bg-rose-600 text-white animate-pulse'
-                        : 'bg-amber-500 text-white'
+                        : 'bg-cta text-cta-text'
                     }`}
                   >
                     {result.status === 'PASS' && <CheckCircle2 className="w-4 h-4" />}

@@ -63,7 +63,7 @@ const COLOR_MAP: Record<
     text: 'text-amber-600 dark:text-amber-400',
     glow: 'shadow-[0_0_16px_rgba(245,158,11,0.25)]',
     gradient: 'bg-gradient-to-br from-amber-500/15 via-amber-500/5 to-transparent',
-    badgeBg: 'bg-amber-500 text-white',
+    badgeBg: 'bg-cta text-cta-text',
     badgeText: 'text-amber-500',
   },
   rose: {

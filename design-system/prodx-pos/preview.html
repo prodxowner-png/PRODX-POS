@@ -1,0 +1,1015 @@
+<!doctype html>
+<html lang="th" data-theme="light" data-density="comfortable">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRODX POS — Enterprise Design System Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=K2D:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light;
+      --brand-bg: #f7f1e8;
+      --brand-surface: #fbf8f3;
+      --brand-surface-raised: #fbf8f3;
+      --brand-surface-muted: #ede4d5;
+      --brand-surface-selected: #dcebe3;
+      --brand-surface-hover: #eef5f1;
+      --brand-text: #20242b;
+      --brand-text-secondary: #3a404a;
+      --brand-text-muted: #5a616d;
+      --brand-border: #d2d6dc;
+      --brand-border-strong: #7e8590;
+      --brand-primary: #183d32;
+      --brand-primary-hover: #245a47;
+      --brand-primary-pressed: #2f6f58;
+      --brand-primary-text: #fbf8f3;
+      --brand-cta: #e8894a;
+      --brand-cta-hover: #ee9659;
+      --brand-cta-pressed: #d97a3b;
+      --brand-cta-text: #20242b;
+      --brand-cta-subtle: #fce9db;
+      --brand-gold: #d5a64a;
+      --brand-success: #1a7f4f;
+      --brand-success-text: #12633d;
+      --brand-success-subtle: #ddf3e7;
+      --brand-warning: #d69a2d;
+      --brand-warning-text: #7a4e0a;
+      --brand-warning-subtle: #fbefd2;
+      --brand-danger: #c62f2f;
+      --brand-danger-text: #9b1c1c;
+      --brand-danger-subtle: #fbe1e1;
+      --brand-info: #2b6cb0;
+      --brand-info-text: #1e4e85;
+      --brand-info-subtle: #dcebf8;
+      --focus-ring: #0f2a22;
+
+      --ds-chart-1: #183d32;
+      --ds-chart-2: #e8894a;
+      --ds-chart-3: #2b6cb0;
+      --ds-chart-4: #d5a64a;
+      --ds-chart-5: #1a7f4f;
+      --ds-chart-6: #c62f2f;
+
+      --ds-font-sans: 'K2D', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      --ds-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --ds-type-xs: 0.75rem;
+      --ds-type-sm: 0.875rem;
+      --ds-type-md: 1rem;
+      --ds-type-lg: 1.125rem;
+      --ds-type-xl: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+      --ds-type-2xl: clamp(1.25rem, 1.05rem + 0.85vw, 1.75rem);
+      --ds-type-3xl: clamp(1.5rem, 1.2rem + 1.3vw, 2.25rem);
+      --ds-type-display: clamp(1.875rem, 1.4rem + 2vw, 3rem);
+
+      --ds-radius-xs: 0.375rem;
+      --ds-radius-sm: 0.5rem;
+      --ds-radius-md: 0.75rem;
+      --ds-radius-lg: 1rem;
+      --ds-radius-xl: 1.25rem;
+      --ds-radius-pill: 9999px;
+
+      --ds-shadow-0: none;
+      --ds-shadow-1: 0 1px 2px rgba(15, 42, 34, 0.06), 0 1px 3px rgba(15, 42, 34, 0.04);
+      --ds-shadow-2: 0 8px 24px rgba(15, 42, 34, 0.09), 0 2px 6px rgba(15, 42, 34, 0.05);
+      --ds-shadow-3: 0 20px 48px rgba(15, 42, 34, 0.16), 0 4px 12px rgba(15, 42, 34, 0.08);
+      --ds-shadow-cta: 0 6px 18px rgba(232, 137, 74, 0.28);
+
+      --ds-duration-instant: 80ms;
+      --ds-duration-fast: 140ms;
+      --ds-duration-base: 200ms;
+      --ds-duration-moderate: 280ms;
+      --ds-duration-slow: 380ms;
+      --ds-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+      --ds-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+      --ds-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+      --ds-ease-tactile: cubic-bezier(0.25, 1, 0.5, 1);
+
+      --ds-control-min-block: 44px;
+      --ds-control-primary-min-block: 48px;
+      --ds-card-pad: 1rem;
+      --ds-panel-pad: 1.25rem;
+      --ds-grid-gap: 0.75rem;
+      --ds-section-gap: 1.5rem;
+      --ds-table-row-min-block: 48px;
+    }
+
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --ds-chart-1: #4fd1a5;
+      --ds-chart-2: #ee9659;
+      --ds-chart-3: #60a5fa;
+      --ds-chart-4: #e6be6a;
+      --ds-chart-5: #34d399;
+      --ds-chart-6: #f87171;
+      --ds-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.34), 0 1px 3px rgba(0, 0, 0, 0.24);
+      --ds-shadow-2: 0 10px 28px rgba(0, 0, 0, 0.44), 0 2px 8px rgba(0, 0, 0, 0.28);
+      --ds-shadow-3: 0 24px 56px rgba(0, 0, 0, 0.62), 0 6px 16px rgba(0, 0, 0, 0.36);
+    }
+
+    [data-density="compact"] {
+      --ds-control-min-block: 44px;
+      --ds-control-primary-min-block: 44px;
+      --ds-card-pad: 0.75rem;
+      --ds-panel-pad: 1rem;
+      --ds-grid-gap: 0.5rem;
+      --ds-section-gap: 1rem;
+      --ds-table-row-min-block: 44px;
+    }
+
+    [data-density="comfortable"] {
+      --ds-control-min-block: 44px;
+      --ds-control-primary-min-block: 48px;
+      --ds-card-pad: 1rem;
+      --ds-panel-pad: 1.25rem;
+      --ds-grid-gap: 0.75rem;
+      --ds-section-gap: 1.5rem;
+      --ds-table-row-min-block: 48px;
+    }
+
+    [data-density="spacious"] {
+      --ds-control-min-block: 48px;
+      --ds-control-primary-min-block: 52px;
+      --ds-card-pad: 1.5rem;
+      --ds-panel-pad: 1.75rem;
+      --ds-grid-gap: 1.25rem;
+      --ds-section-gap: 2rem;
+      --ds-table-row-min-block: 56px;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--ds-font-sans);
+      font-size: var(--ds-type-md);
+      line-height: 1.5;
+      background: var(--brand-bg);
+      color: var(--brand-text);
+      transition: background-color var(--ds-duration-base) var(--ds-ease-standard), color var(--ds-duration-base) var(--ds-ease-standard);
+    }
+
+    button, select, input { font-family: inherit; }
+    :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+    .mono {
+      font-family: var(--ds-font-mono);
+      font-variant-numeric: tabular-nums lining-nums;
+      font-feature-settings: "tnum" 1, "zero" 1;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 80;
+      background: var(--brand-surface);
+      border-bottom: 1px solid var(--brand-border);
+      box-shadow: var(--ds-shadow-1);
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--ds-radius-md);
+      background: var(--brand-primary);
+      color: var(--brand-primary-text);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      box-shadow: var(--ds-shadow-1);
+    }
+
+    .brand-title { font-size: var(--ds-type-lg); font-weight: 800; line-height: 1.2; }
+    .brand-sub { font-size: var(--ds-type-xs); color: var(--brand-text-muted); }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .control-select, .control-btn {
+      min-block-size: var(--ds-control-min-block);
+      padding: 0.5rem 0.875rem;
+      border-radius: var(--ds-radius-md);
+      border: 1px solid var(--brand-border-strong);
+      background: var(--brand-surface);
+      color: var(--brand-text);
+      font-size: var(--ds-type-sm);
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: background-color var(--ds-duration-fast) var(--ds-ease-standard), border-color var(--ds-duration-fast) var(--ds-ease-standard);
+    }
+
+    .control-btn:hover, .control-select:hover { background: var(--brand-surface-hover); }
+    .control-btn[aria-pressed="true"] {
+      background: var(--brand-primary);
+      color: var(--brand-primary-text);
+      border-color: var(--brand-primary);
+    }
+
+    .container {
+      max-inline-size: 82rem;
+      margin-inline: auto;
+      padding: var(--ds-panel-pad);
+      display: grid;
+      gap: var(--ds-section-gap);
+    }
+
+    .section {
+      background: var(--brand-surface);
+      border: 1px solid var(--brand-border);
+      border-radius: var(--ds-radius-lg);
+      padding: var(--ds-panel-pad);
+      box-shadow: var(--ds-shadow-1);
+      display: grid;
+      gap: var(--ds-grid-gap);
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--brand-border);
+      padding-bottom: 0.75rem;
+    }
+
+    .section-header h2 {
+      margin: 0;
+      font-size: var(--ds-type-xl);
+      font-weight: 800;
+      text-wrap: balance;
+    }
+
+    .section-meta {
+      font-size: var(--ds-type-xs);
+      color: var(--brand-text-muted);
+    }
+
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: var(--ds-grid-gap);
+    }
+
+    .swatch {
+      border: 1px solid var(--brand-border);
+      border-radius: var(--ds-radius-md);
+      overflow: hidden;
+      background: var(--brand-surface-raised);
+    }
+
+    .swatch-color {
+      height: 58px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 0.5rem 0.625rem;
+      font-size: var(--ds-type-xs);
+      font-weight: 700;
+    }
+
+    .swatch-body {
+      padding: 0.625rem 0.75rem;
+      display: grid;
+      gap: 0.125rem;
+    }
+
+    .swatch-name { font-size: var(--ds-type-sm); font-weight: 700; }
+    .swatch-token { font-size: 0.7rem; color: var(--brand-text-muted); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      padding: 0.25rem 0.625rem;
+      border-radius: var(--ds-radius-pill);
+      font-size: var(--ds-type-xs);
+      font-weight: 700;
+      line-height: 1.2;
+      border: 1px solid transparent;
+    }
+
+    .badge-success { background: var(--brand-success-subtle); color: var(--brand-success-text); border-color: var(--brand-success); }
+    .badge-warning { background: var(--brand-warning-subtle); color: var(--brand-warning-text); border-color: var(--brand-warning); }
+    .badge-danger  { background: var(--brand-danger-subtle);  color: var(--brand-danger-text);  border-color: var(--brand-danger); }
+    .badge-info    { background: var(--brand-info-subtle);    color: var(--brand-info-text);    border-color: var(--brand-info); }
+
+    /* Live POS Specimen */
+    .pos-mock {
+      display: grid;
+      grid-template-columns: 200px 1fr 310px;
+      border: 1px solid var(--brand-border);
+      border-radius: var(--ds-radius-lg);
+      overflow: hidden;
+      background: var(--brand-bg);
+      box-shadow: var(--ds-shadow-2);
+    }
+
+    @media (max-width: 960px) {
+      .pos-mock { grid-template-columns: 1fr; }
+    }
+
+    .pos-sidebar {
+      background: var(--brand-primary);
+      color: var(--brand-primary-text);
+      padding: var(--ds-card-pad);
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .pos-nav-item {
+      min-block-size: var(--ds-control-min-block);
+      padding: 0.5rem 0.75rem;
+      border-radius: var(--ds-radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: var(--ds-type-sm);
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .pos-nav-item.active {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(213, 166, 74, 0.55);
+    }
+
+    .pos-catalog {
+      padding: var(--ds-card-pad);
+      display: grid;
+      gap: var(--ds-grid-gap);
+      align-content: start;
+    }
+
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: var(--ds-grid-gap);
+    }
+
+    .product-card {
+      background: var(--brand-surface);
+      border: 1px solid var(--brand-border);
+      border-radius: var(--ds-radius-lg);
+      padding: var(--ds-card-pad);
+      box-shadow: var(--ds-shadow-1);
+      display: grid;
+      gap: 0.5rem;
+      cursor: pointer;
+      text-align: start;
+      color: var(--brand-text);
+      transition: background-color var(--ds-duration-fast) var(--ds-ease-standard), border-color var(--ds-duration-fast) var(--ds-ease-standard), transform var(--ds-duration-instant) var(--ds-ease-tactile);
+    }
+
+    .product-card:hover { background: var(--brand-surface-hover); border-color: var(--brand-primary); }
+    .product-card:active { transform: scale(0.98); }
+
+    .pos-cart {
+      background: var(--brand-surface);
+      border-left: 1px solid var(--brand-border);
+      padding: var(--ds-card-pad);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--ds-grid-gap);
+    }
+
+    .btn-cta {
+      width: 100%;
+      min-block-size: var(--ds-control-primary-min-block);
+      padding: 0.75rem 1rem;
+      border: none;
+      border-radius: var(--ds-radius-md);
+      background: var(--brand-cta);
+      color: var(--brand-cta-text);
+      font-size: var(--ds-type-md);
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: var(--ds-shadow-cta);
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background-color var(--ds-duration-fast) var(--ds-ease-standard), transform var(--ds-duration-instant) var(--ds-ease-tactile);
+    }
+
+    .btn-cta:hover { background: var(--brand-cta-hover); }
+    .btn-cta:active { background: var(--brand-cta-pressed); transform: scale(0.985); }
+
+    .btn-danger {
+      min-block-size: var(--ds-control-min-block);
+      padding: 0.5rem 0.875rem;
+      border-radius: var(--ds-radius-md);
+      border: 1px solid var(--brand-danger);
+      background: var(--brand-danger-subtle);
+      color: var(--brand-danger-text);
+      font-size: var(--ds-type-sm);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .type-row {
+      display: grid;
+      grid-template-columns: 180px 1fr auto;
+      align-items: baseline;
+      gap: 1rem;
+      padding-block: 0.625rem;
+      border-bottom: 1px solid var(--brand-border);
+    }
+
+    @media (max-width: 720px) {
+      .type-row { grid-template-columns: 1fr; gap: 0.25rem; }
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--ds-type-sm);
+    }
+    th, td {
+      text-align: start;
+      padding: 0.625rem 0.75rem;
+      border-bottom: 1px solid var(--brand-border);
+      min-block-size: var(--ds-table-row-min-block);
+    }
+    th {
+      font-size: var(--ds-type-xs);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--brand-text-muted);
+      background: var(--brand-surface-muted);
+    }
+
+    .motion-stage {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: var(--ds-grid-gap);
+    }
+
+    .motion-card {
+      padding: var(--ds-card-pad);
+      border-radius: var(--ds-radius-lg);
+      border: 1px solid var(--brand-border);
+      background: var(--brand-bg);
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .motion-bar-track {
+      height: 10px;
+      border-radius: var(--ds-radius-pill);
+      background: var(--brand-surface-muted);
+      overflow: hidden;
+    }
+
+    .motion-bar-fill {
+      height: 100%;
+      width: 24%;
+      border-radius: var(--ds-radius-pill);
+      background: var(--brand-primary);
+      transform: translateX(0);
+    }
+
+    .scan-flash-row {
+      padding: 0.625rem 0.75rem;
+      border-radius: var(--ds-radius-sm);
+      border: 1px solid var(--brand-border);
+      background: var(--brand-surface);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: var(--ds-type-sm);
+    }
+
+    .scan-flash-active {
+      background: var(--brand-success-subtle);
+      border-color: var(--brand-success);
+      box-shadow: 0 0 0 3px var(--brand-success-subtle);
+    }
+
+    [data-reduced-motion="true"] *,
+    [data-reduced-motion="true"] *::before,
+    [data-reduced-motion="true"] *::after {
+      scroll-behavior: auto !important;
+    }
+    [data-reduced-motion="true"] .product-card:active,
+    [data-reduced-motion="true"] .btn-cta:active {
+      transform: none !important;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-lockup">
+      <div class="brand-mark" aria-hidden="true">PX</div>
+      <div>
+        <div class="brand-title">PRODX POS — Design System Specimen</div>
+        <div class="brand-sub">Forest Luxury × 10 Presets · WCAG 2.2 AA · K2D &amp; JetBrains Mono · Density &amp; Motion</div>
+      </div>
+    </div>
+    <div class="controls" role="toolbar" aria-label="Design system preview controls">
+      <label>
+        <span class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;">เลือก Theme Preset</span>
+        <select id="presetSelect" class="control-select" aria-label="Theme Preset"></select>
+      </label>
+      <button id="modeToggle" type="button" class="control-btn" aria-pressed="false">Mode: Light</button>
+      <select id="densitySelect" class="control-select" aria-label="Density Mode">
+        <option value="compact">Density: Compact (0.85×)</option>
+        <option value="comfortable" selected>Density: Comfortable (1.0× POS)</option>
+        <option value="spacious">Density: Spacious (1.2× KDS/CFD)</option>
+      </select>
+      <button id="motionToggle" type="button" class="control-btn" aria-pressed="false">Reduced Motion: Off</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. LIVE POS SPECIMEN -->
+    <section class="section" aria-labelledby="sec-pos">
+      <div class="section-header">
+        <h2 id="sec-pos">1. ตัวอย่างหน้าขายจริง (Live POS Specimen ตาม Preset &amp; Density)</h2>
+        <span class="section-meta">Sidebar Forest · Cream Workspace · Orange CTA (Ink Dark Text) · แยกปุ่ม Destructive ชัดเจน</span>
+      </div>
+      <div class="pos-mock">
+        <aside class="pos-sidebar" aria-label="Sample POS navigation">
+          <div style="font-weight:800;font-size:1.05rem;padding:0.25rem 0.5rem;">PRODX POS</div>
+          <div class="pos-nav-item active"><span>หน้าขาย (POS)</span><span class="mono" style="font-size:0.7rem;opacity:0.85;">F1</span></div>
+          <div class="pos-nav-item"><span>แดชบอร์ด</span><span class="mono" style="font-size:0.7rem;opacity:0.7;">F2</span></div>
+          <div class="pos-nav-item"><span>คลังสินค้า</span><span class="mono" style="font-size:0.7rem;opacity:0.7;">F4</span></div>
+          <div class="pos-nav-item"><span>ปิดกะ / เงินสด</span><span class="mono" style="font-size:0.7rem;opacity:0.7;">F5</span></div>
+          <div style="margin-top:auto;padding-top:0.75rem;border-top:1px solid rgba(255,255,255,0.16);font-size:0.75rem;opacity:0.9;">
+            สาขา: BKK-01 · กะเปิดอยู่
+          </div>
+        </aside>
+
+        <div class="pos-catalog">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem;">
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+              <span class="badge badge-success">ONLINE · SYNCED</span>
+              <span class="badge badge-info">DECIMAL-SAFE CORE</span>
+              <span class="badge badge-warning">OUTBOX: 0</span>
+            </div>
+            <span class="mono" style="font-size:0.75rem;color:var(--brand-text-muted);">คลิกสินค้าเพื่อทดสอบ Scan Feedback</span>
+          </div>
+          <div class="product-grid" id="productGrid"></div>
+        </div>
+
+        <div class="pos-cart">
+          <div style="display:grid;gap:0.5rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:var(--ds-type-lg);">ตะกร้าสินค้า</strong>
+              <span class="mono" id="cartCount" style="font-size:var(--ds-type-xs);color:var(--brand-text-muted);">2 รายการ</span>
+            </div>
+            <div id="cartScanRow" class="scan-flash-row">
+              <span>Matcha Latte (Iced)</span>
+              <strong class="mono">฿145.00</strong>
+            </div>
+            <div class="scan-flash-row">
+              <span>Artisan Croissant</span>
+              <strong class="mono">฿110.00</strong>
+            </div>
+          </div>
+
+          <div style="display:grid;gap:0.625rem;border-top:1px solid var(--brand-border);padding-top:0.75rem;">
+            <div style="display:flex;justify-content:space-between;font-size:var(--ds-type-sm);color:var(--brand-text-muted);">
+              <span>VAT 7% (Server-validated)</span>
+              <span class="mono" id="taxDisplay">฿17.85</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:baseline;">
+              <span style="font-weight:700;">ยอดสุทธิ</span>
+              <span class="mono" id="totalDisplay" style="font-size:var(--ds-type-2xl);font-weight:800;">฿272.85</span>
+            </div>
+            <button type="button" class="btn-cta" id="payCtaBtn">
+              <span>ชำระเงิน (Payment CTA)</span>
+              <span class="mono" id="ctaAmount">฿272.85</span>
+            </button>
+            <div style="display:flex;gap:0.5rem;justify-content:space-between;">
+              <button type="button" class="control-btn" style="flex:1;justify-content:center;" id="holdBtn">พักบิล</button>
+              <button type="button" class="btn-danger" id="voidBtn">ล้าง / ยกเลิก</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. COLOR & WCAG CONTRAST MATRIX -->
+    <section class="section" aria-labelledby="sec-color">
+      <div class="section-header">
+        <h2 id="sec-color">2. ชุดสี Semantic &amp; ผลคำนวณ Contrast สด (WCAG 2.2 AA)</h2>
+        <span class="section-meta" id="activePresetMeta">Preset: PRODX Signature (Light)</span>
+      </div>
+      <div class="swatch-grid" id="swatchGrid"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>คู่สี (Foreground / Background)</th>
+              <th>Token Role</th>
+              <th>Contrast Ratio</th>
+              <th>เกณฑ์ WCAG 2.2 AA</th>
+            </tr>
+          </thead>
+          <tbody id="contrastBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. TYPOGRAPHY SCALE -->
+    <section class="section" aria-labelledby="sec-type">
+      <div class="section-header">
+        <h2 id="sec-type">3. ระบบฟอนต์ (K2D Thai+Latin &amp; JetBrains Mono Tabular)</h2>
+        <span class="section-meta">rem + Zoom-Safe clamp() (max/min ≤ 2.5×) · Unitless Line-Height</span>
+      </div>
+      <div>
+        <div class="type-row">
+          <span class="mono" style="font-size:0.75rem;color:var(--brand-text-muted);">--ds-type-display</span>
+          <span class="mono" style="font-size:var(--ds-type-display);font-weight:800;line-height:1;">฿12,480.50</span>
+          <span class="mono" style="font-size:0.75rem;color:var(--brand-text-muted);">30–48px · CFD Hero</span>
+        </div>
+        <div class="type-row">
+          <span class="mono" style="font-size:0.75rem;color:var(--brand-text-muted);">--ds-type-3xl</span>
+          <span style="font-size:var(--ds-type-3xl);font-weight:800;line-height:1.15;">ยอดขายสุทธิวันนี้ ฿84,920.00</span>
+          <span class="mono" style="font-size:0.75rem;color:var(--brand-text-muted);">24–36px · KPI</span>
+        </div>
+        <div class="type-row">
+          <span class="mono" style="font-size:0.75rem;color:var(--brand-text-muted);">--ds-type-2xl</span>
+          <span style="font-size:var(--ds-type-2xl);font-weight:700;line-height:1.2;">ระบบจัดการคลังสินค้าและรอบกะ</span>
+          <span class="mono" style="font-size:0.75rem;color:var(--brand-text-muted);">20–28px · Page Title</span>
+        </div>
+        <div class="type-row">
+          <span class="mono" style="font-size:0.75rem;color:var(--brand-text-muted);">--ds-type-md</span>
+          <span style="font-size:var(--ds-type-md);">ข้อความเนื้อหาหลักรองรับภาษาไทย-อังกฤษอย่างคมชัดและขยายได้ 200% โดยไม่ตัดคำ</span>
+          <span class="mono" style="font-size:0.75rem;color:var(--brand-text-muted);">16px · Body</span>
+        </div>
+        <div class="type-row">
+          <span class="mono" style="font-size:0.75rem;color:var(--brand-text-muted);">.ds-tabular-nums</span>
+          <span class="mono" style="font-size:var(--ds-type-sm);">SKU-885912340012 · INV-2026-00419 · 00:04:18 · ฿1,000.00</span>
+          <span class="mono" style="font-size:0.75rem;color:var(--brand-text-muted);">"tnum" 1, "zero" 1</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. LAYOUT, DENSITY & Z-INDEX -->
+    <section class="section" aria-labelledby="sec-layout">
+      <div class="section-header">
+        <h2 id="sec-layout">4. Layout Shell, Density Matrix &amp; Z-Index Stack</h2>
+        <span class="section-meta">100dvh · Touch Floor ≥ 44px ทุกโหมด · Z-Index ซิงก์ 1:1 กับ ZIndexManager.ts</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Density Mode</th>
+              <th>Scale</th>
+              <th>Control Min / Primary</th>
+              <th>Card / Panel Pad</th>
+              <th>Grid Gap</th>
+              <th>โมดูลแนะนำ</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong class="mono">compact</strong></td>
+              <td class="mono">0.85×</td>
+              <td class="mono">44px / 44px</td>
+              <td class="mono">12px / 16px</td>
+              <td class="mono">8px</td>
+              <td>Orders, Inventory, Audit, Admin, Infrastructure, Tasks</td>
+            </tr>
+            <tr>
+              <td><strong class="mono">comfortable</strong> (Default)</td>
+              <td class="mono">1.00×</td>
+              <td class="mono">44px / 48px</td>
+              <td class="mono">16px / 20px</td>
+              <td class="mono">12px</td>
+              <td>POS Cashier, Dashboard, Shift, Customers, Settings</td>
+            </tr>
+            <tr>
+              <td><strong class="mono">spacious</strong></td>
+              <td class="mono">1.20×</td>
+              <td class="mono">48px / 52px</td>
+              <td class="mono">24px / 28px</td>
+              <td class="mono">20px</td>
+              <td>KDS, Customer Display (CFD), Login / Passkeys, Owner Console</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. MOTION PLAYGROUND -->
+    <section class="section" aria-labelledby="sec-motion">
+      <div class="section-header">
+        <h2 id="sec-motion">5. Motion Playground (Compositor-Only &amp; Reduced-Motion Safe)</h2>
+        <span class="section-meta">Exit (140ms) เร็วกว่า Enter (200–280ms) · WCAG 2.3.1 (≤3 flashes/s)</span>
+      </div>
+      <div class="motion-stage">
+        <div class="motion-card">
+          <div>
+            <strong>Tactile Press (80ms)</strong>
+            <div class="mono" style="font-size:0.75rem;color:var(--brand-text-muted);">--ds-duration-instant · --ds-ease-tactile</div>
+          </div>
+          <div class="motion-bar-track"><div class="motion-bar-fill" id="barInstant"></div></div>
+          <button type="button" class="control-btn" onclick="playMotion('barInstant', 80, 'cubic-bezier(0.25, 1, 0.5, 1)')">ทดสอบ 80ms</button>
+        </div>
+        <div class="motion-card">
+          <div>
+            <strong>Overlay Enter (280ms)</strong>
+            <div class="mono" style="font-size:0.75rem;color:var(--brand-text-muted);">--ds-duration-moderate · --ds-ease-enter</div>
+          </div>
+          <div class="motion-bar-track"><div class="motion-bar-fill" id="barModerate"></div></div>
+          <button type="button" class="control-btn" onclick="playMotion('barModerate', 280, 'cubic-bezier(0.16, 1, 0.3, 1)')">ทดสอบ 280ms</button>
+        </div>
+        <div class="motion-card">
+          <div>
+            <strong>Fast Exit (140ms)</strong>
+            <div class="mono" style="font-size:0.75rem;color:var(--brand-text-muted);">--ds-duration-fast · --ds-ease-exit</div>
+          </div>
+          <div class="motion-bar-track"><div class="motion-bar-fill" id="barExit"></div></div>
+          <button type="button" class="control-btn" onclick="playMotion('barExit', 140, 'cubic-bezier(0.4, 0, 1, 1)')">ทดสอบ 140ms</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SHARED_STATUS = {
+      cta: '#e8894a', ctaHover: '#ee9659', ctaPressed: '#d97a3b', ctaText: '#20242b', ctaSubtle: '#fce9db',
+      success: '#1a7f4f', successText: '#12633d', successSubtle: '#ddf3e7',
+      warning: '#d69a2d', warningText: '#7a4e0a', warningSubtle: '#fbefd2',
+      danger: '#c62f2f', dangerText: '#9b1c1c', dangerSubtle: '#fbe1e1',
+      info: '#2b6cb0', infoText: '#1e4e85', infoSubtle: '#dcebf8'
+    };
+
+    const NIGHT = {
+      bg: '#12171a', surface: '#1b2227', surfaceRaised: '#243038', surfaceMuted: '#243038',
+      surfaceSelected: '#243038', surfaceHover: '#1b2227', text: '#f2ede4',
+      textSecondary: '#b5bbc4', textMuted: '#b5bbc4', border: '#3c4a54', borderStrong: '#6f7e8a'
+    };
+
+    const DAY_FALLBACK = {
+      bg: '#F8FAFC', surface: '#FFFFFF', surfaceRaised: '#F1F5F9', surfaceMuted: '#E2E8F0',
+      surfaceSelected: '#EFF6FF', surfaceHover: '#F1F5F9', text: '#0F172A',
+      textSecondary: '#334155', textMuted: '#475569', border: '#E2E8F0', borderStrong: '#94A3B8'
+    };
+
+    const PRESETS = [
+      { id: 'prodx_signature', name: '1. PRODX Signature (Canonical)', isDark: false, buttonRadius: '12px', cardRadius: '16px', bg: '#f7f1e8', surface: '#fbf8f3', surfaceRaised: '#fbf8f3', surfaceMuted: '#ede4d5', surfaceSelected: '#dcebe3', surfaceHover: '#eef5f1', text: '#20242b', textSecondary: '#3a404a', textMuted: '#5a616d', border: '#d2d6dc', borderStrong: '#7e8590', primary: '#183d32', primaryHover: '#245a47', primaryPressed: '#2f6f58', primaryText: '#fbf8f3' },
+      { id: 'forest_luxury', name: '2. Forest Luxury', isDark: false, buttonRadius: '14px', cardRadius: '18px', bg: '#f7f1e8', surface: '#fbf8f3', surfaceRaised: '#fbf8f3', surfaceMuted: '#ede4d5', surfaceSelected: '#dcebe3', surfaceHover: '#eef5f1', text: '#20242b', textSecondary: '#3a404a', textMuted: '#5a616d', border: '#d2d6dc', borderStrong: '#7e8590', primary: '#0f2a22', primaryHover: '#183d32', primaryPressed: '#245a47', primaryText: '#fbf8f3' },
+      { id: 'enterprise_obsidian', name: '3. Enterprise Obsidian', isDark: true, buttonRadius: '12px', cardRadius: '16px', bg: '#090D16', surface: '#0F172A', surfaceRaised: '#1E293B', surfaceMuted: '#1E293B', surfaceSelected: '#243038', surfaceHover: '#1E293B', text: '#F8FAFC', textSecondary: '#94A3B8', textMuted: '#94A3B8', border: '#1E293B', borderStrong: '#334155', primary: '#2563EB', primaryHover: '#1D4ED8', primaryPressed: '#1E40AF', primaryText: '#FFFFFF' },
+      { id: 'nordic_slate', name: '4. Nordic Clean Slate', isDark: false, buttonRadius: '12px', cardRadius: '16px', bg: '#F8FAFC', surface: '#FFFFFF', surfaceRaised: '#F1F5F9', surfaceMuted: '#E2E8F0', surfaceSelected: '#EFF6FF', surfaceHover: '#F1F5F9', text: '#0F172A', textSecondary: '#334155', textMuted: '#475569', border: '#E2E8F0', borderStrong: '#94A3B8', primary: '#2563EB', primaryHover: '#1D4ED8', primaryPressed: '#1E40AF', primaryText: '#FFFFFF' },
+      { id: 'royal_emerald', name: '5. Royal Emerald Velvet', isDark: false, buttonRadius: '14px', cardRadius: '18px', bg: '#F4FBF7', surface: '#FFFFFF', surfaceRaised: '#ECFDF5', surfaceMuted: '#D1FAE5', surfaceSelected: '#D1FAE5', surfaceHover: '#ECFDF5', text: '#064E3B', textSecondary: '#047857', textMuted: '#047857', border: '#D1FAE5', borderStrong: '#6EE7B7', primary: '#047857', primaryHover: '#065F46', primaryPressed: '#064E3B', primaryText: '#FFFFFF' },
+      { id: 'cyberpunk_neon', name: '6. Cyberpunk Neon Dusk', isDark: true, buttonRadius: '10px', cardRadius: '14px', bg: '#0B0F19', surface: '#111827', surfaceRaised: '#1F2937', surfaceMuted: '#1F2937', surfaceSelected: '#164E63', surfaceHover: '#1F2937', text: '#F9FAFB', textSecondary: '#D1D5DB', textMuted: '#9CA3AF', border: '#1F2937', borderStrong: '#374151', primary: '#06B6D4', primaryHover: '#0891B2', primaryPressed: '#0891B2', primaryText: '#0B0F19' },
+      { id: 'sunset_terracotta', name: '7. Sunset Terracotta', isDark: false, buttonRadius: '16px', cardRadius: '20px', bg: '#FFFBF7', surface: '#FFFFFF', surfaceRaised: '#FFF7ED', surfaceMuted: '#FFEDD5', surfaceSelected: '#FED7AA', surfaceHover: '#FFF7ED', text: '#431407', textSecondary: '#7C2D12', textMuted: '#9A3412', border: '#FFEDD5', borderStrong: '#FDBA74', primary: '#C2410C', primaryHover: '#9A3412', primaryPressed: '#7C2D12', primaryText: '#FFFFFF' },
+      { id: 'midnight_indigo', name: '8. Midnight Velvet Indigo', isDark: true, buttonRadius: '12px', cardRadius: '16px', bg: '#0A0A14', surface: '#13132B', surfaceRaised: '#1E1E3F', surfaceMuted: '#1E1E3F', surfaceSelected: '#312E81', surfaceHover: '#1E1E3F', text: '#F8FAFC', textSecondary: '#CBD5E1', textMuted: '#A5B4FC', border: '#23234A', borderStrong: '#3B3B6D', primary: '#4F46E5', primaryHover: '#4338CA', primaryPressed: '#3730A3', primaryText: '#FFFFFF' },
+      { id: 'rose_luxury', name: '9. Rose Luxury', isDark: false, buttonRadius: '14px', cardRadius: '18px', bg: '#fff1f2', surface: '#ffffff', surfaceRaised: '#fff1f2', surfaceMuted: '#ffe4e6', surfaceSelected: '#fecdd3', surfaceHover: '#fff1f2', text: '#4c0519', textSecondary: '#881337', textMuted: '#9f1239', border: '#fecdd3', borderStrong: '#fb7185', primary: '#be185d', primaryHover: '#9d174d', primaryPressed: '#831843', primaryText: '#ffffff' },
+      { id: 'classic_light', name: '10. Classic Light', isDark: false, buttonRadius: '10px', cardRadius: '14px', bg: '#f4f4f5', surface: '#ffffff', surfaceRaised: '#fafafa', surfaceMuted: '#e4e4e7', surfaceSelected: '#d4d4d8', surfaceHover: '#f4f4f5', text: '#18181b', textSecondary: '#3f3f46', textMuted: '#52525b', border: '#e4e4e7', borderStrong: '#a1a1aa', primary: '#27272a', primaryHover: '#18181b', primaryPressed: '#09090b', primaryText: '#ffffff' }
+    ];
+
+    const PRODUCTS = [
+      { sku: 'SKU-1001', name: 'Matcha Latte', price: 145, stock: 'พร้อมขาย' },
+      { sku: 'SKU-1002', name: 'Artisan Croissant', price: 110, stock: 'พร้อมขาย' },
+      { sku: 'SKU-1003', name: 'Cold Brew Single', price: 135, stock: 'ใกล้หมด' },
+      { sku: 'SKU-1004', name: 'Yuzu Espresso', price: 160, stock: 'พร้อมขาย' }
+    ];
+
+    let state = { presetId: 'prodx_signature', mode: 'light', density: 'comfortable', reducedMotion: false, totalSatang: 25500, count: 2 };
+
+    function formatThb(satang) {
+      return `฿${(satang / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function luminance(hex) {
+      const r = parseInt(hex.slice(1, 3), 16) / 255;
+      const g = parseInt(hex.slice(3, 5), 16) / 255;
+      const b = parseInt(hex.slice(5, 7), 16) / 255;
+      const lin = (c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+      return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    }
+
+    function contrast(h1, h2) {
+      const l1 = luminance(h1), l2 = luminance(h2);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    }
+
+    function resolveTokens(preset, mode) {
+      const isDark = mode === 'dark';
+      const surfaces = isDark ? (preset.isDark ? preset : NIGHT) : (!preset.isDark ? preset : DAY_FALLBACK);
+      return {
+        bg: surfaces.bg, surface: surfaces.surface, surfaceRaised: surfaces.surfaceRaised,
+        surfaceMuted: surfaces.surfaceMuted, surfaceSelected: surfaces.surfaceSelected,
+        surfaceHover: surfaces.surfaceHover, text: surfaces.text,
+        textSecondary: surfaces.textSecondary, textMuted: surfaces.textMuted,
+        border: surfaces.border, borderStrong: surfaces.borderStrong,
+        primary: preset.primary, primaryHover: preset.primaryHover,
+        primaryPressed: preset.primaryPressed, primaryText: preset.primaryText,
+        ...SHARED_STATUS,
+        ctaSubtle: isDark ? 'rgba(232, 137, 74, 0.16)' : SHARED_STATUS.ctaSubtle,
+        successText: isDark ? '#f2ede4' : SHARED_STATUS.successText,
+        successSubtle: isDark ? '#1b2227' : SHARED_STATUS.successSubtle,
+        warningText: isDark ? '#f2ede4' : SHARED_STATUS.warningText,
+        warningSubtle: isDark ? '#1b2227' : SHARED_STATUS.warningSubtle,
+        dangerText: isDark ? '#f2ede4' : SHARED_STATUS.dangerText,
+        dangerSubtle: isDark ? '#1b2227' : SHARED_STATUS.dangerSubtle,
+        infoText: isDark ? '#f2ede4' : SHARED_STATUS.infoText,
+        infoSubtle: isDark ? '#1b2227' : SHARED_STATUS.infoSubtle,
+        focusRing: isDark ? '#ff782e' : ((preset.id === 'prodx_signature' || preset.id === 'forest_luxury') ? '#0f2a22' : '#ea580c')
+      };
+    }
+
+    function applyTheme() {
+      const preset = PRESETS.find((p) => p.id === state.presetId) || PRESETS[0];
+      const t = resolveTokens(preset, state.mode);
+      const root = document.documentElement;
+      root.setAttribute('data-theme', state.mode);
+      root.setAttribute('data-density', state.density);
+      root.setAttribute('data-reduced-motion', String(state.reducedMotion));
+
+      const map = {
+        '--brand-bg': t.bg, '--brand-surface': t.surface, '--brand-surface-raised': t.surfaceRaised,
+        '--brand-surface-muted': t.surfaceMuted, '--brand-surface-selected': t.surfaceSelected,
+        '--brand-surface-hover': t.surfaceHover, '--brand-text': t.text,
+        '--brand-text-secondary': t.textSecondary, '--brand-text-muted': t.textMuted,
+        '--brand-border': t.border, '--brand-border-strong': t.borderStrong,
+        '--brand-primary': t.primary, '--brand-primary-hover': t.primaryHover,
+        '--brand-primary-pressed': t.primaryPressed, '--brand-primary-text': t.primaryText,
+        '--brand-cta': t.cta, '--brand-cta-hover': t.ctaHover, '--brand-cta-pressed': t.ctaPressed,
+        '--brand-cta-text': t.ctaText, '--brand-cta-subtle': t.ctaSubtle,
+        '--brand-success-text': t.successText, '--brand-success-subtle': t.successSubtle,
+        '--brand-warning-text': t.warningText, '--brand-warning-subtle': t.warningSubtle,
+        '--brand-danger-text': t.dangerText, '--brand-danger-subtle': t.dangerSubtle,
+        '--brand-info-text': t.infoText, '--brand-info-subtle': t.infoSubtle,
+        '--focus-ring': t.focusRing, '--ds-radius-md': preset.buttonRadius, '--ds-radius-lg': preset.cardRadius
+      };
+      for (const [k, v] of Object.entries(map)) root.style.setProperty(k, v);
+
+      document.getElementById('modeToggle').textContent = `Mode: ${state.mode === 'dark' ? 'Dark' : 'Light'}`;
+      document.getElementById('modeToggle').setAttribute('aria-pressed', String(state.mode === 'dark'));
+      document.getElementById('activePresetMeta').textContent = `Preset: ${preset.name} · ${state.mode.toUpperCase()} · Density: ${state.density}`;
+
+      renderSwatches(t);
+      renderContrast(t);
+    }
+
+    function renderSwatches(t) {
+      const items = [
+        ['Primary Brand', '--brand-primary', t.primary, t.primaryText],
+        ['Payment CTA', '--brand-cta', t.cta, t.ctaText],
+        ['Workspace BG', '--brand-bg', t.bg, t.text],
+        ['Card Surface', '--brand-surface', t.surface, t.text],
+        ['Muted Surface', '--brand-surface-muted', t.surfaceMuted, t.text],
+        ['Primary Text', '--brand-text', t.text, t.surface],
+        ['Success Status', '--brand-success-subtle', t.successSubtle, t.successText],
+        ['Danger Destructive', '--brand-danger-subtle', t.dangerSubtle, t.dangerText]
+      ];
+      document.getElementById('swatchGrid').innerHTML = items.map(([label, tok, bg, fg]) => `
+        <div class="swatch">
+          <div class="swatch-color" style="background:${bg};color:${fg};">
+            <span>Aa</span>
+            <span class="mono">${bg}</span>
+          </div>
+          <div class="swatch-body">
+            <span class="swatch-name">${label}</span>
+            <span class="swatch-token mono">${tok}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderContrast(t) {
+      const pairs = [
+        ['Primary Text / Surface', '--brand-text on --brand-surface', t.text, t.surface],
+        ['Muted Text / Background', '--brand-text-muted on --brand-bg', t.textMuted, t.bg],
+        ['Primary Label / Primary Fill', '--brand-primary-text on --brand-primary', t.primaryText, t.primary],
+        ['Payment CTA Label / Orange CTA', '--brand-cta-text on --brand-cta', t.ctaText, t.cta],
+        ['Success Text / Subtle Surface', '--brand-success-text on --brand-success-subtle', t.successText, t.successSubtle],
+        ['Danger Text / Subtle Surface', '--brand-danger-text on --brand-danger-subtle', t.dangerText, t.dangerSubtle]
+      ];
+      document.getElementById('contrastBody').innerHTML = pairs.map(([name, role, fg, bg]) => {
+        const ratio = contrast(fg, bg);
+        const pass = ratio >= 4.5;
+        const level = ratio >= 7 ? 'AAA PASS' : (pass ? 'AA PASS' : 'FAIL');
+        return `
+          <tr>
+            <td><strong>${name}</strong></td>
+            <td class="mono" style="font-size:0.75rem;color:var(--brand-text-muted);">${role}</td>
+            <td class="mono"><strong>${ratio.toFixed(2)}:1</strong></td>
+            <td><span class="badge ${pass ? 'badge-success' : 'badge-danger'}">${level}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderProducts() {
+      document.getElementById('productGrid').innerHTML = PRODUCTS.map((p) => `
+        <button type="button" class="product-card" data-price="${p.price}" data-name="${p.name}">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="mono" style="font-size:0.7rem;color:var(--brand-text-muted);">${p.sku}</span>
+            <span class="badge ${p.stock === 'ใกล้หมด' ? 'badge-warning' : 'badge-success'}" style="font-size:0.65rem;">${p.stock}</span>
+          </div>
+          <div style="font-weight:700;font-size:var(--ds-type-sm);">${p.name}</div>
+          <div class="mono" style="font-weight:800;font-size:var(--ds-type-lg);">฿${p.price.toFixed(2)}</div>
+        </button>
+      `).join('');
+
+      document.querySelectorAll('.product-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          const priceSatang = Math.round(Number(card.getAttribute('data-price')) * 100);
+          const name = card.getAttribute('data-name');
+          state.totalSatang += priceSatang;
+          state.count += 1;
+          const taxSatang = Math.round((state.totalSatang * 7) / 100);
+          const grandSatang = state.totalSatang + taxSatang;
+          document.getElementById('cartCount').textContent = `${state.count} รายการ`;
+          document.getElementById('taxDisplay').textContent = formatThb(taxSatang);
+          document.getElementById('totalDisplay').textContent = formatThb(grandSatang);
+          document.getElementById('ctaAmount').textContent = formatThb(grandSatang);
+          const row = document.getElementById('cartScanRow');
+          row.innerHTML = `<span>${name} (เพิ่งสแกน)</span><strong class="mono">${formatThb(priceSatang)}</strong>`;
+          row.classList.add('scan-flash-active');
+          setTimeout(() => row.classList.remove('scan-flash-active'), 900);
+        });
+      });
+    }
+
+    window.playMotion = function(id, ms, ease) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.style.transition = 'none';
+      el.style.transform = 'translateX(0%)';
+      void el.offsetWidth;
+      if (state.reducedMotion) {
+        el.style.transform = 'translateX(315%)';
+        return;
+      }
+      el.style.transition = `transform ${ms}ms ${ease}`;
+      el.style.transform = 'translateX(315%)';
+    };
+
+    const presetSelect = document.getElementById('presetSelect');
+    PRESETS.forEach((p) => {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.name;
+      presetSelect.appendChild(opt);
+    });
+
+    presetSelect.addEventListener('change', (e) => {
+      state.presetId = e.target.value;
+      const found = PRESETS.find((p) => p.id === state.presetId);
+      if (found) state.mode = found.isDark ? 'dark' : 'light';
+      applyTheme();
+    });
+
+    document.getElementById('modeToggle').addEventListener('click', () => {
+      state.mode = state.mode === 'dark' ? 'light' : 'dark';
+      applyTheme();
+    });
+
+    document.getElementById('densitySelect').addEventListener('change', (e) => {
+      state.density = e.target.value;
+      applyTheme();
+    });
+
+    document.getElementById('motionToggle').addEventListener('click', (e) => {
+      state.reducedMotion = !state.reducedMotion;
+      e.target.textContent = `Reduced Motion: ${state.reducedMotion ? 'On' : 'Off'}`;
+      e.target.setAttribute('aria-pressed', String(state.reducedMotion));
+      applyTheme();
+    });
+
+    document.getElementById('voidBtn').addEventListener('click', () => {
+      state.totalSatang = 0;
+      state.count = 0;
+      document.getElementById('cartCount').textContent = '0 รายการ';
+      document.getElementById('taxDisplay').textContent = formatThb(0);
+      document.getElementById('totalDisplay').textContent = formatThb(0);
+      document.getElementById('ctaAmount').textContent = formatThb(0);
+      document.getElementById('cartScanRow').innerHTML = '<span style="color:var(--brand-text-muted);">ตะกร้าว่าง</span><span class="mono">฿0.00</span>';
+    });
+
+    renderProducts();
+    applyTheme();
+  </script>
+</body>
+</html>

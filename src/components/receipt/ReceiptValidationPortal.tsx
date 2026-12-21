@@ -67,7 +67,7 @@ export const ReceiptValidationPortal: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-card text-text flex flex-col items-center justify-start p-4 sm:p-6 font-sans">
+    <div className="min-h-[100dvh] bg-card text-text flex flex-col items-center justify-start p-4 sm:p-6 font-sans">
       <div className="w-full max-w-md mx-auto space-y-6 pt-4 pb-12">
         
         {/* Brand Header */}
