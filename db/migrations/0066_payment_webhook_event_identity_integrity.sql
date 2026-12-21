@@ -41,7 +41,7 @@ CREATE INDEX IF NOT EXISTS prodx_payment_webhook_integrity_events_event_idx
 ALTER TABLE public.prodx_payment_webhook_integrity_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.prodx_payment_webhook_integrity_events FORCE ROW LEVEL SECURITY;
 
--- This non-login, non-inheriting, non-BYPASSRLS role is the only table writer.
+-- Dedicated non-login writer: no role membership, no login, no inheritance, no RLS bypass.
 DO $writer_role$
 BEGIN
   IF NOT EXISTS (
@@ -59,12 +59,16 @@ BEGIN
      WHERE r.rolname = 'prodx_webhook_integrity_writer'
         OR m.member = (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = 'prodx_webhook_integrity_writer')
   ) THEN
-    RAISE EXCEPTION 'prodx_webhook_integrity_writer must not be granted to other roles';
+    RAISE EXCEPTION 'prodx_webhook_integrity_writer must not have role memberships';
   END IF;
 END;
 $writer_role$;
 
-GRANT USAGE ON SCHEMA public TO prodx_webhook_integrity_writer;
+CREATE SCHEMA IF NOT EXISTS prodx_webhook_internal;
+REVOKE ALL ON SCHEMA prodx_webhook_internal FROM PUBLIC;
+GRANT USAGE ON SCHEMA prodx_webhook_internal TO prodx_app, prodx_webhook_integrity_writer;
+GRANT CREATE ON SCHEMA prodx_webhook_internal TO prodx_webhook_integrity_writer;
+
 GRANT SELECT, INSERT ON TABLE public.prodx_payment_webhook_events TO prodx_webhook_integrity_writer;
 GRANT INSERT ON TABLE public.prodx_payment_webhook_integrity_events TO prodx_webhook_integrity_writer;
 
@@ -82,7 +86,7 @@ CREATE POLICY prodx_webhook_integrity_writer_insert
   FOR INSERT TO prodx_webhook_integrity_writer
   WITH CHECK (current_user = 'prodx_webhook_integrity_writer');
 
--- Match the existing 0036 tenant-table classifier and make tenant scope restrictive.
+-- Match the existing 0036 tenant-table classifier and keep runtime tenant access restrictive.
 DROP POLICY IF EXISTS prodx_app_tenant_isolation
   ON public.prodx_payment_webhook_integrity_events;
 CREATE POLICY prodx_app_tenant_isolation
@@ -134,7 +138,6 @@ BEGIN
   END LOOP;
 END;
 $table_revoke$;
-GRANT INSERT ON TABLE public.prodx_payment_webhook_integrity_events TO prodx_webhook_integrity_writer;
 
 CREATE OR REPLACE FUNCTION public.prodx_payment_webhook_integrity_events_reject_mutation()
 RETURNS trigger
@@ -167,9 +170,8 @@ CREATE TRIGGER prodx_payment_webhook_integrity_events_no_truncate_guard
 ALTER TABLE public.prodx_payment_webhook_integrity_events
   ENABLE ALWAYS TRIGGER prodx_payment_webhook_integrity_events_no_truncate_guard;
 
--- Version the extended result contract so replaying historical migration 0065 cannot
--- attempt to change the return type of its original two-column RPC.
-CREATE OR REPLACE FUNCTION public.prodx_payment_webhook_record_event_v2(
+-- Version the extended result contract; the public two-column wrapper remains compatible with 0065.
+CREATE OR REPLACE FUNCTION prodx_webhook_internal.prodx_payment_webhook_record_event_v2(
   p_provider TEXT,
   p_provider_event_id TEXT,
   p_event_type TEXT,
@@ -276,11 +278,11 @@ BEGIN
 END;
 $function$;
 
-GRANT CREATE ON SCHEMA public TO prodx_webhook_integrity_writer;
-ALTER FUNCTION public.prodx_payment_webhook_record_event_v2(TEXT, TEXT, TEXT, TEXT, TEXT)
+ALTER FUNCTION prodx_webhook_internal.prodx_payment_webhook_record_event_v2(TEXT, TEXT, TEXT, TEXT, TEXT)
   OWNER TO prodx_webhook_integrity_writer;
+REVOKE CREATE ON SCHEMA prodx_webhook_internal FROM prodx_webhook_integrity_writer;
 
--- Preserve the historical two-column RPC contract while routing all callers through v2.
+-- Preserve the historical two-column RPC contract as an invoker-only wrapper.
 CREATE OR REPLACE FUNCTION public.prodx_payment_webhook_record_event(
   p_provider TEXT,
   p_provider_event_id TEXT,
@@ -290,23 +292,18 @@ CREATE OR REPLACE FUNCTION public.prodx_payment_webhook_record_event(
 )
 RETURNS TABLE(event_row_id UUID, inserted BOOLEAN)
 LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = pg_catalog, public
+SET search_path = pg_catalog, public, prodx_webhook_internal
 AS $compat$
 BEGIN
   RETURN QUERY
     SELECT event.event_row_id, event.inserted
-      FROM public.prodx_payment_webhook_record_event_v2(
+      FROM prodx_webhook_internal.prodx_payment_webhook_record_event_v2(
         p_provider, p_provider_event_id, p_event_type, p_payload_sha256, p_provider_reference
       ) AS event;
 END;
 $compat$;
 
-ALTER FUNCTION public.prodx_payment_webhook_record_event(TEXT, TEXT, TEXT, TEXT, TEXT)
-  OWNER TO prodx_webhook_integrity_writer;
-REVOKE CREATE ON SCHEMA public FROM prodx_webhook_integrity_writer;
-
-REVOKE ALL ON FUNCTION public.prodx_payment_webhook_record_event_v2(TEXT, TEXT, TEXT, TEXT, TEXT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION prodx_webhook_internal.prodx_payment_webhook_record_event_v2(TEXT, TEXT, TEXT, TEXT, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.prodx_payment_webhook_record_event(TEXT, TEXT, TEXT, TEXT, TEXT) FROM PUBLIC;
 DO $rpc_revoke$
 DECLARE
@@ -315,7 +312,7 @@ BEGIN
   FOREACH role_name IN ARRAY ARRAY['anon', 'authenticated', 'service_role'] LOOP
     IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = role_name) THEN
       EXECUTE format(
-        'REVOKE ALL ON FUNCTION public.prodx_payment_webhook_record_event_v2(TEXT, TEXT, TEXT, TEXT, TEXT) FROM %I',
+        'REVOKE ALL ON FUNCTION prodx_webhook_internal.prodx_payment_webhook_record_event_v2(TEXT, TEXT, TEXT, TEXT, TEXT) FROM %I',
         role_name
       );
       EXECUTE format(
@@ -326,7 +323,7 @@ BEGIN
   END LOOP;
 END;
 $rpc_revoke$;
-GRANT EXECUTE ON FUNCTION public.prodx_payment_webhook_record_event_v2(TEXT, TEXT, TEXT, TEXT, TEXT) TO prodx_app;
+GRANT EXECUTE ON FUNCTION prodx_webhook_internal.prodx_payment_webhook_record_event_v2(TEXT, TEXT, TEXT, TEXT, TEXT) TO prodx_app;
 GRANT EXECUTE ON FUNCTION public.prodx_payment_webhook_record_event(TEXT, TEXT, TEXT, TEXT, TEXT) TO prodx_app;
 
 COMMENT ON TABLE public.prodx_payment_webhook_integrity_events IS
