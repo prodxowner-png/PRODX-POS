@@ -782,6 +782,48 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
       anon_can_select: false, authenticated_can_select: false, service_role_can_select: false,
       can_record: true, anon_can_record: false, authenticated_can_record: false,
     });
+    const writerRoleMeta = (await pool.query(
+      `SELECT r.rolcanlogin, r.rolinherit, r.rolbypassrls,
+              (SELECT count(*)::int FROM pg_auth_members m WHERE m.roleid = r.oid OR m.member = r.oid) AS membership_count
+         FROM pg_roles r
+        WHERE r.rolname = 'prodx_webhook_integrity_writer'`,
+    )).rows[0];
+    assert.deepEqual(writerRoleMeta, {
+      rolcanlogin: false, rolinherit: false, rolbypassrls: false, membership_count: 0,
+    });
+
+    const writerPrivileges = (await pool.query(
+      `SELECT
+         has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'SELECT') AS can_read_inbox,
+         has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'INSERT') AS can_insert_inbox,
+         has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'UPDATE') AS can_update_inbox,
+         has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'INSERT') AS can_append_integrity,
+         has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'SELECT') AS can_read_integrity`,
+    )).rows[0];
+    assert.deepEqual(writerPrivileges, {
+      can_read_inbox: true, can_insert_inbox: true, can_update_inbox: false,
+      can_append_integrity: true, can_read_integrity: false,
+    });
+
+    const writerPolicyMeta = (await pool.query(
+      `SELECT tablename, policyname, qual, with_check
+         FROM pg_policies
+        WHERE schemaname = 'public'
+          AND 'prodx_webhook_integrity_writer'::name = ANY(roles)
+        ORDER BY tablename, policyname`,
+    )).rows;
+    assert.equal(writerPolicyMeta.length, 3);
+    assert.ok(writerPolicyMeta.every((policy: { qual: string | null; with_check: string | null }) =>
+      !/^(true|\(true\))$/i.test(policy.qual?.trim() ?? '') &&
+      !/^(true|\(true\))$/i.test(policy.with_check?.trim() ?? '')));
+    const v2Owner = (await pool.query(
+      `SELECT r.rolname
+         FROM pg_proc p JOIN pg_roles r ON r.oid = p.proowner
+        WHERE p.pronamespace = 'public'::regnamespace
+          AND p.proname = 'prodx_payment_webhook_record_event_v2'`,
+    )).rows[0];
+    assert.deepEqual(v2Owner, { rolname: 'prodx_webhook_integrity_writer' });
+
 
 
     // 7. Adversarial tests under real prodx_app role for prodx_payment_webhook_update_status() and BEFORE UPDATE trigger
