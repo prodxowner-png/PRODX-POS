@@ -60,5 +60,5 @@ test('0066 keeps the new integrity table and RPC least-privileged and replay-saf
   assert.match(migration, /REVOKE ALL ON TABLE public\.prodx_payment_webhook_integrity_events FROM prodx_app/);
   assert.match(migration, /REVOKE ALL ON FUNCTION public\.prodx_payment_webhook_record_event_v2[\s\S]*?FROM PUBLIC/);
   assert.match(migration, /REVOKE ALL ON FUNCTION public\.prodx_payment_webhook_record_event\([\s\S]*?FROM PUBLIC/);
-  assert.ok(migration.includes("ARRAY['anon', 'authenticated', 'service_role']"));
+  assert.ok(migration.includes("ARRAY['anon', 'authenticated', 'service_role', 'prodx_app']"));
 });
