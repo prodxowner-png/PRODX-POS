@@ -517,6 +517,24 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
       [eventId1],
     );
     assert.equal(integrityEvidence.rows.length, 3);
+    const integrityEventRowId = (await pool.query<{ id: string }>(
+      `SELECT id FROM public.prodx_payment_webhook_integrity_events
+        WHERE provider = 'stripe' AND provider_event_id = $1
+        ORDER BY detected_at, id LIMIT 1`,
+      [eventId1],
+    )).rows[0].id;
+    await assert.rejects(
+      pool.query(
+        'UPDATE public.prodx_payment_webhook_integrity_events SET incoming_event_type = $2 WHERE id = $1',
+        [integrityEventRowId, 'tampered'],
+      ),
+      (err: { code?: string; message?: string }) => err.code === '42501' && /append-only/i.test(err.message ?? ''),
+    );
+    await assert.rejects(
+      pool.query('TRUNCATE public.prodx_payment_webhook_integrity_events'),
+      (err: { code?: string; message?: string }) => err.code === '42501' && /append-only/i.test(err.message ?? ''),
+    );
+
     assert.ok(integrityEvidence.rows.every((row: { payload_changed: boolean }) => row.payload_changed));
     assert.ok(integrityEvidence.rows.some((row: { stored_provider_reference: string; incoming_provider_reference: string }) =>
       row.stored_provider_reference === piRef1 && row.incoming_provider_reference === piRef2));
@@ -663,12 +681,14 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
          FROM pg_class
         WHERE oid IN (
           'public.prodx_payment_webhook_events'::regclass,
+          'public.prodx_payment_webhook_integrity_events'::regclass,
           'public.prodx_supervisor_authorizations'::regclass
         )
         ORDER BY relname`,
     )).rows;
     assert.deepEqual(rlsMeta, [
       { relname: 'prodx_payment_webhook_events', relrowsecurity: true, relforcerowsecurity: true },
+      { relname: 'prodx_payment_webhook_integrity_events', relrowsecurity: true, relforcerowsecurity: true },
       { relname: 'prodx_supervisor_authorizations', relrowsecurity: true, relforcerowsecurity: true },
     ]);
 
@@ -680,12 +700,14 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
             'prodx_payment_webhook_record_event',
             'prodx_payment_webhook_resolve_target',
             'prodx_payment_webhook_update_status',
-            'prodx_payment_webhook_events_before_update_guard'
+            'prodx_payment_webhook_events_before_update_guard',
+            'prodx_payment_webhook_integrity_events_reject_mutation'
           )
         ORDER BY proname`,
     )).rows;
     assert.deepEqual(procMeta, [
       { proname: 'prodx_payment_webhook_events_before_update_guard', prosecdef: false },
+      { proname: 'prodx_payment_webhook_integrity_events_reject_mutation', prosecdef: false },
       { proname: 'prodx_payment_webhook_record_event', prosecdef: true },
       { proname: 'prodx_payment_webhook_resolve_target', prosecdef: true },
       { proname: 'prodx_payment_webhook_update_status', prosecdef: true },
@@ -702,6 +724,18 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
       { tgname: 'prodx_payment_webhook_events_no_delete_guard', tgenabled: 'O' },
       { tgname: 'prodx_payment_webhook_events_update_guard', tgenabled: 'O' },
     ]);
+    const integrityTriggerMeta = (await pool.query(
+      `SELECT tgname, tgenabled
+         FROM pg_trigger
+        WHERE tgrelid = 'public.prodx_payment_webhook_integrity_events'::regclass
+          AND NOT tgisinternal
+        ORDER BY tgname`,
+    )).rows;
+    assert.deepEqual(integrityTriggerMeta, [
+      { tgname: 'prodx_payment_webhook_integrity_events_immutable_guard', tgenabled: 'A' },
+      { tgname: 'prodx_payment_webhook_integrity_events_no_truncate_guard', tgenabled: 'A' },
+    ]);
+
 
     const foreignVisibility = await appDb.transaction(async (tx) => {
       await tx.query("SELECT set_config('app.organization_id', $1, true), set_config('app.store_id', $2, true)", [id.foreignOrg, id.foreignStore]);
@@ -713,6 +747,25 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
       "SELECT has_table_privilege('prodx_app', 'public.prodx_payment_webhook_events', 'DELETE') AS can_delete",
     )).rows[0];
     assert.equal(deletePriv.can_delete, false, 'prodx_app must not have DELETE privilege on prodx_payment_webhook_events');
+    const integrityPrivileges = (await pool.query(
+      `SELECT
+         has_table_privilege('prodx_app', 'public.prodx_payment_webhook_integrity_events', 'SELECT') AS can_select,
+         has_table_privilege('prodx_app', 'public.prodx_payment_webhook_integrity_events', 'INSERT') AS can_insert,
+         has_table_privilege('prodx_app', 'public.prodx_payment_webhook_integrity_events', 'UPDATE') AS can_update,
+         has_table_privilege('prodx_app', 'public.prodx_payment_webhook_integrity_events', 'DELETE') AS can_delete,
+         has_function_privilege('prodx_app', 'public.prodx_payment_webhook_record_event(text,text,text,text,text)', 'EXECUTE') AS can_record,
+         CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon')
+           THEN has_function_privilege('anon', 'public.prodx_payment_webhook_record_event(text,text,text,text,text)', 'EXECUTE')
+           ELSE FALSE END AS anon_can_record,
+         CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated')
+           THEN has_function_privilege('authenticated', 'public.prodx_payment_webhook_record_event(text,text,text,text,text)', 'EXECUTE')
+           ELSE FALSE END AS authenticated_can_record`,
+    )).rows[0];
+    assert.deepEqual(integrityPrivileges, {
+      can_select: false, can_insert: false, can_update: false, can_delete: false,
+      can_record: true, anon_can_record: false, authenticated_can_record: false,
+    });
+
 
     // 7. Adversarial tests under real prodx_app role for prodx_payment_webhook_update_status() and BEFORE UPDATE trigger
     const validSha = 'a'.repeat(64);
