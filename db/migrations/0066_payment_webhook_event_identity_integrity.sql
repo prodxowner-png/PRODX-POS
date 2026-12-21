@@ -81,7 +81,20 @@ CREATE POLICY prodx_payment_webhook_integrity_events_definer_insert
   WITH CHECK (true);
 
 REVOKE ALL ON TABLE public.prodx_payment_webhook_integrity_events FROM PUBLIC;
-REVOKE ALL ON TABLE public.prodx_payment_webhook_integrity_events FROM prodx_app;
+DO $table_revoke$
+DECLARE
+  role_name TEXT;
+BEGIN
+  FOREACH role_name IN ARRAY ARRAY['anon', 'authenticated', 'service_role', 'prodx_app'] LOOP
+    IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = role_name) THEN
+      EXECUTE format(
+        'REVOKE ALL ON TABLE public.prodx_payment_webhook_integrity_events FROM %I',
+        role_name
+      );
+    END IF;
+  END LOOP;
+END;
+$table_revoke$;
 
 CREATE OR REPLACE FUNCTION public.prodx_payment_webhook_integrity_events_reject_mutation()
 RETURNS trigger
