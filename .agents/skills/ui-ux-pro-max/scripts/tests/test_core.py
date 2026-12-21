@@ -26,7 +26,9 @@ sys.path.insert(0, str(SCRIPTS_DIR))
 
 import core
 from core import BM25, detect_domain, search, search_stack, CSV_CONFIG, AVAILABLE_STACKS
-from design_system import DesignSystemGenerator, generate_design_system
+from design_system import (
+    DesignSystemGenerator, generate_design_system, _write_persisted_file,
+)
 
 
 class TestTokenizer(unittest.TestCase):
@@ -277,6 +279,23 @@ class TestDomainDetection(unittest.TestCase):
 
 
 class TestPersistence(unittest.TestCase):
+    def test_non_force_publish_uses_atomic_rename_when_hardlinks_are_unavailable(self):
+        try:
+            import ctypes
+            getattr(ctypes.CDLL(None), "renameat2")
+        except (AttributeError, OSError):
+            self.skipTest("Platform has neither a tested renameat2 fallback nor Android hard-link constraints")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "MASTER.md"
+            # Simulate Android/Termux, where Python does not expose os.link.
+            with patch.object(os, "link", None, create=True):
+                _write_persisted_file(path, "first writer", force=False)
+                with self.assertRaises(FileExistsError):
+                    _write_persisted_file(path, "second writer", force=False)
+            self.assertEqual(path.read_text(encoding="utf-8"), "first writer")
+            self.assertEqual(list(Path(tmp).glob(".MASTER.md.*.tmp")), [])
+
     def test_concurrent_non_force_persist_has_one_writer(self):
         with tempfile.TemporaryDirectory() as tmp:
             search_script = SCRIPTS_DIR / "search.py"

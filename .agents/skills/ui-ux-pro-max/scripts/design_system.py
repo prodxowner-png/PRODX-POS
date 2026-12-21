@@ -16,6 +16,8 @@ Usage:
 """
 
 import csv
+import ctypes
+import errno
 import json
 import os
 import re
@@ -1560,6 +1562,47 @@ def safe_slug(name, fallback: str = "default") -> str:
     return slug or fallback
 
 
+def _publish_without_replace(temp_name: str, path: Path) -> None:
+    """Atomically publish a file only when its destination does not exist.
+
+    Prefer hard links where the platform supports them. Android/Termux Python
+    builds may omit ``os.link`` and Android storage denies hard-link syscalls;
+    Linux ``renameat2(RENAME_NOREPLACE)`` provides the same atomic contract.
+    Fail closed if neither primitive is available.
+    """
+    link = getattr(os, "link", None)
+    if callable(link):
+        link(temp_name, path)
+        return
+
+    try:
+        libc = ctypes.CDLL(None, use_errno=True)
+        renameat2 = libc.renameat2
+    except (AttributeError, OSError) as exc:
+        raise OSError(
+            errno.ENOTSUP,
+            "Atomic no-replace file publication is unavailable on this platform",
+            str(path),
+        ) from exc
+
+    renameat2.argtypes = [
+        ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint,
+    ]
+    renameat2.restype = ctypes.c_int
+    # Linux AT_FDCWD and RENAME_NOREPLACE constants. Both paths are created in
+    # the same directory, so the rename remains on one filesystem.
+    result = renameat2(
+        -100, os.fsencode(temp_name), -100, os.fsencode(path), 1,
+    )
+    if result == 0:
+        return
+
+    error = ctypes.get_errno()
+    if error == errno.EEXIST:
+        raise FileExistsError(error, os.strerror(error), str(path))
+    raise OSError(error, os.strerror(error), str(path))
+
+
 def _write_persisted_file(path: Path, content: str, force: bool) -> None:
     """Write fully to a temp file, then publish atomically."""
     temp_name = None
@@ -1575,9 +1618,9 @@ def _write_persisted_file(path: Path, content: str, force: bool) -> None:
             os.replace(temp_name, path)
             temp_name = None
         else:
-            # A same-filesystem hard link atomically publishes only if the
-            # destination is absent. Losing writers get FileExistsError.
-            os.link(temp_name, path)
+            # Hard-link or renameat2(RENAME_NOREPLACE) keeps the destination
+            # absent-check and publication in one atomic filesystem operation.
+            _publish_without_replace(temp_name, path)
     finally:
         if temp_name and os.path.exists(temp_name):
             os.unlink(temp_name)
