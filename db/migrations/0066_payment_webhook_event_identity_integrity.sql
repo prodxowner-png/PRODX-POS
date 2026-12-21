@@ -41,6 +41,46 @@ CREATE INDEX IF NOT EXISTS prodx_payment_webhook_integrity_events_event_idx
 ALTER TABLE public.prodx_payment_webhook_integrity_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.prodx_payment_webhook_integrity_events FORCE ROW LEVEL SECURITY;
 
+-- This non-login, non-inheriting, non-BYPASSRLS role is the only table writer.
+DO $writer_role$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'prodx_webhook_integrity_writer'
+  ) THEN
+    EXECUTE 'CREATE ROLE prodx_webhook_integrity_writer NOLOGIN NOINHERIT NOBYPASSRLS';
+  ELSE
+    EXECUTE 'ALTER ROLE prodx_webhook_integrity_writer NOLOGIN NOINHERIT NOBYPASSRLS';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+      FROM pg_catalog.pg_auth_members m
+      JOIN pg_catalog.pg_roles r ON r.oid = m.roleid
+     WHERE r.rolname = 'prodx_webhook_integrity_writer'
+  ) THEN
+    RAISE EXCEPTION 'prodx_webhook_integrity_writer must not be granted to other roles';
+  END IF;
+END;
+$writer_role$;
+
+GRANT USAGE ON SCHEMA public TO prodx_webhook_integrity_writer;
+GRANT SELECT, INSERT ON TABLE public.prodx_payment_webhook_events TO prodx_webhook_integrity_writer;
+GRANT INSERT ON TABLE public.prodx_payment_webhook_integrity_events TO prodx_webhook_integrity_writer;
+
+DROP POLICY IF EXISTS prodx_webhook_integrity_writer_select
+  ON public.prodx_payment_webhook_events;
+CREATE POLICY prodx_webhook_integrity_writer_select
+  ON public.prodx_payment_webhook_events
+  FOR SELECT TO prodx_webhook_integrity_writer
+  USING (current_user = 'prodx_webhook_integrity_writer');
+
+DROP POLICY IF EXISTS prodx_webhook_integrity_writer_insert
+  ON public.prodx_payment_webhook_events;
+CREATE POLICY prodx_webhook_integrity_writer_insert
+  ON public.prodx_payment_webhook_events
+  FOR INSERT TO prodx_webhook_integrity_writer
+  WITH CHECK (current_user = 'prodx_webhook_integrity_writer');
+
 -- Match the existing 0036 tenant-table classifier and make tenant scope restrictive.
 DROP POLICY IF EXISTS prodx_app_tenant_isolation
   ON public.prodx_payment_webhook_integrity_events;
@@ -71,14 +111,12 @@ CREATE POLICY prodx_payment_webhook_integrity_events_tenant_guard
     AND store_id = NULLIF(current_setting('app.store_id', true), '')::uuid
   );
 
--- No direct table grants exist. This INSERT-only policy permits the table-owner
--- SECURITY DEFINER RPC to append while FORCE RLS remains enabled.
-DROP POLICY IF EXISTS prodx_payment_webhook_integrity_events_definer_insert
+DROP POLICY IF EXISTS prodx_payment_webhook_integrity_events_writer_insert
   ON public.prodx_payment_webhook_integrity_events;
-CREATE POLICY prodx_payment_webhook_integrity_events_definer_insert
+CREATE POLICY prodx_payment_webhook_integrity_events_writer_insert
   ON public.prodx_payment_webhook_integrity_events
-  FOR INSERT TO PUBLIC
-  WITH CHECK (true);
+  FOR INSERT TO prodx_webhook_integrity_writer
+  WITH CHECK (current_user = 'prodx_webhook_integrity_writer');
 
 REVOKE ALL ON TABLE public.prodx_payment_webhook_integrity_events FROM PUBLIC;
 DO $table_revoke$
@@ -95,6 +133,7 @@ BEGIN
   END LOOP;
 END;
 $table_revoke$;
+GRANT INSERT ON TABLE public.prodx_payment_webhook_integrity_events TO prodx_webhook_integrity_writer;
 
 CREATE OR REPLACE FUNCTION public.prodx_payment_webhook_integrity_events_reject_mutation()
 RETURNS trigger
@@ -237,6 +276,9 @@ BEGIN
 END;
 $function$;
 
+ALTER FUNCTION public.prodx_payment_webhook_record_event_v2(TEXT, TEXT, TEXT, TEXT, TEXT)
+  OWNER TO prodx_webhook_integrity_writer;
+
 -- Preserve the historical two-column RPC contract while routing all callers through v2.
 CREATE OR REPLACE FUNCTION public.prodx_payment_webhook_record_event(
   p_provider TEXT,
@@ -258,6 +300,9 @@ BEGIN
       ) AS event;
 END;
 $compat$;
+
+ALTER FUNCTION public.prodx_payment_webhook_record_event(TEXT, TEXT, TEXT, TEXT, TEXT)
+  OWNER TO prodx_webhook_integrity_writer;
 
 REVOKE ALL ON FUNCTION public.prodx_payment_webhook_record_event_v2(TEXT, TEXT, TEXT, TEXT, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.prodx_payment_webhook_record_event(TEXT, TEXT, TEXT, TEXT, TEXT) FROM PUBLIC;
