@@ -798,12 +798,17 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
          has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'SELECT') AS can_read_inbox,
          has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'INSERT') AS can_insert_inbox,
          has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'UPDATE') AS can_update_inbox,
+         has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'DELETE') AS can_delete_inbox,
          has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'INSERT') AS can_append_integrity,
-         has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'SELECT') AS can_read_integrity`,
+         has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'SELECT') AS can_read_integrity,
+         has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'UPDATE') AS can_update_integrity,
+         has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'DELETE') AS can_delete_integrity,
+         has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'TRUNCATE') AS can_truncate_integrity`,
     )).rows[0];
     assert.deepEqual(writerPrivileges, {
-      can_read_inbox: true, can_insert_inbox: true, can_update_inbox: false,
-      can_append_integrity: true, can_read_integrity: false,
+      can_read_inbox: true, can_insert_inbox: true, can_update_inbox: false, can_delete_inbox: false,
+      can_append_integrity: true, can_read_integrity: false, can_update_integrity: false,
+      can_delete_integrity: false, can_truncate_integrity: false,
     });
 
     const writerPolicyMeta = (await pool.query(
