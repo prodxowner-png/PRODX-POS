@@ -35,7 +35,7 @@ test('0066 protects integrity evidence against UPDATE, DELETE, and TRUNCATE', ()
   assert.match(migration, /RAISE EXCEPTION 'prodx_payment_webhook_integrity_events is append-only/);
   assert.equal((migration.match(/DROP TRIGGER IF EXISTS/g) ?? []).length, 2);
   assert.match(migration, /DROP POLICY IF EXISTS prodx_app_tenant_isolation/);
-  assert.match(migration, /DROP POLICY IF EXISTS prodx_payment_webhook_integrity_events_definer_insert/);
+  assert.match(migration, /DROP POLICY IF EXISTS prodx_payment_webhook_integrity_events_writer_insert/);
 });
 
 test('0066 atomically compares the complete event identity and records mismatches in the same transaction', () => {
@@ -61,4 +61,7 @@ test('0066 keeps the new integrity table and RPC least-privileged and replay-saf
   assert.match(migration, /REVOKE ALL ON FUNCTION public\.prodx_payment_webhook_record_event_v2[\s\S]*?FROM PUBLIC/);
   assert.match(migration, /REVOKE ALL ON FUNCTION public\.prodx_payment_webhook_record_event\([\s\S]*?FROM PUBLIC/);
   assert.ok(migration.includes("ARRAY['anon', 'authenticated', 'service_role', 'prodx_app']"));
+  assert.match(migration, /CREATE ROLE prodx_webhook_integrity_writer NOLOGIN NOINHERIT NOBYPASSRLS/);
+  assert.match(migration, /ALTER FUNCTION public\\.prodx_payment_webhook_record_event_v2[\\s\\S]*?OWNER TO prodx_webhook_integrity_writer/);
+  assert.match(migration, /ALTER FUNCTION public\\.prodx_payment_webhook_record_event\\([\\s\\S]*?OWNER TO prodx_webhook_integrity_writer/);
 });
