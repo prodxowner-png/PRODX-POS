@@ -146,7 +146,8 @@ test('rejects a first-party skill missing explicit evidence status criteria incl
     );
     const errors = validateSkills(root);
     assert.ok(errors.some((error) => error.includes('missing explicit FAIL criteria')));
-    assert.ok(errors.some((error) => error.includes('missing explicit UNVERIFIED criteria')));\n    assert.ok(errors.some((error) => error.includes('missing explicit NOT APPLICABLE criteria')));
+    assert.ok(errors.some((error) => error.includes('missing explicit UNVERIFIED criteria')));
+    assert.ok(errors.some((error) => error.includes('missing explicit NOT APPLICABLE criteria')));
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
