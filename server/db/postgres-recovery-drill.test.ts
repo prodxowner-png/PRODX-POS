@@ -221,6 +221,9 @@ test('verify-postgres-backup-restore.sh and runbook cover all 36 migration-backe
       `Expected script and runbook to reference immutable trigger ${triggerName}`,
     );
   }
+  assert.match(runbook, /--no-owner --no-acl/);
+  assert.match(runbook, /full role\/credential backup/);
+  assert.match(runbook, /reapplies migration/);
 });
 
 const databaseUrl = process.env.DATABASE_URL;
