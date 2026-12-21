@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_USER: drill
           POSTGRES_PASSWORD: drill
@@ -29,6 +29,9 @@ jobs:
       SOURCE_DATABASE_URL: ${{ secrets.PRODX_PRODUCTION_DATABASE_URL }}
       TARGET_DATABASE_URL: postgresql://drill:drill@127.0.0.1:5432/restore_target
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Require production database credential
         shell: bash
         run: |
@@ -38,18 +41,36 @@ jobs:
             exit 1
           }
 
-      - name: Install PostgreSQL client
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
+      - name: Pull matching PostgreSQL 17 client
+        run: docker pull postgres:17
 
       - name: Wait for restore target
         shell: bash
         run: |
           set -euo pipefail
-          until pg_isready -d "${TARGET_DATABASE_URL}"; do
+          until docker run --rm --network host postgres:17 pg_isready -d "${TARGET_DATABASE_URL}"; do
             sleep 2
           done
+
+      - name: Bootstrap role names required by restored RLS policies
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network host -i postgres:17 psql "${TARGET_DATABASE_URL}" --set ON_ERROR_STOP=1 <<'SQL'
+          DO $restore_roles$
+          DECLARE
+            role_name TEXT;
+          BEGIN
+            FOREACH role_name IN ARRAY ARRAY[
+              'anon', 'authenticated', 'service_role', 'prodx_app', 'prodx_webhook_integrity_writer'
+            ] LOOP
+              IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = role_name) THEN
+                EXECUTE format('CREATE ROLE %I NOLOGIN NOINHERIT NOBYPASSRLS', role_name);
+              END IF;
+            END LOOP;
+          END;
+          $restore_roles$;
+          SQL
 
       - name: Dump source database
         id: dump
@@ -59,11 +80,12 @@ jobs:
           mkdir -p artifacts
           dump_started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           dump_start_ms="$(date +%s%3N)"
-          pg_dump "${SOURCE_DATABASE_URL}" \
-            --format=custom \
-            --no-owner \
-            --no-acl \
-            --file artifacts/prodx-production.dump
+          docker run --rm --network host -e SOURCE_DATABASE_URL -v "$PWD:/workspace" -w /workspace postgres:17 \
+            pg_dump "${SOURCE_DATABASE_URL}" \
+              --format=custom \
+              --no-owner \
+              --no-acl \
+              --file /workspace/artifacts/prodx-production.dump
           test -s artifacts/prodx-production.dump
           dump_end_ms="$(date +%s%3N)"
           dump_finished_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -83,14 +105,15 @@ jobs:
           set -euo pipefail
           restore_started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           restore_start_ms="$(date +%s%3N)"
-          pg_restore \
-            --dbname="${TARGET_DATABASE_URL}" \
-            --clean \
-            --if-exists \
-            --no-owner \
-            --no-acl \
-            --exit-on-error \
-            artifacts/prodx-production.dump
+          docker run --rm --network host -e TARGET_DATABASE_URL -v "$PWD:/workspace" -w /workspace postgres:17 \
+            pg_restore \
+              --dbname="${TARGET_DATABASE_URL}" \
+              --clean \
+              --if-exists \
+              --no-owner \
+              --no-acl \
+              --exit-on-error \
+              artifacts/prodx-production.dump
           restore_end_ms="$(date +%s%3N)"
           restore_finished_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           restore_duration_ms="$((restore_end_ms - restore_start_ms))"
@@ -112,6 +135,9 @@ jobs:
           RESTORE_DURATION_MS: ${{ steps.restore.outputs.duration_ms }}
         run: |
           set -euo pipefail
+          psql() {
+            docker run --rm --network host -e SOURCE_DATABASE_URL -e TARGET_DATABASE_URL postgres:17 psql "$@"
+          }
           public_table_count="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 \
             --command "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';")"
           migration_count="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 \
@@ -131,6 +157,12 @@ jobs:
           if [[ "${has_0066}" -ne "${integrity_table_exists}" ]]; then
             echo "Migration 0066 ledger state and integrity event table presence do not match." >&2
             exit 1
+          fi
+          if [[ "${has_0066}" -eq 1 ]]; then
+            test -f db/migrations/0066_payment_webhook_event_identity_integrity.sql
+            docker run --rm --network host -i -e TARGET_DATABASE_URL postgres:17 \
+              psql "${TARGET_DATABASE_URL}" --set ON_ERROR_STOP=1 \
+              < db/migrations/0066_payment_webhook_event_identity_integrity.sql
           fi
           if [[ "${has_0066}" -eq 1 && "${has_0065}" -ne 1 ]]; then
             echo "Migration 0066 cannot be present without migration 0065." >&2
