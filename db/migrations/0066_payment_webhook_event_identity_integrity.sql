@@ -292,6 +292,7 @@ CREATE OR REPLACE FUNCTION public.prodx_payment_webhook_record_event(
 )
 RETURNS TABLE(event_row_id UUID, inserted BOOLEAN)
 LANGUAGE plpgsql
+SECURITY INVOKER
 SET search_path = pg_catalog, public, prodx_webhook_internal
 AS $compat$
 BEGIN
