@@ -45,7 +45,7 @@ test('0066 atomically compares the complete event identity and records mismatche
   assert.match(migration, /current_user <> 'prodx_webhook_integrity_writer'[\s\S]*?has_table_privilege\(current_user, 'public\.prodx_payment_webhook_integrity_events', 'INSERT'\)/);
   assert.match(migration, /RETURNS TABLE\(event_row_id UUID, inserted BOOLEAN, identity_conflict BOOLEAN\)/);
   assert.match(migration, /ON CONFLICT \(provider, provider_event_id\) DO NOTHING/);
-  assert.match(migration, /ON CONFLICT \(provider, provider_event_id, incoming_payload_sha256\) DO NOTHING/);
+  assert.match(migration, /EXCEPTION WHEN unique_violation THEN[\s\S]*?GET STACKED DIAGNOSTICS v_constraint_name = CONSTRAINT_NAME[\s\S]*?prodx_payment_webhook_integrity_events_identity_unique/);
   assert.match(migration, /v_stored_event_type IS DISTINCT FROM v_event_type/);
   assert.match(migration, /v_stored_payload_sha256 IS DISTINCT FROM p_payload_sha256/);
   assert.match(migration, /v_stored_provider_reference IS DISTINCT FROM v_provider_reference/);
