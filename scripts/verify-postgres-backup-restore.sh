@@ -365,7 +365,7 @@ fi
 
 WEBHOOK_WRITER_VERIFIED=0
 if [[ "${HAS_0066}" -eq 1 ]]; then
-  WRITER_ROLE_OK="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT count(*) FROM pg_roles WHERE rolname = 'prodx_webhook_integrity_writer' AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolcanlogin AND NOT rolinherit AND NOT rolreplication AND NOT rolbypassrls;")"
+  WRITER_ROLE_OK="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT count(*) FROM pg_roles WHERE rolname = 'prodx_webhook_integrity_writer' AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolcanlogin AND NOT rolinherit AND NOT rolreplication AND NOT rolbypassrls AND NOT EXISTS (SELECT 1 FROM pg_authid WHERE rolname = 'prodx_webhook_integrity_writer' AND rolpassword IS NOT NULL);")"
   WRITER_MEMBERSHIP_COUNT="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT count(*) FROM pg_auth_members WHERE roleid = (SELECT oid FROM pg_roles WHERE rolname = 'prodx_webhook_integrity_writer') OR member = (SELECT oid FROM pg_roles WHERE rolname = 'prodx_webhook_integrity_writer');")"
   WRITER_FUNCTION_OWNER_OK="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace JOIN pg_roles r ON r.oid = p.proowner WHERE n.nspname = 'prodx_webhook_internal' AND p.proname = 'prodx_payment_webhook_record_event_v2' AND p.prosecdef IS TRUE AND r.rolname = 'prodx_webhook_integrity_writer';")"
   WRITER_PUBLIC_USAGE="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT CASE WHEN has_schema_privilege('prodx_webhook_integrity_writer', 'public', 'USAGE') THEN 1 ELSE 0 END;")"
