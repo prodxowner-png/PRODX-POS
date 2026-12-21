@@ -24,7 +24,11 @@ No database credential is stored in the repository.
 
 ## Restore verification
 
-The workflow restores the dump into an ephemeral PostgreSQL instance using `pg_restore --dbname="${TARGET_DATABASE_URL}" --clean --if-exists --no-owner --no-acl --exit-on-error` and fails on restore errors.
+The workflow uses PostgreSQL 17 client tools and restores into an ephemeral PostgreSQL 17 instance, matching the production major version. It uses `pg_restore --dbname="${TARGET_DATABASE_URL}" --clean --if-exists --no-owner --no-acl --exit-on-error` and fails on restore errors.
+
+Because `--no-owner --no-acl` deliberately omits object ownership and grants, the workflow bootstraps the required RLS role names on the disposable target before restore, then reapplies migration `0066_payment_webhook_event_identity_integrity.sql` to the target when present in the source ledger. This re-establishes the private webhook writer's function ownership and least-privilege grants before validating them. The local verification script follows the same process.
+
+**This is not a complete role/credential backup.** A real production cutover must provision runtime roles and credentials through the approved infrastructure/secret-management process, reapply the complete migration/ACL set, and verify every application role before enabling traffic. Never copy passwords or login credentials from the source database dump.
 
 It then verifies:
 
