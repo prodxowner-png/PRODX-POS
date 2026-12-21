@@ -784,12 +784,13 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
     });
     const writerRoleMeta = (await pool.query(
       `SELECT r.rolcanlogin, r.rolinherit, r.rolbypassrls,
+              has_schema_privilege(r.rolname, 'public', 'CREATE') AS can_create_public,
               (SELECT count(*)::int FROM pg_auth_members m WHERE m.roleid = r.oid OR m.member = r.oid) AS membership_count
          FROM pg_roles r
         WHERE r.rolname = 'prodx_webhook_integrity_writer'`,
     )).rows[0];
     assert.deepEqual(writerRoleMeta, {
-      rolcanlogin: false, rolinherit: false, rolbypassrls: false, membership_count: 0,
+      rolcanlogin: false, rolinherit: false, rolbypassrls: false, can_create_public: false, membership_count: 0,
     });
 
     const writerPrivileges = (await pool.query(
