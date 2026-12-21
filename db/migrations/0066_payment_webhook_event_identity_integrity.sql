@@ -57,6 +57,7 @@ BEGIN
       FROM pg_catalog.pg_auth_members m
       JOIN pg_catalog.pg_roles r ON r.oid = m.roleid
      WHERE r.rolname = 'prodx_webhook_integrity_writer'
+        OR m.member = (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = 'prodx_webhook_integrity_writer')
   ) THEN
     RAISE EXCEPTION 'prodx_webhook_integrity_writer must not be granted to other roles';
   END IF;
