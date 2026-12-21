@@ -27,6 +27,9 @@ const handler = createOwnerAuthorizeHandler({
     });
     if (error) throw error;
   },
+  onAuditFailure: (reasonCode) => {
+    console.error("owner_authorization_audit_write_failed", { reasonCode });
+  },
 });
 
 Deno.serve(handler);
