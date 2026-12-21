@@ -25,8 +25,7 @@ test('0066 records immutable webhook event identity collisions without storing r
   assert.match(migration, /CREATE POLICY prodx_app_tenant_isolation[\s\S]*?FOR ALL TO prodx_app/);
   assert.match(migration, /CREATE POLICY prodx_payment_webhook_integrity_events_writer_insert[\s\S]*?FOR INSERT TO prodx_webhook_integrity_writer[\s\S]*?current_user = 'prodx_webhook_integrity_writer'/);
   assert.doesNotMatch(migration, /FOR INSERT TO PUBLIC[\s\S]*?WITH CHECK \(true\)/);
-  assert.match(migration, /REVOKE ALL ON TABLE public\.prodx_payment_webhook_integrity_events FROM prodx_app/);
-  assert.match(migration, /GRANT INSERT ON TABLE public\\.prodx_payment_webhook_integrity_events TO prodx_webhook_integrity_writer/);
+  assert.match(migration, /GRANT INSERT ON TABLE public\.prodx_payment_webhook_integrity_events TO prodx_webhook_integrity_writer/);
 });
 
 test('0066 protects integrity evidence against UPDATE, DELETE, and TRUNCATE', () => {
@@ -61,7 +60,7 @@ test('0066 atomically compares the complete event identity and records mismatche
 
 test('0066 keeps the new integrity table and RPC least-privileged and replay-safe', () => {
   assert.match(migration, /REVOKE ALL ON TABLE public\.prodx_payment_webhook_integrity_events FROM PUBLIC/);
-  assert.match(migration, /REVOKE ALL ON TABLE public\.prodx_payment_webhook_integrity_events FROM prodx_app/);
+  assert.match(migration, /FOREACH role_name IN ARRAY ARRAY\['anon', 'authenticated', 'service_role', 'prodx_app'\][\s\S]*?REVOKE ALL ON TABLE public\.prodx_payment_webhook_integrity_events FROM %I/);
   assert.match(migration, /REVOKE ALL ON FUNCTION prodx_webhook_internal\.prodx_payment_webhook_record_event_v2[\s\S]*?FROM PUBLIC/);
   assert.match(migration, /REVOKE ALL ON FUNCTION public\.prodx_payment_webhook_record_event\([\s\S]*?FROM PUBLIC/);
   assert.ok(migration.includes("ARRAY['anon', 'authenticated', 'service_role']"));
