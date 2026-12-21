@@ -82,10 +82,9 @@ CREATE TRIGGER prodx_payment_webhook_integrity_events_no_truncate_guard
 ALTER TABLE public.prodx_payment_webhook_integrity_events
   ENABLE ALWAYS TRIGGER prodx_payment_webhook_integrity_events_no_truncate_guard;
 
--- Change the RPC result contract to surface identity conflicts to the HTTP boundary.
-DROP FUNCTION public.prodx_payment_webhook_record_event(TEXT, TEXT, TEXT, TEXT, TEXT);
-
-CREATE FUNCTION public.prodx_payment_webhook_record_event(
+-- Version the extended result contract so replaying historical migration 0065 cannot
+-- attempt to change the return type of its original two-column RPC.
+CREATE OR REPLACE FUNCTION public.prodx_payment_webhook_record_event_v2(
   p_provider TEXT,
   p_provider_event_id TEXT,
   p_event_type TEXT,
@@ -192,8 +191,48 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.prodx_payment_webhook_record_event(TEXT, TEXT, TEXT, TEXT, TEXT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.prodx_payment_webhook_record_event_v2(TEXT, TEXT, TEXT, TEXT, TEXT) FROM PUBLIC;
 DO $rpc_revoke$
+DECLARE
+  role_name TEXT;
+BEGIN
+  FOREACH role_name IN ARRAY ARRAY['anon', 'authenticated', 'service_role'] LOOP
+    IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = role_name) THEN
+      EXECUTE format(
+        'REVOKE ALL ON FUNCTION public.prodx_payment_webhook_record_event_v2(TEXT, TEXT, TEXT, TEXT, TEXT) FROM %I',
+        role_name
+      );
+    END IF;
+  END LOOP;
+END
+$rpc_revoke$;
+GRANT EXECUTE ON FUNCTION public.prodx_payment_webhook_record_event_v2(TEXT, TEXT, TEXT, TEXT, TEXT) TO prodx_app;
+
+-- Preserve the historical two-column RPC contract for any existing internal callers,
+-- while routing it through the same identity validation and immutable collision log.
+CREATE OR REPLACE FUNCTION public.prodx_payment_webhook_record_event(
+  p_provider TEXT,
+  p_provider_event_id TEXT,
+  p_event_type TEXT,
+  p_payload_sha256 TEXT,
+  p_provider_reference TEXT DEFAULT NULL
+)
+RETURNS TABLE(event_row_id UUID, inserted BOOLEAN)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $compat$
+BEGIN
+  RETURN QUERY
+    SELECT event.event_row_id, event.inserted
+      FROM public.prodx_payment_webhook_record_event_v2(
+        p_provider, p_provider_event_id, p_event_type, p_payload_sha256, p_provider_reference
+      ) AS event;
+END;
+$compat$;
+
+REVOKE ALL ON FUNCTION public.prodx_payment_webhook_record_event(TEXT, TEXT, TEXT, TEXT, TEXT) FROM PUBLIC;
+DO $compat_revoke$
 DECLARE
   role_name TEXT;
 BEGIN
@@ -206,7 +245,7 @@ BEGIN
     END IF;
   END LOOP;
 END
-$rpc_revoke$;
+$compat_revoke$;
 GRANT EXECUTE ON FUNCTION public.prodx_payment_webhook_record_event(TEXT, TEXT, TEXT, TEXT, TEXT) TO prodx_app;
 
 COMMENT ON TABLE public.prodx_payment_webhook_integrity_events IS
