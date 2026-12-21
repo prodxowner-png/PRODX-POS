@@ -54,6 +54,22 @@ CREATE POLICY prodx_app_tenant_isolation
     AND store_id = NULLIF(current_setting('app.store_id', true), '')::uuid
   );
 
+-- Keep tenant scoping mandatory even if a future grant accidentally exposes this table.
+DROP POLICY IF EXISTS prodx_payment_webhook_integrity_events_tenant_guard
+  ON public.prodx_payment_webhook_integrity_events;
+CREATE POLICY prodx_payment_webhook_integrity_events_tenant_guard
+  ON public.prodx_payment_webhook_integrity_events
+  AS RESTRICTIVE
+  FOR ALL TO prodx_app
+  USING (
+    organization_id = NULLIF(current_setting('app.organization_id', true), '')::uuid
+    AND store_id = NULLIF(current_setting('app.store_id', true), '')::uuid
+  )
+  WITH CHECK (
+    organization_id = NULLIF(current_setting('app.organization_id', true), '')::uuid
+    AND store_id = NULLIF(current_setting('app.store_id', true), '')::uuid
+  );
+
 -- The table has no direct runtime grants. This INSERT-only policy allows the table-owner
 -- SECURITY DEFINER RPC below to append while FORCE RLS remains enabled.
 DROP POLICY IF EXISTS prodx_payment_webhook_integrity_events_definer_insert
