@@ -29,7 +29,16 @@ description: Verifies durable offline outbox lifecycle, server-authoritative rep
 - [ ] Received and applied/completed are distinct states.
 - [ ] Ordering and conflict policies are explicit and tested.
 - [ ] Retry/fail/terminal transitions are recoverable and observable.
+- [ ] Production wiring is traced end-to-end from client durable queue → sync route → service → database commit → client acknowledgment; local queue code alone is not proof.
 - [ ] Restart and duplicate replay preserve exactly-once effect.
 
+## Failure cases
+- A command is acknowledged as queued before it is durably persisted, or as applied before server commit.
+- A timeout after server commit followed by replay creates a duplicate sale, payment, refund, or inventory movement.
+- Out-of-order commands, conflicting edits, or stale schema payloads silently overwrite authoritative server state.
+- A received command remains stuck indefinitely, or a permanent authorization/validation error is retried forever.
+
 ## Evidence contract
-A local outbox implementation or UI indicator is not integration evidence. PASS requires end-to-end tests spanning durable client queue and real API/database effects. If that environment is absent, report **BLOCKED** or **UNVERIFIED** and list the missing evidence; do not claim production sync readiness.
+A local outbox implementation or UI indicator is not integration evidence. Use **PASS** only when end-to-end tests span durable client queue and real API/database effects on the exact commit; **FAIL** when duplicate replay, lost commands, stuck states, or unauthorized state overwrite is demonstrated; **BLOCKED** when the required runtime or database environment is absent; and **UNVERIFIED** when only unit tests or static inspection exist. Do not claim production sync readiness without real replay proof.
+- **NOT APPLICABLE** — the criterion is outside the task's defined scope; record the scope rationale and never use this status to waive a required production gate.
+

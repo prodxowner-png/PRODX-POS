@@ -28,7 +28,16 @@ description: Reviews PRODX-POS authentication, authorization, tenant/store isola
 - [ ] Passwords and secrets are never stored or logged in plaintext.
 - [ ] Database role is least-privileged and cannot bypass RLS.
 - [ ] Security failures do not reveal stack traces, secrets, or internal topology.
+- [ ] Production wiring from ingress middleware → auth/RBAC guard → service → RLS-enforced repository is verified; helper existence alone is not proof.
 - [ ] Relevant security events are audited and attempt limits remain effective.
 
+## Failure cases
+- An authenticated user reads or mutates another tenant/store's object by changing an identifier.
+- A missing permission check, stale session, token revocation gap, or role escalation authorizes a protected action.
+- RLS is bypassed by a privileged runtime role or an unsafe security-definer function.
+- Brute-force attempts evade rate limits, or error/log output reveals secrets, tokens, or internal topology.
+
 ## Evidence contract
-Record exact code paths, migration/policy names, adversarial tests, and exact-head CI results. Mark **FAIL** for demonstrated bypass or secret exposure; **BLOCKED** for unavailable production identity/permission verification; **UNVERIFIED** if only static inspection exists. Do not claim a secret is compromised solely because metadata identifies a readable-secret risk.
+Record exact code paths, migration/policy names, adversarial tests, and exact-head CI results. Use **PASS** only when adversarial/integration tests prove auth, RBAC, tenancy, and RLS controls on wired production routes; **FAIL** for demonstrated bypass or secret exposure; **BLOCKED** for unavailable production identity/permission verification; and **UNVERIFIED** if only static inspection exists. Do not claim a secret is compromised solely because metadata identifies a readable-secret risk.
+- **NOT APPLICABLE** — the criterion is outside the task's defined scope; record the scope rationale and never use this status to waive a required production gate.
+

@@ -56,6 +56,12 @@ Verify that the infrastructure running PRODX-POS is secure, observable, resilien
 - [ ] Staging failure-injection and post-deploy smoke evidence exist for the exact release.
 - [ ] Rollback and configuration recovery steps are documented and safe for the database schema version.
 
+## Failure cases
+- The command targets the wrong cloud project, account, region, service, or environment.
+- A secret is missing, stale, over-scoped, printed in logs, or silently replaced by an unsafe default.
+- Liveness/readiness checks mask dependency failure, or deploy overlap/shutdown drops durable work.
+- Pool exhaustion, slow providers, process termination, or network failure causes an unbounded retry storm or data loss.
+
 ## Evidence contract
 
 Record the exact commit SHA, target environment, provider project/service/region identifiers (non-secret), deployment ID, observation time, configuration paths, runtime identity, probe commands/results, and relevant sanitized logs/metrics.

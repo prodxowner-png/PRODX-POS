@@ -67,3 +67,9 @@ Never declare Production Ready from a checklist, percentage, implementation exis
 Record each gate's status, exact source/test paths, CI run URL and conclusion, production deployment ID/SHA, observation time, and any missing evidence. A plan, skill file, passing unit-test subset, or successful build is not evidence that the operation occurred.
 
 Overall status must be **NOT PRODUCTION READY** if any applicable required gate is not PASS. List the blocker, owner/dependency, and safest next action. Never merge or deploy to bypass a failed gate.
+- **PASS** — current direct evidence proves the applicable gate on the exact candidate revision and deployed runtime.
+- **FAIL** — direct evidence demonstrates an invariant, security, readiness, or operational requirement is violated.
+- **BLOCKED** — a required prerequisite, environment, access path, or external dependency is unavailable.
+- **UNVERIFIED** — evidence is missing, stale, indirect, or insufficient to establish the gate outcome.
+- **NOT APPLICABLE** — the criterion is outside the task's defined scope; record the scope rationale and never use this status to waive a required production gate.
+

@@ -99,3 +99,5 @@ Report each checked requirement with an explicit status:
 - **UNVERIFIED** — evidence is absent, stale, indirect, or insufficient.
 
 For implementation and review outcomes, include the exact commit SHA, affected source paths, guidance IDs retrieved, relevant command or CI run, and test/build results. Never infer compliance from the presence of this Skill, a passing unit test, or a successful build alone. Do not claim browser compatibility without checking the applicable Baseline support and required fallbacks.
+- **NOT APPLICABLE** — the criterion is outside the task's defined scope; record the scope rationale and never use this status to waive a required production gate.
+

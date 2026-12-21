@@ -28,7 +28,16 @@ description: Checks stock reservation, deduction, return/reversal, movement ledg
 - [ ] Concurrent sales cannot oversell contrary to policy.
 - [ ] Refund/void reversals are bounded and idempotent.
 - [ ] Manual adjustments record actor, reason, target, and outcome.
+- [ ] Production wiring from route/controller → service → domain → repository/database is verified; class or schema presence alone is insufficient.
 - [ ] Reconciliation detects unexplained drift.
 
+## Failure cases
+- Concurrent checkout or adjustment requests oversell stock despite application-side availability checks.
+- A sale deduction or refund reversal is committed without its matching immutable ledger movement.
+- A retry or duplicate return creates a second stock restoration or reverses more quantity than was sold.
+- Tenant/store scope is missing, allowing stock to move across locations or organizations.
+
 ## Evidence contract
-Require PostgreSQL integration/concurrency tests and persisted ledger/balance assertions. Mark **BLOCKED** if the database or required runtime is unavailable; mark **UNVERIFIED** if only unit tests or code inspection exist. Never infer inventory integrity from a green UI flow.
+Use **PASS** only when PostgreSQL integration/concurrency tests on the exact commit prove persisted ledger and balance invariants across real production paths; **FAIL** when overselling, missing ledger entries, duplicate reversals, or cross-tenant drift is demonstrated; **BLOCKED** when PostgreSQL or required runtime is unavailable; and **UNVERIFIED** when only unit tests, mocks, or static inspection exist. Never infer inventory integrity from a green UI flow.
+- **NOT APPLICABLE** — the criterion is outside the task's defined scope; record the scope rationale and never use this status to waive a required production gate.
+

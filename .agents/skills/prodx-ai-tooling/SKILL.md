@@ -55,6 +55,12 @@ Use AI for explanation, triage, and bounded assistance without allowing model ou
 - [ ] Tests exercise the registered production path and negative authorization cases.
 - [ ] Tool behavior is observable, auditable, and covered by an operational runbook when production-critical.
 
+## Failure cases
+- A prompt-injected document or tool result attempts to expand permissions, reveal secrets, or invoke an unrelated tool.
+- A repeated or concurrent mutation call reuses an idempotency key with a different payload and could create duplicate business effects.
+- A provider timeout, oversized response, or partial tool failure is incorrectly represented as a successful business operation.
+- An agent attempts arbitrary SQL, shell execution, cross-store access, or an unapproved destructive action.
+
 ## Evidence contract
 
 For each claim, provide exact commit SHA, tool implementation and registration paths, application-service path, runtime schema/authorization checks, test names and results, CI run URL/conclusion, and relevant audit/runtime evidence.

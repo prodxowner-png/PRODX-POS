@@ -33,7 +33,16 @@ PostgreSQL is authoritative for transactional business state. UI state, local qu
 - [ ] Concurrent writers cannot violate invariants.
 - [ ] RLS and grants match the intended tenant/runtime model.
 - [ ] Runtime role is verified from a live connection when claiming production readiness.
+- [ ] Production wiring is verified through real route/service/repository/database paths, not inferred from migration or schema files alone.
 - [ ] Restore procedures remain compatible with schema changes.
 
+## Failure cases
+- A migration partially applies, creates duplicate version heads, or cannot safely upgrade a supported starting schema.
+- A runtime role bypasses RLS, has owner/superuser privileges, or can mutate append-only business ledgers.
+- Concurrent transactions violate a uniqueness, stock, refund, sequence, or tenant-scoped invariant.
+- A transaction commits business state without its required audit/outbox record, or performs external I/O while holding database locks.
+
 ## Evidence contract
-Cite migration paths/versions, schema assertions, PostgreSQL integration output, exact commit SHA, and live `current_user`/role attributes when applicable. If PostgreSQL is unavailable, mark the database gate **BLOCKED**, not PASS. Static type checks do not prove database correctness.
+Cite migration paths/versions, schema assertions, PostgreSQL integration output, exact commit SHA, and live `current_user`/role attributes when applicable. Use **PASS** only when real PostgreSQL and production-wired execution prove the invariants; **FAIL** when a constraint, migration, RLS, or transaction invariant is violated; **BLOCKED** when PostgreSQL or required access is unavailable; and **UNVERIFIED** when only static inspection, schema files, or mocks exist. Static type checks do not prove database correctness.
+- **NOT APPLICABLE** — the criterion is outside the task's defined scope; record the scope rationale and never use this status to waive a required production gate.
+
