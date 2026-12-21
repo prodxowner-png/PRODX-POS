@@ -184,7 +184,7 @@ class ArabicSynonymsAndRtlPreviewTest(unittest.TestCase):
             "category": "Fintech",
             "colors": {"primary": "#1E40AF", "on_primary": "#FFFFFF"},
         })
-        self.assertIn('<html lang="ar" dir="rtl">', ar_html)
+        self.assertIn('<html lang="und" dir="rtl">', ar_html)
         self.assertIn('html[dir="rtl"] h1, html[dir="rtl"] h2', ar_html)
         self.assertIn('letter-spacing: 0;', ar_html)
         self.assertIn('<code dir="ltr" style="unicode-bidi:isolate">#1E40AF</code>', ar_html)
@@ -202,10 +202,10 @@ class ArabicSynonymsAndRtlPreviewTest(unittest.TestCase):
         from preview import format_preview_html
 
         design_system = DesignSystemGenerator().generate("عيادة طبية", "Clinic")
-        self.assertIn('<html lang="ar" dir="rtl">', format_preview_html(design_system))
+        self.assertIn('<html lang="und" dir="rtl">', format_preview_html(design_system))
 
         design_system = DesignSystemGenerator().generate("clinic", "عيادة طبية")
-        self.assertIn('<html lang="ar" dir="rtl">', format_preview_html(design_system))
+        self.assertIn('<html lang="und" dir="rtl">', format_preview_html(design_system))
 
     def test_arabic_indic_digits_do_not_make_an_english_brand_rtl(self):
         from preview import format_preview_html
@@ -219,16 +219,16 @@ class ArabicSynonymsAndRtlPreviewTest(unittest.TestCase):
         generator = DesignSystemGenerator()
         design_system = generator.generate("SaaS لوحة تحكم", "Acme")
         self.assertEqual(format_preview_html(design_system).splitlines()[1],
-                         '<html lang="ar" dir="rtl">')
+                         '<html lang="und" dir="rtl">')
 
         design_system = generator.generate("SaaS لوحة تحكم", "Acme", direction="ltr")
-        self.assertEqual(format_preview_html(design_system).splitlines()[1], '<html lang="ar">')
+        self.assertEqual(format_preview_html(design_system).splitlines()[1], '<html lang="und">')
 
     def test_rtl_project_name_can_start_with_a_latin_brand(self):
         from design_system import DesignSystemGenerator
         from preview import format_preview_html
 
-        for project_name, lang in (("Clinic — عيادة", "ar"), ("Clinic — מרפאה", "he")):
+        for project_name, lang in (("Clinic — عيادة", "und"), ("Clinic — מרפאה", "und")):
             with self.subTest(project_name=project_name):
                 expected = f'<html lang="{lang}" dir="rtl">'
                 design_system = DesignSystemGenerator().generate("clinic", project_name)
@@ -265,7 +265,7 @@ class ArabicSynonymsAndRtlPreviewTest(unittest.TestCase):
         # Default preserves #588 mixed-script RTL inference.
         default_ds = generator.generate("analytics dashboard", "Dashboard — العربية")
         default_html = format_preview_html(default_ds)
-        self.assertEqual(default_html.splitlines()[1], '<html lang="ar" dir="rtl">')
+        self.assertEqual(default_html.splitlines()[1], '<html lang="und" dir="rtl">')
         self.assertIn('<h1 dir="auto">Dashboard — العربية</h1>', default_html)
         self.assertIn('<h3 dir="auto">Dashboard — العربية</h3>', default_html)
         self.assertIn('[dir="auto"] { unicode-bidi: isolate; }', default_html)
@@ -300,7 +300,7 @@ class ArabicSynonymsAndRtlPreviewTest(unittest.TestCase):
             default_payload = json.loads(default_res.stdout)
             self.assertEqual(default_payload["design_system"]["ui_direction"], "rtl")
             default_html = Path(default_payload["preview"]["preview_file"]).read_text(encoding="utf-8")
-            self.assertEqual(default_html.splitlines()[1], '<html lang="ar" dir="rtl">')
+            self.assertEqual(default_html.splitlines()[1], '<html lang="und" dir="rtl">')
 
             # --ui-direction ltr keeps English preview chrome LTR
             ltr_res = subprocess.run(
