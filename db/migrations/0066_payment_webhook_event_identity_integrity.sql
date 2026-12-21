@@ -230,8 +230,7 @@ BEGIN
          v_stored_event_type, v_stored_payload_sha256, v_stored_provider_reference
     FROM public.prodx_payment_webhook_events e
    WHERE e.provider = v_provider
-     AND e.provider_event_id = v_event_id
-;
+     AND e.provider_event_id = v_event_id;
 
   IF v_id IS NULL THEN
     RAISE EXCEPTION 'Conflicting payment webhook event disappeared during deduplication'
