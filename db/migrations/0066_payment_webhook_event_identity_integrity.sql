@@ -196,6 +196,7 @@ DECLARE
   v_stored_event_type TEXT;
   v_stored_payload_sha256 TEXT;
   v_stored_provider_reference TEXT;
+  v_constraint_name TEXT;
 BEGIN
   IF v_provider = ''
      OR v_event_id = ''
@@ -240,33 +241,39 @@ BEGIN
   IF v_stored_event_type IS DISTINCT FROM v_event_type
      OR v_stored_payload_sha256 IS DISTINCT FROM p_payload_sha256
      OR v_stored_provider_reference IS DISTINCT FROM v_provider_reference THEN
-    INSERT INTO public.prodx_payment_webhook_integrity_events (
-      event_row_id,
-      organization_id,
-      store_id,
-      provider,
-      provider_event_id,
-      stored_event_type,
-      incoming_event_type,
-      stored_payload_sha256,
-      incoming_payload_sha256,
-      stored_provider_reference,
-      incoming_provider_reference
-    )
-    VALUES (
-      v_id,
-      v_stored_organization_id,
-      v_stored_store_id,
-      v_provider,
-      v_event_id,
-      v_stored_event_type,
-      v_event_type,
-      v_stored_payload_sha256,
-      p_payload_sha256,
-      v_stored_provider_reference,
-      v_provider_reference
-    )
-    ON CONFLICT (provider, provider_event_id, incoming_payload_sha256) DO NOTHING;
+    BEGIN
+      INSERT INTO public.prodx_payment_webhook_integrity_events (
+        event_row_id,
+        organization_id,
+        store_id,
+        provider,
+        provider_event_id,
+        stored_event_type,
+        incoming_event_type,
+        stored_payload_sha256,
+        incoming_payload_sha256,
+        stored_provider_reference,
+        incoming_provider_reference
+      )
+      VALUES (
+        v_id,
+        v_stored_organization_id,
+        v_stored_store_id,
+        v_provider,
+        v_event_id,
+        v_stored_event_type,
+        v_event_type,
+        v_stored_payload_sha256,
+        p_payload_sha256,
+        v_stored_provider_reference,
+        v_provider_reference
+      );
+    EXCEPTION WHEN unique_violation THEN
+      GET STACKED DIAGNOSTICS v_constraint_name = CONSTRAINT_NAME;
+      IF v_constraint_name IS DISTINCT FROM 'prodx_payment_webhook_integrity_events_identity_unique' THEN
+        RAISE;
+      END IF;
+    END;
 
     RETURN QUERY SELECT v_id, FALSE, TRUE;
     RETURN;
