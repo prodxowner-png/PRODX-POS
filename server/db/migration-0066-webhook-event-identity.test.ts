@@ -26,6 +26,7 @@ test('0066 records immutable webhook event identity collisions without storing r
   assert.match(migration, /CREATE POLICY prodx_payment_webhook_integrity_events_writer_insert[\s\S]*?FOR INSERT TO prodx_webhook_integrity_writer[\s\S]*?current_user = 'prodx_webhook_integrity_writer'/);
   assert.doesNotMatch(migration, /FOR INSERT TO PUBLIC[\s\S]*?WITH CHECK \(true\)/);
   assert.match(migration, /REVOKE ALL ON TABLE public\.prodx_payment_webhook_integrity_events FROM prodx_app/);
+  assert.match(migration, /GRANT INSERT ON TABLE public\\.prodx_payment_webhook_integrity_events TO prodx_webhook_integrity_writer/);
 });
 
 test('0066 protects integrity evidence against UPDATE, DELETE, and TRUNCATE', () => {
