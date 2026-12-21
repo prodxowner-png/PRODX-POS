@@ -699,6 +699,7 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
         WHERE pronamespace = 'public'::regnamespace
           AND proname IN (
             'prodx_payment_webhook_record_event',
+            'prodx_payment_webhook_record_event_v2',
             'prodx_payment_webhook_resolve_target',
             'prodx_payment_webhook_update_status',
             'prodx_payment_webhook_events_before_update_guard',
@@ -710,6 +711,7 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
       { proname: 'prodx_payment_webhook_events_before_update_guard', prosecdef: false },
       { proname: 'prodx_payment_webhook_integrity_events_reject_mutation', prosecdef: false },
       { proname: 'prodx_payment_webhook_record_event', prosecdef: true },
+      { proname: 'prodx_payment_webhook_record_event_v2', prosecdef: true },
       { proname: 'prodx_payment_webhook_resolve_target', prosecdef: true },
       { proname: 'prodx_payment_webhook_update_status', prosecdef: true },
     ]);
