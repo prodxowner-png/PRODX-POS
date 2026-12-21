@@ -195,6 +195,16 @@ if [[ "${HAS_0065}" -ne "${WEBHOOK_TABLE_EXISTS}" ]]; then
   echo "ERROR: Migration 0065 ledger state and prodx_payment_webhook_events table presence do not match." >&2
   exit 1
 fi
+INTEGRITY_TABLE_EXISTS="$(psql_scalar "${EXEC_SOURCE_URL}" "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'prodx_payment_webhook_integrity_events';")"
+HAS_0066="$(psql_scalar "${EXEC_SOURCE_URL}" "SELECT count(*) FROM public.prodx_schema_migrations WHERE version = '0066_payment_webhook_event_identity_integrity';")"
+if [[ "${HAS_0066}" -ne "${INTEGRITY_TABLE_EXISTS}" ]]; then
+  echo "ERROR: Migration 0066 ledger state and integrity event table presence do not match." >&2
+  exit 1
+fi
+if [[ "${HAS_0066}" -eq 1 && "${HAS_0065}" -ne 1 ]]; then
+  echo "ERROR: Migration 0066 cannot be present without migration 0065." >&2
+  exit 1
+fi
 SOURCE_FORCE_RLS_COUNT="$(psql_scalar "${EXEC_SOURCE_URL}" "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname IN ('prodx_discount_policies','prodx_payment_webhook_events','prodx_payment_webhook_integrity_events') AND c.relforcerowsecurity IS TRUE;")"
 
 # 1. Dump source database
