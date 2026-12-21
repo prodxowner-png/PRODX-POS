@@ -44,3 +44,5 @@ PostgreSQL is authoritative for transactional business state. UI state, local qu
 
 ## Evidence contract
 Cite migration paths/versions, schema assertions, PostgreSQL integration output, exact commit SHA, and live `current_user`/role attributes when applicable. Use **PASS** only when real PostgreSQL and production-wired execution prove the invariants; **FAIL** when a constraint, migration, RLS, or transaction invariant is violated; **BLOCKED** when PostgreSQL or required access is unavailable; and **UNVERIFIED** when only static inspection, schema files, or mocks exist. Static type checks do not prove database correctness.
+- **NOT APPLICABLE** — the criterion is outside the task's defined scope; record the scope rationale and never use this status to waive a required production gate.
+

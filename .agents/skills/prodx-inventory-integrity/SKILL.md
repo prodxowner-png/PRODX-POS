@@ -39,3 +39,5 @@ description: Checks stock reservation, deduction, return/reversal, movement ledg
 
 ## Evidence contract
 Use **PASS** only when PostgreSQL integration/concurrency tests on the exact commit prove persisted ledger and balance invariants across real production paths; **FAIL** when overselling, missing ledger entries, duplicate reversals, or cross-tenant drift is demonstrated; **BLOCKED** when PostgreSQL or required runtime is unavailable; and **UNVERIFIED** when only unit tests, mocks, or static inspection exist. Never infer inventory integrity from a green UI flow.
+- **NOT APPLICABLE** — the criterion is outside the task's defined scope; record the scope rationale and never use this status to waive a required production gate.
+

@@ -39,3 +39,5 @@ description: Reviews PRODX-POS authentication, authorization, tenant/store isola
 
 ## Evidence contract
 Record exact code paths, migration/policy names, adversarial tests, and exact-head CI results. Use **PASS** only when adversarial/integration tests prove auth, RBAC, tenancy, and RLS controls on wired production routes; **FAIL** for demonstrated bypass or secret exposure; **BLOCKED** for unavailable production identity/permission verification; and **UNVERIFIED** if only static inspection exists. Do not claim a secret is compromised solely because metadata identifies a readable-secret risk.
+- **NOT APPLICABLE** — the criterion is outside the task's defined scope; record the scope rationale and never use this status to waive a required production gate.
+

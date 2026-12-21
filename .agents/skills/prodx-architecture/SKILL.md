@@ -47,3 +47,5 @@ Keep business behavior deterministic, testable, vendor-independent, and wired th
 - **UNVERIFIED**: the claim is plausible but lacks evidence.
 
 Include commit SHA, source paths, test names/results, and any unverified runtime assumptions. Never infer success from memory or documentation alone.
+- **NOT APPLICABLE** — the criterion is outside the task's defined scope; record the scope rationale and never use this status to waive a required production gate.
+

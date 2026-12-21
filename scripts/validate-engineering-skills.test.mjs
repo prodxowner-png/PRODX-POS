@@ -15,7 +15,7 @@ function fixture() {
   );
   fs.writeFileSync(
     path.join(skillDir, 'SKILL.md'),
-    '---\nname: sample-skill\ndescription: A test skill.\n---\n\n## Evidence contract\nPASS FAIL BLOCKED UNVERIFIED\n',
+    '---\nname: sample-skill\ndescription: A test skill.\n---\n\n## Evidence contract\nPASS FAIL BLOCKED UNVERIFIED NOT APPLICABLE\n',
   );
   return root;
 }
@@ -129,7 +129,7 @@ test('rejects a first-party skill without an evidence or review output contract'
   }
 });
 
-test('rejects a first-party skill missing explicit FAIL or UNVERIFIED evidence criteria', () => {
+test('rejects a first-party skill missing explicit evidence status criteria including NOT APPLICABLE', () => {
   const root = fixture();
   try {
     const skills = path.join(root, '.agents', 'skills');
@@ -146,7 +146,7 @@ test('rejects a first-party skill missing explicit FAIL or UNVERIFIED evidence c
     );
     const errors = validateSkills(root);
     assert.ok(errors.some((error) => error.includes('missing explicit FAIL criteria')));
-    assert.ok(errors.some((error) => error.includes('missing explicit UNVERIFIED criteria')));
+    assert.ok(errors.some((error) => error.includes('missing explicit UNVERIFIED criteria')));\n    assert.ok(errors.some((error) => error.includes('missing explicit NOT APPLICABLE criteria')));
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

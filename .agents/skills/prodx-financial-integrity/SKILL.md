@@ -41,3 +41,5 @@ description: Audits PRODX-POS money calculations and the complete sale, payment,
 
 ## Evidence contract
 Scope covers all monetary calculations, checkout, payment, refund, void, and settlement paths. Use **PASS** only when named tests and PostgreSQL evidence on the exact revision prove persisted totals and ledger invariants; **FAIL** when any arithmetic, atomicity, refund-bound, or duplicate-charge defect is demonstrated; **BLOCKED** when the database or payment provider cannot be exercised; and **UNVERIFIED** when only unit tests, mocks, or code inspection exist. Never report financial readiness from UI screenshots or mocked provider responses.
+- **NOT APPLICABLE** — the criterion is outside the task's defined scope; record the scope rationale and never use this status to waive a required production gate.
+

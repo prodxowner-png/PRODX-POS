@@ -412,3 +412,5 @@ When auditing, generating, or changing a frontend, report verifiable evidence an
 - **UNVERIFIED** — the criterion was not checked or the available evidence is incomplete.
 
 Do not claim WCAG conformance, responsive correctness, visual consistency, or production readiness from a generated mockup or skill invocation alone. Identify the relevant files, viewports, interaction states, and checks performed. State explicitly when Deno helper scripts or browser-based validation could not be run.
+- **NOT APPLICABLE** — the criterion is outside the task's defined scope; record the scope rationale and never use this status to waive a required production gate.
+

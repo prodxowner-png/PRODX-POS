@@ -41,3 +41,5 @@ Networks may deliver a request more than once. Require exactly-once *effect* thr
 
 ## Evidence contract
 Use **PASS** only when exact-head integration/concurrency tests and database constraints prove single durable effect across retries and races; **FAIL** when duplicate side effects, payload-mismatch reuse, or missing durable uniqueness is demonstrated; **BLOCKED** when a required provider or database is unavailable; and **UNVERIFIED** when only sequential unit tests or static inspection exist. Never weaken a unique constraint or skip race tests to make the gate green.
+- **NOT APPLICABLE** — the criterion is outside the task's defined scope; record the scope rationale and never use this status to waive a required production gate.
+

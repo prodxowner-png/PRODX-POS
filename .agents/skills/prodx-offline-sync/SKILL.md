@@ -40,3 +40,5 @@ description: Verifies durable offline outbox lifecycle, server-authoritative rep
 
 ## Evidence contract
 A local outbox implementation or UI indicator is not integration evidence. Use **PASS** only when end-to-end tests span durable client queue and real API/database effects on the exact commit; **FAIL** when duplicate replay, lost commands, stuck states, or unauthorized state overwrite is demonstrated; **BLOCKED** when the required runtime or database environment is absent; and **UNVERIFIED** when only unit tests or static inspection exist. Do not claim production sync readiness without real replay proof.
+- **NOT APPLICABLE** — the criterion is outside the task's defined scope; record the scope rationale and never use this status to waive a required production gate.
+

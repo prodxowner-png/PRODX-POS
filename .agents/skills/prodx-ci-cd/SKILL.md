@@ -40,3 +40,5 @@ description: Reviews PRODX-POS CI/CD workflows, security checks, migration gates
 
 ## Evidence contract
 Cite workflow/run IDs, exact SHA, branch/ruleset state, deployment ID/commit, and post-deploy probes. Use **PASS** only when required workflows, ruleset checks, and deployment probes succeed on the exact candidate SHA; **FAIL** when a check fails, is weakened, or exposes unsafe permissions/secrets; **BLOCKED** when external platform/runner/provisioning prerequisites prevent execution; and **UNVERIFIED** when runs are stale, skipped, or inspected only statically. Do not declare release-ready based on passing unit/code workflows alone.
+- **NOT APPLICABLE** — the criterion is outside the task's defined scope; record the scope rationale and never use this status to waive a required production gate.
+

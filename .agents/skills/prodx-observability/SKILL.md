@@ -38,3 +38,5 @@ description: Audits PRODX-POS logs, metrics, traces, request correlation, audit 
 
 ## Evidence contract
 Scope covers structured logs, correlation IDs, metrics, readiness/liveness probes, audit records, and alert routing. Provide representative safe log records, test names, metric/alert configuration, and a verified alert delivery or operational drill. Use **PASS** only when wired runtime outputs and alert verification prove the criteria; **FAIL** when secret leakage, false-healthy readiness, or missing correlation/audit wiring is demonstrated; **BLOCKED** when live telemetry/alerting access is unavailable; and **UNVERIFIED** when only code that emits a log exists without runtime proof.
+- **NOT APPLICABLE** — the criterion is outside the task's defined scope; record the scope rationale and never use this status to waive a required production gate.
+

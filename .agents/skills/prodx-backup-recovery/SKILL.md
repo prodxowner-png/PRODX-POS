@@ -40,3 +40,5 @@ description: Validates PRODX-POS PostgreSQL backup coverage, encryption/access c
 
 ## Evidence contract
 Require a dated restore log, isolated target details, integrity-test results, and measured recovery timings. Use **PASS** only when an isolated restore drill verifies schema, data invariants, and RPO/RTO; **FAIL** when backup integrity, restore correctness, or RPO/RTO targets fail; **BLOCKED** when no safe target or backup is available (never attempt a production restore); and **UNVERIFIED** when only a documented plan or backup-job status exists without an executed drill.
+- **NOT APPLICABLE** — the criterion is outside the task's defined scope; record the scope rationale and never use this status to waive a required production gate.
+

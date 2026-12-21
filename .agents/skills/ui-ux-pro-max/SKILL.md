@@ -253,6 +253,7 @@ Treat catalog matches and implementation advice as recommendations, not proof th
 - **UNVERIFIED** — evidence is missing, stale, indirect, or insufficient to support a conclusion.
 
 For UI reviews, identify the exact screen/component, viewport and platform, the observed issue, severity, and concrete remediation. Distinguish automated checks from manual visual and assistive-technology checks. Never claim WCAG conformance from a color calculation or static scan alone.
+- **NOT APPLICABLE** — the criterion is outside the task's defined scope; record the scope rationale and never use this status to waive a required production gate.
 
 ## Output Contract
 

@@ -61,8 +61,13 @@ export function validateSkills(root) {
     if (!hasEvidenceContract && !hasReviewOutputContract) {
       errors.push(`${relativeSkillPath}: missing Evidence contract or review Output Contract section`);
     }
-    if (hasEvidenceContract && !/\b(PASS|FAIL|BLOCKED|UNVERIFIED)\b/.test(content)) {
-      errors.push(`${relativeSkillPath}: evidence contract is missing required status vocabulary`);
+    const evidenceContract = content.split(/^## Evidence contract\s*$/m)[1]?.split(/^## /m)[0] ?? '';
+    if (hasEvidenceContract) {
+      for (const status of requiredStatuses) {
+        if (!new RegExp(`\\b${status}\\b`).test(evidenceContract)) {
+          errors.push(`${relativeSkillPath}: evidence contract is missing explicit ${status} criteria`);
+        }
+      }
     }
     if (name.startsWith('prodx-')) {
       const hasChecklist = /^## .*Checklist\s*$/mi.test(content);
@@ -75,13 +80,6 @@ export function validateSkills(root) {
         errors.push(relativeSkillPath + ': missing an explicit failure-case or hard-stop section');
       }
 
-      if (hasEvidenceContract) {
-        for (const status of ['PASS', 'FAIL', 'BLOCKED', 'UNVERIFIED']) {
-          if (!new RegExp(`\\b${status}\\b`).test(content)) {
-            errors.push(`${relativeSkillPath}: evidence contract is missing explicit ${status} criteria`);
-          }
-        }
-      }
 
       const hasProductionWiringCheck = /\b(production wiring|production path|production routes?|wired production|real implementation|real runtime routes|real application)\b/i.test(content);
       if (!hasProductionWiringCheck) {
