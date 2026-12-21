@@ -23,7 +23,8 @@ test('0066 records immutable webhook event identity collisions without storing r
   assert.match(migration, /FORCE ROW LEVEL SECURITY/);
   assert.match(migration, /CREATE POLICY prodx_payment_webhook_integrity_events_tenant_guard[\s\S]*?AS RESTRICTIVE[\s\S]*?FOR ALL TO prodx_app/);
   assert.match(migration, /CREATE POLICY prodx_app_tenant_isolation[\s\S]*?FOR ALL TO prodx_app/);
-  assert.match(migration, /FOR INSERT TO PUBLIC[\s\S]*?WITH CHECK \(true\)/);
+  assert.match(migration, /CREATE POLICY prodx_payment_webhook_integrity_events_writer_insert[\s\S]*?FOR INSERT TO prodx_webhook_integrity_writer[\s\S]*?current_user = 'prodx_webhook_integrity_writer'/);
+  assert.doesNotMatch(migration, /FOR INSERT TO PUBLIC[\s\S]*?WITH CHECK \(true\)/);
   assert.match(migration, /REVOKE ALL ON TABLE public\.prodx_payment_webhook_integrity_events FROM prodx_app/);
 });
 
@@ -51,6 +52,8 @@ test('0066 atomically compares the complete event identity and records mismatche
   assert.match(migration, /RETURN QUERY SELECT v_id, FALSE, TRUE/);
   assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.prodx_payment_webhook_record_event_v2[\s\S]*?TO prodx_app/);
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.prodx_payment_webhook_record_event\([\s\S]*?RETURNS TABLE\(event_row_id UUID, inserted BOOLEAN\)/);
+  assert.match(migration, /ALTER FUNCTION public\.prodx_payment_webhook_record_event_v2[\s\S]*?OWNER TO prodx_webhook_integrity_writer/);
+  assert.match(migration, /ALTER FUNCTION public\.prodx_payment_webhook_record_event\([\s\S]*?OWNER TO prodx_webhook_integrity_writer/);
   assert.doesNotMatch(migration, /DROP FUNCTION public\.prodx_payment_webhook_record_event/);
   assert.match(migration, /VALUES \('0066_payment_webhook_event_identity_integrity'\)/);
 });
@@ -62,6 +65,4 @@ test('0066 keeps the new integrity table and RPC least-privileged and replay-saf
   assert.match(migration, /REVOKE ALL ON FUNCTION public\.prodx_payment_webhook_record_event\([\s\S]*?FROM PUBLIC/);
   assert.ok(migration.includes("ARRAY['anon', 'authenticated', 'service_role', 'prodx_app']"));
   assert.match(migration, /CREATE ROLE prodx_webhook_integrity_writer NOLOGIN NOINHERIT NOBYPASSRLS/);
-  assert.match(migration, /ALTER FUNCTION public\\.prodx_payment_webhook_record_event_v2[\\s\\S]*?OWNER TO prodx_webhook_integrity_writer/);
-  assert.match(migration, /ALTER FUNCTION public\\.prodx_payment_webhook_record_event\\([\\s\\S]*?OWNER TO prodx_webhook_integrity_writer/);
 });
