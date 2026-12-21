@@ -714,7 +714,6 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
       { proname: 'prodx_payment_webhook_events_before_update_guard', prosecdef: false },
       { proname: 'prodx_payment_webhook_integrity_events_reject_mutation', prosecdef: false },
       { proname: 'prodx_payment_webhook_record_event', prosecdef: false },
-      { proname: 'prodx_payment_webhook_record_event_v2', prosecdef: true },
       { proname: 'prodx_payment_webhook_resolve_target', prosecdef: true },
       { proname: 'prodx_payment_webhook_update_status', prosecdef: true },
     ]);
@@ -818,12 +817,12 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
       !/^(true|\(true\))$/i.test(policy.qual?.trim() ?? '') &&
       !/^(true|\(true\))$/i.test(policy.with_check?.trim() ?? '')));
     const v2Owner = (await pool.query(
-      `SELECT r.rolname
+      `SELECT r.rolname, p.prosecdef
          FROM pg_proc p JOIN pg_roles r ON r.oid = p.proowner
         WHERE p.pronamespace = 'prodx_webhook_internal'::regnamespace
           AND p.proname = 'prodx_payment_webhook_record_event_v2'`,
     )).rows[0];
-    assert.deepEqual(v2Owner, { rolname: 'prodx_webhook_integrity_writer' });
+    assert.deepEqual(v2Owner, { rolname: 'prodx_webhook_integrity_writer', prosecdef: true });
 
 
 
