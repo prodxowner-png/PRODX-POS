@@ -202,7 +202,27 @@ BEGIN
      OR v_event_id = ''
      OR v_event_type = ''
      OR p_payload_sha256 IS NULL
-     OR p_payload_sha256 !~ '^[0-9a-f]{64}
+     OR length(p_payload_sha256) <> 64
+     OR p_payload_sha256 !~ '^[0-9a-f]{64}' THEN
+    RAISE EXCEPTION 'Invalid payment webhook event payload' USING ERRCODE = '22023';
+  END IF;
+
+  IF current_user <> 'prodx_webhook_integrity_writer'
+     OR NOT has_schema_privilege(current_user, 'public', 'USAGE')
+     OR NOT has_table_privilege(current_user, 'public.prodx_payment_webhook_events', 'SELECT')
+     OR NOT has_table_privilege(current_user, 'public.prodx_payment_webhook_events', 'INSERT')
+     OR NOT has_table_privilege(current_user, 'public.prodx_payment_webhook_integrity_events', 'INSERT') THEN
+    RAISE EXCEPTION
+      'Webhook identity writer context invalid: role %, public_usage %, inbox_select %, inbox_insert %, integrity_insert %',
+      current_user,
+      has_schema_privilege(current_user, 'public', 'USAGE'),
+      has_table_privilege(current_user, 'public.prodx_payment_webhook_events', 'SELECT'),
+      has_table_privilege(current_user, 'public.prodx_payment_webhook_events', 'INSERT'),
+      has_table_privilege(current_user, 'public.prodx_payment_webhook_integrity_events', 'INSERT')
+      USING ERRCODE = '42501';
+  END IF;
+
+  INSERT INTO public.prodx_payment_webhook_events (
     provider,
     provider_event_id,
     event_type,
