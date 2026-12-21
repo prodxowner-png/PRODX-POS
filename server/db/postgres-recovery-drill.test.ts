@@ -580,6 +580,7 @@ if (shouldRunPgIntegration) {
       assert.deepEqual(report.verification.forceRlsVerifiedTables, [...expectedForceRlsTables]);
       assert.equal(report.verification.immutableTriggerCount, expectedImmutableTriggers.length);
       assert.equal(report.verification.immutableTriggerExpectedCount, expectedImmutableTriggers.length);
+      assert.equal(report.verification.webhookIntegrityWriterVerified, has0066 ? 1 : 0);
       assert.equal(report.verification.rowCounts.prodx_supervisor_authorizations, 1);
       assert.equal(report.verification.rowCounts.prodx_discount_policies, 1);
       if (has0065) assert.equal(report.verification.rowCounts.prodx_payment_webhook_events, 1);
