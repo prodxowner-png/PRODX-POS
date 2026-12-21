@@ -531,6 +531,10 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
       (err: { code?: string; message?: string }) => err.code === '42501' && /append-only/i.test(err.message ?? ''),
     );
     await assert.rejects(
+      pool.query('DELETE FROM public.prodx_payment_webhook_integrity_events WHERE id = $1', [integrityEventRowId]),
+      (err: { code?: string; message?: string }) => err.code === '42501' && /append-only/i.test(err.message ?? ''),
+    );
+    await assert.rejects(
       pool.query('TRUNCATE public.prodx_payment_webhook_integrity_events'),
       (err: { code?: string; message?: string }) => err.code === '42501' && /append-only/i.test(err.message ?? ''),
     );
