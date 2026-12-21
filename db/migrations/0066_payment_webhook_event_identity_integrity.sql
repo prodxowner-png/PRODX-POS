@@ -277,6 +277,7 @@ BEGIN
 END;
 $function$;
 
+GRANT CREATE ON SCHEMA public TO prodx_webhook_integrity_writer;
 ALTER FUNCTION public.prodx_payment_webhook_record_event_v2(TEXT, TEXT, TEXT, TEXT, TEXT)
   OWNER TO prodx_webhook_integrity_writer;
 
@@ -304,6 +305,7 @@ $compat$;
 
 ALTER FUNCTION public.prodx_payment_webhook_record_event(TEXT, TEXT, TEXT, TEXT, TEXT)
   OWNER TO prodx_webhook_integrity_writer;
+REVOKE CREATE ON SCHEMA public FROM prodx_webhook_integrity_writer;
 
 REVOKE ALL ON FUNCTION public.prodx_payment_webhook_record_event_v2(TEXT, TEXT, TEXT, TEXT, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.prodx_payment_webhook_record_event(TEXT, TEXT, TEXT, TEXT, TEXT) FROM PUBLIC;
