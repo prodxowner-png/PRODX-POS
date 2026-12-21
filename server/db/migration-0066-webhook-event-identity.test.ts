@@ -68,5 +68,6 @@ test('0066 keeps the new integrity table and RPC least-privileged and replay-saf
   assert.match(migration, /CREATE SCHEMA IF NOT EXISTS prodx_webhook_internal/);
   assert.match(migration, /REVOKE CREATE ON SCHEMA prodx_webhook_internal FROM prodx_webhook_integrity_writer/);
   assert.match(migration, /GRANT USAGE ON SCHEMA prodx_webhook_internal TO prodx_app, prodx_webhook_integrity_writer/);
+  assert.match(migration, /GRANT USAGE ON SCHEMA public TO prodx_webhook_integrity_writer/);
   assert.match(migration, /OR m.member = \(SELECT oid FROM pg_catalog.pg_roles WHERE rolname = 'prodx_webhook_integrity_writer'\)/);
 });
