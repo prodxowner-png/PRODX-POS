@@ -48,12 +48,12 @@ export const ManagerFinancialKPIs: React.FC<ManagerFinancialKPIsProps> = ({
   }, [orders, storeId, language, timeZone]);
 
   return (
-    <div id="dashboard-manager-kpi-container" className="space-y-4 sm:space-y-5">
+    <div id="dashboard-manager-kpi-container" className="space-y-[var(--ds-grid-gap)]">
       {/* 1. Primary Financial KPI Grid (4 Columns) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[var(--ds-grid-gap)]">
         {/* Card 1: Selected Period Net Revenue */}
-        <Card id="manager-kpi-net-revenue" className="hover:border-primary/40 transition-all shadow-2xs">
-          <CardBody className="p-4 sm:p-5 lg:p-6 flex flex-col justify-between h-full">
+        <Card id="manager-kpi-net-revenue" className="ds-container-card hover:border-primary/40 ds-transition-surface shadow-ds-1">
+          <CardBody className="p-[var(--ds-card-pad)] flex flex-col justify-between h-full">
             <div>
               <div className="flex items-center justify-between text-xs font-semibold text-text/70 uppercase tracking-wider">
                 <span>{language === 'th' ? 'รายได้สุทธิ (ช่วงที่เลือก)' : 'Period Net Revenue'}</span>
@@ -64,14 +64,14 @@ export const ManagerFinancialKPIs: React.FC<ManagerFinancialKPIsProps> = ({
               {isLoading ? (
                 <Skeleton className="h-9 w-32 mt-2" />
               ) : (
-                <div className="mt-2 text-2xl sm:text-3xl font-black font-mono tracking-tight text-text border-b-2 border-primary/5 pb-1 w-fit tabular-nums">
+                <div className="mt-2 text-2xl sm:text-3xl font-black font-mono ds-tabular-nums tracking-tight text-text border-b-2 border-primary/5 pb-1 w-fit">
                   {formatMoney(metrics.netSales)}
                 </div>
               )}
             </div>
             <div className="mt-3 pt-3 border-t border-border text-[11px] text-text/70 font-medium flex items-center justify-between">
               <span
-                className={`flex items-center gap-1 font-semibold ${
+                className={`flex items-center gap-1 font-semibold ds-tabular-nums ${
                   !momMetrics.hasComparablePriorPeriod
                     ? 'text-brand-text-secondary'
                     : momMetrics.isGrowth
@@ -99,8 +99,8 @@ export const ManagerFinancialKPIs: React.FC<ManagerFinancialKPIsProps> = ({
         </Card>
 
         {/* Card 2: Completed Transactions & AOV */}
-        <Card id="manager-kpi-transactions" className="hover:border-border transition-all shadow-2xs">
-          <CardBody className="p-4 sm:p-5 lg:p-6 flex flex-col justify-between h-full">
+        <Card id="manager-kpi-transactions" className="ds-container-card hover:border-border ds-transition-surface shadow-ds-1">
+          <CardBody className="p-[var(--ds-card-pad)] flex flex-col justify-between h-full">
             <div>
               <div className="flex items-center justify-between text-xs font-semibold text-text/70 uppercase tracking-wider">
                 <span>{language === 'th' ? 'บิลที่สำเร็จ' : 'Transactions'}</span>
@@ -111,7 +111,7 @@ export const ManagerFinancialKPIs: React.FC<ManagerFinancialKPIsProps> = ({
               {isLoading ? (
                 <Skeleton className="h-9 w-24 mt-2" />
               ) : (
-                <div className="mt-2 text-2xl sm:text-3xl font-black font-mono tracking-tight text-text tabular-nums">
+                <div className="mt-2 text-2xl sm:text-3xl font-black font-mono ds-tabular-nums tracking-tight text-text">
                   {metrics.ordersCount}{' '}
                   <span className="text-xs font-sans font-medium text-brand-text-secondary">
                     {language === 'th' ? 'บิล' : 'bills'}
@@ -121,7 +121,7 @@ export const ManagerFinancialKPIs: React.FC<ManagerFinancialKPIsProps> = ({
             </div>
             <div className="mt-3 pt-3 border-t border-border text-[11px] text-text/70 font-medium flex items-center justify-between">
               <span>{t.dashboard.avgBasket}:</span>
-              <span className="font-mono font-bold text-text tabular-nums">
+              <span className="font-mono ds-tabular-nums font-bold text-text">
                 {formatMoney(metrics.avgOrderValue)}
               </span>
             </div>
@@ -129,8 +129,8 @@ export const ManagerFinancialKPIs: React.FC<ManagerFinancialKPIsProps> = ({
         </Card>
 
         {/* Card 3: Shift Drawer Cash & Register */}
-        <Card id="manager-kpi-cash-drawer" className="hover:border-emerald-500/40 transition-all shadow-2xs">
-          <CardBody className="p-4 sm:p-5 lg:p-6 flex flex-col justify-between h-full">
+        <Card id="manager-kpi-cash-drawer" className="ds-container-card hover:border-emerald-500/40 ds-transition-surface shadow-ds-1">
+          <CardBody className="p-[var(--ds-card-pad)] flex flex-col justify-between h-full">
             <div>
               <div className="flex items-center justify-between text-xs font-semibold text-text/70 uppercase tracking-wider">
                 <span>{language === 'th' ? 'เงินสดในลิ้นชัก' : 'Shift Drawer Cash'}</span>
@@ -141,7 +141,7 @@ export const ManagerFinancialKPIs: React.FC<ManagerFinancialKPIsProps> = ({
               {isLoading ? (
                 <Skeleton className="h-9 w-32 mt-2" />
               ) : currentShift ? (
-                <div className="mt-2 text-2xl sm:text-3xl font-black font-mono tracking-tight text-text tabular-nums">
+                <div className="mt-2 text-2xl sm:text-3xl font-black font-mono ds-tabular-nums tracking-tight text-text">
                   {formatMoney(currentShift.expectedCashInDrawer)}
                 </div>
               ) : (

@@ -153,3 +153,47 @@ test('critical runtime consumers wire route-aware density, layout tokens, contai
   assert.match(appearanceTabSource, /\{THEME_PRESETS\.length\}\s+Presets/);
   assert.doesNotMatch(appearanceTabSource, /\b6 Presets\b/);
 });
+
+test('Phase 2 operational screens adopt responsive tables, chart palette tokens, KDS spacious SLA, and WCAG controls', () => {
+  const ordersSource = readFileSync(resolve(process.cwd(), 'src/modules/orders/OrdersScreen.tsx'), 'utf8');
+  const inventorySource = readFileSync(resolve(process.cwd(), 'src/modules/inventory/InventoryScreen.tsx'), 'utf8');
+  const dashboardSource = readFileSync(resolve(process.cwd(), 'src/modules/dashboard/DashboardScreen.tsx'), 'utf8');
+  const managerKpiSource = readFileSync(
+    resolve(process.cwd(), 'src/modules/dashboard/components/ManagerFinancialKPIs.tsx'),
+    'utf8',
+  );
+  const velocityChartSource = readFileSync(
+    resolve(process.cwd(), 'src/modules/dashboard/components/HourlyVelocityChart.tsx'),
+    'utf8',
+  );
+  const kdsSource = readFileSync(resolve(process.cwd(), 'src/modules/kds/KitchenDisplayScreen.tsx'), 'utf8');
+
+  // Orders: keyboard-scrollable region, sticky header z-index, density padding, 44px expand control
+  assert.match(ordersSource, /tabIndex=\{0\}[\s\S]*?role="region"/);
+  assert.match(ordersSource, /z-\[var\(--ds-z-sticky\)\]/);
+  assert.match(ordersSource, /--ds-table-cell-pad-block/);
+  assert.match(ordersSource, /min-h-\[var\(--ds-touch-min\)\]/);
+
+  // Inventory: keyboard-scrollable region, sticky header, scope="col", accessible select-all checkbox
+  assert.match(inventorySource, /tabIndex=\{0\}[\s\S]*?role="region"/);
+  assert.match(inventorySource, /z-\[var\(--ds-z-sticky\)\]/);
+  assert.match(inventorySource, /scope="col"/);
+  assert.match(inventorySource, /Select all products/);
+  assert.match(inventorySource, /--ds-table-cell-pad-block/);
+
+  // Dashboard: container workspace, KPI card density/tabular-nums, semantic --ds-chart-* tokens
+  assert.match(dashboardSource, /ds-container-workspace/);
+  assert.match(dashboardSource, /p-\[var\(--ds-panel-pad\)\]/);
+  assert.match(managerKpiSource, /ds-container-card/);
+  assert.match(managerKpiSource, /ds-tabular-nums/);
+  assert.match(velocityChartSource, /var\(--ds-chart-1\)/);
+  assert.match(velocityChartSource, /var\(--ds-chart-3\)/);
+  assert.match(velocityChartSource, /var\(--ds-chart-5\)/);
+
+  // KDS: spacious primary touch target, CTA contrast token, tablist, SLA border, no continuous timer spin
+  assert.match(kdsSource, /role="tablist"/);
+  assert.match(kdsSource, /border-l-4 border-l-danger/);
+  assert.match(kdsSource, /min-h-\[var\(--ds-control-primary-min-block\)\]/);
+  assert.match(kdsSource, /bg-cta hover:bg-cta-hover active:bg-cta-pressed text-cta-text/);
+  assert.doesNotMatch(kdsSource, /<Timer[^>]*animate-spin/);
+});

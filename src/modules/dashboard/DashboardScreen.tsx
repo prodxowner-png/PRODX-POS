@@ -459,7 +459,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ onNavigate }) 
   };
 
   return (
-    <div id="dashboard-screen-root" aria-busy={isLoading} className="flex-1 flex flex-col min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6 bg-background text-text no-scrollbar">
+    <div id="dashboard-screen-root" aria-busy={isLoading} className="ds-container-workspace flex-1 flex flex-col min-h-0 overflow-y-auto p-[var(--ds-panel-pad)] space-y-[var(--ds-section-gap)] bg-background text-text no-scrollbar">
       {/* 1. Header & Store Context Banner */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between pb-4 sm:pb-6 border-b border-border/50">
         <div className="min-w-0 flex-1">

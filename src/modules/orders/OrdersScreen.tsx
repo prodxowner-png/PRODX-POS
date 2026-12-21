@@ -503,17 +503,22 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
       <div className="flex flex-col lg:flex-row gap-6 items-start flex-1 min-h-0">
         {/* Left / Main Table View */}
         <div className={`flex flex-col gap-4 min-h-0 transition-all duration-200 ${selectedOrder ? 'w-full lg:w-[58%] xl:w-[62%]' : 'w-full'}`}>
-          <div className="w-full overflow-x-auto rounded-xl border border-border bg-card shadow-2xs flex-1 flex flex-col min-h-0">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label={language === 'th' ? 'ตารางรายการคำสั่งซื้อ' : 'Orders table'}
+            className="ds-container-panel w-full overflow-x-auto rounded-xl border border-border bg-card shadow-ds-1 flex-1 flex flex-col min-h-0"
+          >
             <table className={`w-full text-left text-xs border-collapse ${selectedOrder ? 'min-w-0 xl:min-w-[640px]' : 'min-w-[640px]'}`}>
-              <thead>
+              <thead className="sticky top-0 z-[var(--ds-z-sticky)] bg-card">
                 <tr className="border-b border-border text-text/70 bg-card font-semibold">
-                  <th scope="col" className="py-3.5 px-5">{t.orders.orderNumber}</th>
-                  <th scope="col" className={`py-3.5 px-4 ${selectedOrder ? 'hidden xl:table-cell' : ''}`}>{t.orders.dateTime}</th>
-                  <th scope="col" className={`py-3.5 px-4 ${selectedOrder ? 'hidden xl:table-cell' : ''}`}>{language === 'th' ? 'เครื่องขาย' : 'Register'}</th>
-                  <th scope="col" className="py-3.5 px-4">{t.orders.customer}</th>
-                  <th scope="col" className={`py-3.5 px-4 ${selectedOrder ? 'hidden xl:table-cell' : ''}`}>{t.orders.payment}</th>
-                  <th scope="col" className="py-3.5 px-4">{t.orders.status}</th>
-                  <th scope="col" className="py-3.5 px-5 text-right tabular-nums">{t.orders.total}</th>
+                  <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{t.orders.orderNumber}</th>
+                  <th scope="col" className={`py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance ${selectedOrder ? 'hidden xl:table-cell' : ''}`}>{t.orders.dateTime}</th>
+                  <th scope="col" className={`py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance ${selectedOrder ? 'hidden xl:table-cell' : ''}`}>{language === 'th' ? 'เครื่องขาย' : 'Register'}</th>
+                  <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{t.orders.customer}</th>
+                  <th scope="col" className={`py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance ${selectedOrder ? 'hidden xl:table-cell' : ''}`}>{t.orders.payment}</th>
+                  <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] ds-text-balance">{t.orders.status}</th>
+                  <th scope="col" className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] text-right ds-tabular-nums">{t.orders.total}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -549,11 +554,11 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
                             setSelectedOrder(order);
                             toggleOrderExpansion(order.id);
                           }}
-                          className={`odd:bg-card even:bg-background/30 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cta cursor-pointer transition-colors ${
+                          className={`odd:bg-card even:bg-background/30 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cta cursor-pointer ds-transition-surface ${
                             isSelected ? 'bg-primary/10 border-l-4 border-primary font-semibold' : ''
                           }`}
                         >
-                          <td className="py-3.5 px-5 font-mono font-bold text-text">
+                          <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] font-mono ds-tabular-nums font-bold text-text">
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
@@ -564,7 +569,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
                                     : language === 'th' ? 'ขยายดูสินค้าในใบเสร็จ' : 'Expand line items'
                                 }
                                 onClick={(e) => toggleOrderExpansion(order.id, e)}
-                                className={`p-1.5 min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
+                                className={`p-1.5 min-h-[var(--ds-touch-min)] min-w-[var(--ds-touch-min)] inline-flex items-center justify-center rounded-lg ds-transition-surface cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                                   isExpanded
                                     ? 'bg-primary/20 text-primary'
                                     : 'hover:bg-primary/10 text-text/60 hover:text-text'
@@ -584,24 +589,24 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
                               <span className="truncate">{order.orderNumber}</span>
                             </div>
                           </td>
-                          <td className={`py-3.5 px-4 text-brand-text-secondary font-mono tabular-nums ${selectedOrder ? 'hidden xl:table-cell' : ''}`}>
+                          <td className={`py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] text-brand-text-secondary font-mono ds-tabular-nums ${selectedOrder ? 'hidden xl:table-cell' : ''}`}>
                             {new Date(order.createdAt).toLocaleDateString()} ·{' '}
                             {new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           </td>
-                          <td className={`py-3.5 px-4 font-mono text-brand-text-secondary ${selectedOrder ? 'hidden xl:table-cell' : ''}`}>
+                          <td className={`py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] font-mono ds-tabular-nums text-brand-text-secondary ${selectedOrder ? 'hidden xl:table-cell' : ''}`}>
                             {order.registerId}
                           </td>
-                          <td className="py-3.5 px-4 font-medium text-text">
+                          <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] font-medium text-text">
                             {order.customer ? order.customer.name : t.pos.walkIn}
                           </td>
-                          <td className={`py-3.5 px-4 uppercase text-[10px] font-semibold text-brand-text-secondary ${selectedOrder ? 'hidden xl:table-cell' : ''}`}>
+                          <td className={`py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] uppercase text-[10px] font-semibold text-brand-text-secondary ${selectedOrder ? 'hidden xl:table-cell' : ''}`}>
                             {order.payments[0]?.method === 'cash'
                               ? t.checkout.cash
                               : order.payments[0]?.method === 'card'
                               ? t.checkout.card
                               : t.checkout.promptpay}
                           </td>
-                          <td className="py-3.5 px-4">
+                          <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)]">
                             {order.status === 'server_confirmed' ? (
                               <Badge variant="success" size="sm" dot>
                                 {t.orders.completed}
@@ -620,7 +625,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
                               </Badge>
                             )}
                           </td>
-                          <td className="py-3.5 px-5 text-right font-mono tabular-nums font-bold text-text">
+                          <td className="py-[var(--ds-table-cell-pad-block)] px-[var(--ds-table-cell-pad-inline)] text-right font-mono ds-tabular-nums font-bold text-text">
                             {formatMoney(order.totals.grandTotal)}
                           </td>
                         </tr>
