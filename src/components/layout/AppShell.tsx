@@ -20,6 +20,8 @@ import { GlobalBreadcrumb } from './GlobalBreadcrumb';
 import { SyncActivityPanel } from '../sync/SyncActivityPanel';
 import { useOffline } from '../../context/OfflineContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useTheme } from '../../context/ThemeContext';
+import { resolveDensityForRoute } from '../../design-system/designSystemTokens';
 
 export interface AppShellProps {
   currentRoute: NavRoute;
@@ -36,6 +38,8 @@ export const AppShell: React.FC<AppShellProps> = ({
 }) => {
   const { isSyncActivityOpen, closeSyncActivity, toggleSyncActivity } = useOffline();
   const { language } = useLanguage();
+  const { densityPreference } = useTheme();
+  const activeDensity = resolveDensityForRoute(densityPreference, currentRoute);
   const isThai = language === 'th';
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isHoldModalOpen, setIsHoldModalOpen] = useState(false);
@@ -90,7 +94,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       <BackgroundLayer />
 
       {/* Desktop Persistent Sidebar */}
-      <div className="hidden lg:block h-full shrink-0 relative z-10 w-[280px] border-r border-border bg-card">
+      <div className="hidden lg:block h-full shrink-0 relative z-10 w-[var(--ds-shell-sidebar-width)] border-r border-border bg-card">
         <Sidebar
           currentRoute={currentRoute}
           onNavigate={onNavigate}
@@ -104,7 +108,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         onClose={() => setIsMobileMenuOpen(false)}
         title="PRODX POS Navigation"
         side="left"
-        width="w-[280px]"
+        width="w-[var(--ds-shell-sidebar-width)]"
         noPadding={true}
       >
         <div className="h-full flex flex-col overflow-y-auto no-scrollbar w-full">
@@ -135,8 +139,11 @@ export const AppShell: React.FC<AppShellProps> = ({
         {/* Offline & Outbox Notice Banner */}
         <OfflineBanner />
 
-        {/* Dynamic Route Content */}
-        <main className="flex-1 min-h-0 relative flex flex-col min-w-0 overflow-hidden w-full max-w-full">
+        {/* Dynamic Route Content (Route-aware operational density + CSS container query context) */}
+        <main
+          data-density={activeDensity}
+          className="ds-container-workspace flex-1 min-h-0 relative flex flex-col min-w-0 overflow-hidden w-full max-w-full"
+        >
           {isStuck ? (
             <div className="flex-1 flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-500">
               <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mb-4">
@@ -171,7 +178,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           aria-label="Mobile Quick Navigation"
           className={`${
             currentRoute === 'pos' ? 'hidden md:landscape:flex lg:hidden' : 'flex lg:hidden'
-          } h-14 bg-card/95 backdrop-blur-md border-t border-border px-2 items-center justify-around shrink-0 z-20`}
+          } min-h-[56px] pb-[var(--ds-safe-bottom)] bg-card/95 backdrop-blur-md border-t border-border px-2 items-center justify-around shrink-0 z-20`}
         >
           {(
             [

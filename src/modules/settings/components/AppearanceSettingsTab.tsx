@@ -30,6 +30,7 @@ import { GraphicIcon } from '../../../components/common/GraphicIcon';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useTheme, THEME_PRESETS, ThemePreset } from '../../../context/ThemeContext';
 import { buildThemeVariables } from '../../../context/themeTokenAdapter';
+import { DENSITY_PROFILES, type DensityPreference } from '../../../design-system/designSystemTokens';
 import { useToast } from '../../../context/ToastContext';
 import { CustomerDisplayConfigState } from '../types';
 import { CustomerDisplayLauncherModal } from '../../../components/customerDisplay/CustomerDisplayLauncherModal';
@@ -56,6 +57,8 @@ export const AppearanceSettingsTab: React.FC<AppearanceSettingsTabProps> = ({
     activePresetId,
     currentPreset,
     setPreset,
+    densityPreference,
+    setDensityPreference,
     customAccentColor,
     setCustomAccentColor,
     customLogo,
@@ -154,7 +157,7 @@ export const AppearanceSettingsTab: React.FC<AppearanceSettingsTabProps> = ({
                       : 'Global Enterprise Theme Presets'}
                   </h2>
                   <Badge variant="primary" size="sm" className="font-mono text-[9px] uppercase font-bold">
-                    6 Presets
+                    {THEME_PRESETS.length} Presets
                   </Badge>
                 </div>
                 <p className="text-xs text-text/60 mt-0.5">
@@ -274,7 +277,7 @@ export const AppearanceSettingsTab: React.FC<AppearanceSettingsTabProps> = ({
                   }
                   addToast({
                     title: language === 'th' ? 'รีเซ็ตธีมเป็นค่าเริ่มต้น' : 'Theme Reset to Default',
-                    message: language === 'th' ? 'ล้างค่า localStorage และคืนค่าธีม Enterprise Obsidian สำเร็จ' : 'Cleared localStorage keys and reverted to Enterprise Obsidian.',
+                    message: language === 'th' ? 'ล้างค่า localStorage และคืนค่าธีม PRODX Signature สำเร็จ' : 'Cleared localStorage keys and reverted to PRODX Signature.',
                     type: 'success',
                   });
                 }}
@@ -286,14 +289,89 @@ export const AppearanceSettingsTab: React.FC<AppearanceSettingsTabProps> = ({
             </div>
           </div>
 
-          {/* 6 Global Theme Presets Grid */}
+          {/* Operational Density Control (WCAG 44px Touch Floor Guaranteed) */}
+          <div className="p-4 rounded-xl border border-border bg-background/60 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Sliders className="h-4 w-4 text-primary shrink-0" />
+                <span className="text-xs font-bold uppercase tracking-wider text-text">
+                  {language === 'th' ? 'ความหนาแน่นหน้าจอ (Operational Density)' : 'Operational Density'}
+                </span>
+              </div>
+              <span className="text-[11px] font-mono text-text/60">
+                {language === 'th' ? 'คงปุ่มสัมผัส ≥ 44px ทุกโหมด (WCAG 2.2 AA)' : 'WCAG 2.2 AA ≥ 44px touch floor guaranteed'}
+              </span>
+            </div>
+
+            <div
+              role="radiogroup"
+              aria-label={language === 'th' ? 'ความหนาแน่นหน้าจอ' : 'Operational density mode'}
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2"
+            >
+              {(
+                [
+                  {
+                    id: 'auto' as DensityPreference,
+                    title: language === 'th' ? 'อัตโนมัติตามโมดูล' : 'Auto per Module',
+                    detail: language === 'th' ? 'POS ปกติ · ตารางกะทัดรัด · KDS โปร่ง' : 'POS comfortable · Tables compact · KDS spacious',
+                  },
+                  {
+                    id: 'compact' as DensityPreference,
+                    title: DENSITY_PROFILES.compact.label[language],
+                    detail: `${DENSITY_PROFILES.compact.scale}x · ${DENSITY_PROFILES.compact.cardPadPx}px pad`,
+                  },
+                  {
+                    id: 'comfortable' as DensityPreference,
+                    title: DENSITY_PROFILES.comfortable.label[language],
+                    detail: `${DENSITY_PROFILES.comfortable.scale}x · ${DENSITY_PROFILES.comfortable.primaryControlMinBlockPx}px POS target`,
+                  },
+                  {
+                    id: 'spacious' as DensityPreference,
+                    title: DENSITY_PROFILES.spacious.label[language],
+                    detail: `${DENSITY_PROFILES.spacious.scale}x · ${DENSITY_PROFILES.spacious.primaryControlMinBlockPx}px large target`,
+                  },
+                ] as const
+              ).map((opt) => {
+                const selected = densityPreference === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => {
+                      setDensityPreference(opt.id);
+                      addToast({
+                        title: language === 'th' ? 'อัปเดตความหนาแน่นหน้าจอแล้ว' : 'Density Updated',
+                        message: opt.title,
+                        type: 'info',
+                      });
+                    }}
+                    className={`min-h-[var(--ds-touch-min)] p-3 rounded-xl border text-left ds-transition-surface cursor-pointer flex flex-col justify-between gap-1 ${
+                      selected
+                        ? 'border-primary bg-primary/10 text-text shadow-ds-1'
+                        : 'border-border bg-card text-text/80 hover:border-primary/40 hover:bg-card/80'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold leading-snug">{opt.title}</span>
+                      {selected && <Check className="h-3.5 w-3.5 text-primary shrink-0" />}
+                    </div>
+                    <span className="text-[11px] font-mono text-text/60 leading-tight">{opt.detail}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Global Theme Presets Grid */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <label className="block text-xs font-bold text-text uppercase tracking-wider">
                 {language === 'th' ? 'เลือกพรีเซ็ตธีม (คลิกเดียวเปลี่ยนทันที)' : 'Select Theme Preset (1-Click Instant Apply)'}
               </label>
               <span className="text-xs text-text/50 font-mono">
-                6 Pro Themes
+                {THEME_PRESETS.length} Pro Themes
               </span>
             </div>
 

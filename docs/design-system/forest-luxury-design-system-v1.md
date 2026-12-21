@@ -1,7 +1,7 @@
 # PRODX POS — Forest Luxury Design System v1
 
-- Status: Phase 2 design specification (proposal; not yet wired into runtime)
-- Date: 2026-11-17
+- Status: **Foundation Wired on Mainline** (Originally authored 2026-11-17 as Phase 2 proposal; token foundation, 10 theme presets, Tailwind utilities, and canonical foundation tokens are now wired into runtime while incremental route-level migration continues. See [`design-system/prodx-pos/MASTER.md`](../../design-system/prodx-pos/MASTER.md) for the complete Master Design System, W3C DTCG `tokens.json`, `tokens.css`, `preview.html`, and page overrides.)
+- Date: 2026-11-17 (Status reconciled 2026-12-21 per Gap Audit F-01)
 - Product: PRODX POS, multi-tenant retail POS
 - Selected direction: A — Forest Luxury POS
 - Visual references: approved POS screen (forest sidebar / cream workspace / orange payment CTA) and the three-direction proposal board, with Direction A selected.

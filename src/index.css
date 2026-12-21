@@ -1,10 +1,11 @@
 @import "tailwindcss";
 @import "./prodx-brand-tokens.css";
+@import "./design-system/tokens.css";
 
 @theme {
-  --font-k2d: 'K2D', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-sans: 'K2D', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-k2d: var(--ds-font-sans);
+  --font-sans: var(--ds-font-sans);
+  --font-mono: var(--ds-font-mono);
 
   --color-primary: var(--primary-color);
   --color-primary-foreground: var(--brand-primary-text);
@@ -58,6 +59,31 @@
   --color-info: var(--brand-info);
   --color-info-text: var(--brand-info-text);
   --color-info-subtle: var(--brand-info-subtle);
+
+  /* Design System Chart, Elevation, Radius & Motion Utilities */
+  --color-chart-1: var(--ds-chart-1);
+  --color-chart-2: var(--ds-chart-2);
+  --color-chart-3: var(--ds-chart-3);
+  --color-chart-4: var(--ds-chart-4);
+  --color-chart-5: var(--ds-chart-5);
+  --color-chart-6: var(--ds-chart-6);
+
+  --radius-ds-xs: var(--ds-radius-xs);
+  --radius-ds-sm: var(--ds-radius-sm);
+  --radius-ds-md: var(--ds-radius-md);
+  --radius-ds-lg: var(--ds-radius-lg);
+  --radius-ds-xl: var(--ds-radius-xl);
+  --radius-ds-2xl: var(--ds-radius-2xl);
+
+  --shadow-ds-1: var(--ds-shadow-1);
+  --shadow-ds-2: var(--ds-shadow-2);
+  --shadow-ds-3: var(--ds-shadow-3);
+  --shadow-ds-cta: var(--ds-shadow-cta);
+
+  --ease-ds-standard: var(--ds-ease-standard);
+  --ease-ds-enter: var(--ds-ease-enter);
+  --ease-ds-exit: var(--ds-ease-exit);
+  --ease-ds-tactile: var(--ds-ease-tactile);
 
   /* Override standard Tailwind neutral shades for cohesive enterprise SaaS theme */
   --color-white: var(--card-color);
@@ -159,33 +185,36 @@
     transition: background-color 0.2s ease, color 0.2s ease;
   }
 
-  /* Default HTML headings typography baseline with K2D scale */
+  /* Default HTML headings typography baseline with K2D scale (WCAG 1.4.4 zoom-safe) */
   h1 {
-    font-family: 'K2D', sans-serif;
-    font-size: clamp(1.25rem, 2vw, 1.875rem);
+    font-family: var(--ds-font-sans);
+    font-size: clamp(1.25rem, 1rem + 0.9vw, 1.875rem);
     font-weight: 800;
     letter-spacing: -0.025em;
     line-height: 1.2;
+    text-wrap: balance;
   }
 
   h2 {
-    font-family: 'K2D', sans-serif;
-    font-size: clamp(1.125rem, 1.6vw, 1.5rem);
+    font-family: var(--ds-font-sans);
+    font-size: clamp(1.125rem, 0.95rem + 0.65vw, 1.5rem);
     font-weight: 700;
     letter-spacing: -0.02em;
     line-height: 1.25;
+    text-wrap: balance;
   }
 
   h3 {
-    font-family: 'K2D', sans-serif;
-    font-size: clamp(1rem, 1.2vw, 1.25rem);
+    font-family: var(--ds-font-sans);
+    font-size: clamp(1rem, 0.9rem + 0.4vw, 1.25rem);
     font-weight: 700;
     letter-spacing: -0.015em;
     line-height: 1.3;
+    text-wrap: balance;
   }
 
   h4 {
-    font-family: 'K2D', sans-serif;
+    font-family: var(--ds-font-sans);
     font-size: 0.875rem;
     font-weight: 600;
     letter-spacing: -0.01em;
@@ -199,24 +228,24 @@
 
 /* 1. Display Scale (Hero metrics, CFD totals, Grand Totals, High-Impact KPI) */
 .text-display-2xl {
-  font-family: 'K2D', sans-serif;
-  font-size: clamp(2rem, 4vw, 3.25rem);
+  font-family: var(--ds-font-sans);
+  font-size: clamp(2rem, 1.4rem + 2vw, 3.25rem);
   font-weight: 800;
   letter-spacing: -0.035em;
   line-height: 1.1;
 }
 
 .text-display-xl {
-  font-family: 'K2D', sans-serif;
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-family: var(--ds-font-sans);
+  font-size: clamp(1.75rem, 1.35rem + 1.5vw, 2.5rem);
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.15;
 }
 
 .text-display-lg {
-  font-family: 'K2D', sans-serif;
-  font-size: clamp(1.35rem, 2.2vw, 1.875rem);
+  font-family: var(--ds-font-sans);
+  font-size: clamp(1.35rem, 1.1rem + 0.9vw, 1.875rem);
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.2;
@@ -823,6 +852,37 @@
 
 .animate-topology-flow {
   animation: topology-dash-flow 1.2s linear infinite;
+}
+
+/* Targeted reduced-motion contract: halt spatial/persistent loops while
+   preserving readable final states and non-motion color/border transitions. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-biometric-glow,
+  .animate-laser-sweep,
+  .animate-live-glow,
+  .animate-live-bar-1,
+  .animate-live-bar-2,
+  .animate-live-bar-3,
+  .animate-bounce-short,
+  .animate-spin-slow,
+  .animate-pulse-idle,
+  .animate-ring-idle,
+  .animate-pulse-active,
+  .animate-ring-active,
+  .animate-pulse-error,
+  .animate-ring-error,
+  .animate-card-entrance,
+  .animate-state-pop,
+  .shimmer-bg,
+  .animate-shimmer-slide,
+  .animate-topology-flow {
+    animation: none;
+  }
+
+  .active-scale:active:not(:disabled),
+  .active-scale-sm:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 /* ========================================================================= */

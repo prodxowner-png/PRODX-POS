@@ -4,10 +4,9 @@ Source: `src/prodx-brand-tokens.css`.
 
 ## Status
 
-Additive and **opt-in**. Existing components do not consume these roles yet, so
-registering the variables does not change current screen styles. The runtime
-theme variables (`--primary-color`, `--bg-color`, `--card-color`, ...) and
-`premium-design-system.css` remain untouched.
+**Wired into mainline runtime** via `src/index.css` (`@import "./prodx-brand-tokens.css"` and `@theme` utilities) and `src/context/ThemeContext.tsx` (`themeTokenAdapter.ts` across all 10 deterministic presets). Existing legacy runtime variables (`--primary-color`, `--bg-color`, `--card-color`, ...) remain preserved for backward-compatible incremental module migration.
+
+For the full enterprise Design System (Typography, Spacing, Layout, Density, Motion, W3C DTCG JSON, and Page Overrides), see [`design-system/prodx-pos/MASTER.md`](../../design-system/prodx-pos/MASTER.md) and `src/design-system/tokens.css`.
 
 ## Usage
 

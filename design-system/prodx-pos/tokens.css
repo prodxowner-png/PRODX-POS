@@ -1,0 +1,243 @@
+/* ==========================================================================
+ * PRODX POS — Standalone Design System CSS Token Export
+ * Synchronized with:
+ *   - src/prodx-brand-tokens.css (Canonical Brand Palette & Semantic Roles)
+ *   - src/design-system/tokens.css (Typography, Spacing, Layout, Density, Motion)
+ * ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* 1. Brand Raw Palette (Approved Values Only) */
+  --brand-green-900: #0f2a22;
+  --brand-green-800: #183d32;
+  --brand-green-700: #245a47;
+  --brand-green-600: #2f6f58;
+  --brand-green-100: #dcebe3;
+  --brand-green-50: #eef5f1;
+
+  --brand-cream-50: #fbf8f3;
+  --brand-cream-100: #f7f1e8;
+  --brand-cream-200: #ede4d5;
+  --brand-cream-300: #ddd0bc;
+
+  --brand-ink-900: #20242b;
+  --brand-ink-700: #3a404a;
+  --brand-ink-500: #5a616d;
+  --brand-ink-400: #7e8590;
+  --brand-ink-300: #a3a9b3;
+  --brand-ink-200: #d2d6dc;
+
+  --brand-orange-500: #e8894a;
+  --brand-orange-hover: #ee9659;
+  --brand-orange-600: #d97a3b;
+  --brand-orange-800: #a84c1a;
+  --brand-orange-100: #fce9db;
+
+  --brand-gold-500: #d5a64a;
+  --brand-gold-800: #7a5a12;
+  --brand-gold-100: #f6ead0;
+
+  --brand-success-600: #1a7f4f;
+  --brand-success-800: #12633d;
+  --brand-success-100: #ddf3e7;
+  --brand-warning-500: #d69a2d;
+  --brand-warning-800: #7a4e0a;
+  --brand-warning-100: #fbefd2;
+  --brand-danger-600: #c62f2f;
+  --brand-danger-800: #9b1c1c;
+  --brand-danger-100: #fbe1e1;
+  --brand-info-600: #2b6cb0;
+  --brand-info-800: #1e4e85;
+  --brand-info-100: #dcebf8;
+
+  --brand-night-bg: #12171a;
+  --brand-night-surface-1: #1b2227;
+  --brand-night-surface-2: #243038;
+  --brand-night-text: #f2ede4;
+  --brand-night-text-2: #b5bbc4;
+  --brand-night-border: #3c4a54;
+  --brand-night-border-strong: #6f7e8a;
+
+  /* 2. Semantic Roles — Light */
+  --brand-bg: var(--brand-cream-100);
+  --brand-surface: var(--brand-cream-50);
+  --brand-surface-raised: var(--brand-cream-50);
+  --brand-surface-muted: var(--brand-cream-200);
+  --brand-surface-selected: var(--brand-green-100);
+  --brand-surface-hover: var(--brand-green-50);
+  --brand-text: var(--brand-ink-900);
+  --brand-text-secondary: var(--brand-ink-700);
+  --brand-text-muted: var(--brand-ink-500);
+  --brand-text-disabled: var(--brand-ink-300);
+  --brand-text-accent: var(--brand-orange-800);
+  --brand-text-gold: var(--brand-gold-800);
+  --brand-text-link: var(--brand-green-800);
+  --brand-border: var(--brand-ink-200);
+  --brand-border-strong: var(--brand-ink-400);
+  --brand-border-decorative: var(--brand-cream-300);
+  --brand-primary: var(--brand-green-800);
+  --brand-primary-hover: var(--brand-green-700);
+  --brand-primary-pressed: var(--brand-green-600);
+  --brand-primary-text: var(--brand-cream-100);
+  --brand-on-solid: #fbf8f3;
+  --brand-cta: var(--brand-orange-500);
+  --brand-cta-hover: var(--brand-orange-hover);
+  --brand-cta-pressed: var(--brand-orange-600);
+  --brand-cta-text: var(--brand-ink-900);
+  --brand-cta-subtle: var(--brand-orange-100);
+  --brand-gold: var(--brand-gold-500);
+  --brand-gold-subtle: var(--brand-gold-100);
+  --brand-success: var(--brand-success-600);
+  --brand-success-text: var(--brand-success-800);
+  --brand-success-subtle: var(--brand-success-100);
+  --brand-warning: var(--brand-warning-500);
+  --brand-warning-text: var(--brand-warning-800);
+  --brand-warning-subtle: var(--brand-warning-100);
+  --brand-danger: var(--brand-danger-600);
+  --brand-danger-text: var(--brand-danger-800);
+  --brand-danger-subtle: var(--brand-danger-100);
+  --brand-info: var(--brand-info-600);
+  --brand-info-text: var(--brand-info-800);
+  --brand-info-subtle: var(--brand-info-100);
+  --focus-ring: #0f2a22;
+  --focus-ring-offset: 2px;
+
+  /* 3. Chart, Scrim & Glass */
+  --ds-chart-1: var(--brand-primary);
+  --ds-chart-2: var(--brand-cta);
+  --ds-chart-3: var(--brand-info);
+  --ds-chart-4: var(--brand-gold);
+  --ds-chart-5: var(--brand-success);
+  --ds-chart-6: var(--brand-danger);
+  --ds-scrim: rgba(15, 42, 34, 0.56);
+  --ds-glass-bg: rgba(251, 248, 243, 0.84);
+  --ds-glass-border: rgba(32, 36, 43, 0.12);
+
+  /* 4. Typography */
+  --ds-font-sans: 'K2D', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", "Leelawadee UI", sans-serif;
+  --ds-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --ds-type-xs: 0.75rem;
+  --ds-type-sm: 0.875rem;
+  --ds-type-md: 1rem;
+  --ds-type-lg: 1.125rem;
+  --ds-type-xl: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+  --ds-type-2xl: clamp(1.25rem, 1.05rem + 0.85vw, 1.75rem);
+  --ds-type-3xl: clamp(1.5rem, 1.2rem + 1.3vw, 2.25rem);
+  --ds-type-display: clamp(1.875rem, 1.4rem + 2vw, 3rem);
+  --ds-leading-none: 1;
+  --ds-leading-tight: 1.15;
+  --ds-leading-snug: 1.3;
+  --ds-leading-normal: 1.5;
+  --ds-leading-relaxed: 1.65;
+
+  /* 5. Spacing, Shape, Elevation, Z-Index */
+  --ds-space-1: 0.25rem;
+  --ds-space-2: 0.5rem;
+  --ds-space-3: 0.75rem;
+  --ds-space-4: 1rem;
+  --ds-space-5: 1.25rem;
+  --ds-space-6: 1.5rem;
+  --ds-space-8: 2rem;
+  --ds-space-10: 2.5rem;
+  --ds-space-12: 3rem;
+  --ds-space-16: 4rem;
+  --ds-radius-xs: 0.375rem;
+  --ds-radius-sm: 0.5rem;
+  --ds-radius-md: 0.75rem;
+  --ds-radius-lg: 1rem;
+  --ds-radius-xl: 1.25rem;
+  --ds-radius-2xl: 1.5rem;
+  --ds-radius-pill: 9999px;
+  --ds-shadow-0: none;
+  --ds-shadow-1: 0 1px 2px rgba(15, 42, 34, 0.06), 0 1px 3px rgba(15, 42, 34, 0.04);
+  --ds-shadow-2: 0 8px 24px rgba(15, 42, 34, 0.09), 0 2px 6px rgba(15, 42, 34, 0.05);
+  --ds-shadow-3: 0 20px 48px rgba(15, 42, 34, 0.16), 0 4px 12px rgba(15, 42, 34, 0.08);
+  --ds-shadow-cta: 0 6px 18px rgba(232, 137, 74, 0.28);
+  --ds-z-background: 0;
+  --ds-z-base: 10;
+  --ds-z-sticky: 20;
+  --ds-z-dropdown-backdrop: 65;
+  --ds-z-overlay: 70;
+  --ds-z-header: 80;
+  --ds-z-dropdown: 90;
+  --ds-z-modal: 100;
+  --ds-z-toast: 110;
+  --ds-z-scanner-overlay: 9999;
+  --ds-z-scanner-notification: 10000;
+
+  /* 6. Layout & Density (Default: comfortable) */
+  --ds-shell-sidebar-width: 17.5rem;
+  --ds-shell-sidebar-collapsed: 4.5rem;
+  --ds-shell-topnav-height: 4rem;
+  --ds-shell-breadcrumb-height: 2.5rem;
+  --ds-shell-statusbar-height: 2rem;
+  --ds-shell-bottom-nav-height: 4rem;
+  --ds-pos-cart-width: clamp(21.5rem, 26vw, 26.25rem);
+  --ds-touch-min: 44px;
+  --ds-touch-pos: 48px;
+  --ds-touch-gap: 8px;
+  --ds-density-scale: 1;
+  --ds-control-min-block: 44px;
+  --ds-control-primary-min-block: 48px;
+  --ds-card-pad: 1rem;
+  --ds-panel-pad: 1.25rem;
+  --ds-grid-gap: 0.75rem;
+  --ds-section-gap: 1.5rem;
+  --ds-table-row-min-block: 48px;
+
+  /* 7. Motion */
+  --ds-duration-instant: 80ms;
+  --ds-duration-fast: 140ms;
+  --ds-duration-base: 200ms;
+  --ds-duration-moderate: 280ms;
+  --ds-duration-slow: 380ms;
+  --ds-duration-feedback: 1200ms;
+  --ds-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ds-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ds-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ds-ease-tactile: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+:root.dark,
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --brand-bg: var(--brand-night-bg);
+  --brand-surface: var(--brand-night-surface-1);
+  --brand-surface-raised: var(--brand-night-surface-2);
+  --brand-surface-muted: var(--brand-night-surface-2);
+  --brand-surface-selected: var(--brand-night-surface-2);
+  --brand-surface-hover: var(--brand-night-surface-1);
+  --brand-text: var(--brand-night-text);
+  --brand-text-secondary: var(--brand-night-text-2);
+  --brand-text-muted: var(--brand-night-text-2);
+  --brand-border: var(--brand-night-border);
+  --brand-border-strong: var(--brand-night-border-strong);
+  --brand-primary: var(--brand-green-600);
+  --brand-primary-hover: var(--brand-green-700);
+  --brand-primary-pressed: var(--brand-green-800);
+  --brand-primary-text: var(--brand-cream-100);
+  --brand-cta-subtle: rgba(232, 137, 74, 0.16);
+  --brand-success-text: var(--brand-night-text);
+  --brand-success-subtle: var(--brand-night-surface-1);
+  --brand-warning-text: var(--brand-night-text);
+  --brand-warning-subtle: var(--brand-night-surface-1);
+  --brand-danger-text: var(--brand-night-text);
+  --brand-danger-subtle: var(--brand-night-surface-1);
+  --brand-info-text: var(--brand-night-text);
+  --brand-info-subtle: var(--brand-night-surface-1);
+  --focus-ring: #ff782e;
+  --ds-chart-1: #4fd1a5;
+  --ds-chart-2: #ee9659;
+  --ds-chart-3: #60a5fa;
+  --ds-chart-4: #e6be6a;
+  --ds-chart-5: #34d399;
+  --ds-chart-6: #f87171;
+  --ds-scrim: rgba(6, 10, 14, 0.74);
+  --ds-glass-bg: rgba(27, 34, 39, 0.84);
+  --ds-glass-border: rgba(242, 237, 228, 0.14);
+  --ds-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.34), 0 1px 3px rgba(0, 0, 0, 0.24);
+  --ds-shadow-2: 0 10px 28px rgba(0, 0, 0, 0.44), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --ds-shadow-3: 0 24px 56px rgba(0, 0, 0, 0.62), 0 6px 16px rgba(0, 0, 0, 0.36);
+}
