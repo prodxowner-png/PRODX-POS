@@ -89,26 +89,26 @@ A 202 Accepted response or Queue acknowledgement is not a financial commit.
 
 **Required evidence:** streaming byte-limit tests; durable receipt state machine; authenticated backend committed receipt; replay-safe Queue consumer; crash/retry tests; only committed receipt finalizes Edge state and acknowledges the PWA outbox.
 
-## Quarantine decisions required before Runtime
+## Quarantine policy decisions and remaining approvals
 
-The current Quarantine contract still lists these owner/security decisions as open. Recommendations below are **not approvals**:
+The normative owner-approval record is docs/cf01-quarantine-operational-policy-approval.md (approved 2026-11-11). The six policy areas below are **not all pending**; distinguish approved Staging policy from the remaining implementation details:
 
-| Decision | Safe default recommendation | Approval status |
+| Decision area | Current authoritative status | Remaining blocker |
 |---|---|---|
-| Dual control | Require two distinct human identities for every reconciliation that can commit a sale. | Pending |
-| Reviewer SLA | Assign within one business day; escalate after three; owner/security escalation after ten. | Pending |
-| Manual correction | Exclude from first Staging release; reject failed reconciliation or use a separately authorized business transaction. | Pending |
-| Evidence retention | No TTL deletion; retain pending evidence until final disposition; apply the organization's approved schedule after disposition. | Pending |
-| Permissions and scope | Separate reviewer and approver permissions, tenant/store scoped; submitter and key administrator cannot approve. | Pending |
-| Auditor export | Default to integrity-checked view only; raw evidence export requires a separately scoped audited permission. | Pending |
+| Dual control | **Approved:** two distinct human identities; no emergency bypass. | Implement and test separation of duties. |
+| Reviewer SLA | **Approved:** assign within 1 business day; escalate after 3; Security/Operations escalation after 10 business days. SLA expiry never changes financial disposition. | Define the maximum pending-age escalation policy; do not invent a deletion TTL. |
+| Manual correction | **Approved:** disabled in Staging v1; only the exact immutable original command may be revalidated through CheckoutService. | Implement fail-closed workflow and tests; future correction is a separate authorized business transaction, out of scope for v1. |
+| Evidence retention | **Approved:** no automatic deletion; retain pending/overdue evidence and retain after disposition until an authoritative schedule is approved. | Security/Legal/Operations must approve the authoritative post-disposition retention schedule and maximum pending-age escalation. |
+| Permissions and scope | **Policy approved:** existing PRODX human authentication, distinct reviewer/approver identities, explicit tenant/store scope; Access common_name is integration identity only. | Map exact permission identifiers and role bindings; enforce and test submitter/key-administrator separation. |
+| Auditor export | **Approved:** auditor is read-only over integrity-checked views; raw evidence export is Security-only, reasoned, and append-only audited. | Map the exact Security permission and verify audited export controls. |
 
-The maximum pending-age escalation rule and authoritative retention schedule must be explicitly decided; neither may silently delete evidence, release an idempotency key, or auto-commit a sale.
+These approvals are Staging policy/design only. They do not authorize Runtime implementation, database changes, Cloudflare provisioning, deployment, merge, or Production changes.
 
 ## Required implementation gates
 
 Runtime implementation remains blocked until all are evidenced:
 
-1. Owner/security decisions above are recorded in the normative contracts.
+1. Remaining Security/Legal/Operations decisions (authoritative retention schedule and maximum pending-age escalation) and exact permission/role mappings are recorded in the normative contracts; the already-approved policies above must not be mislabeled as pending.
 2. Independent security reviewer accepts the threat model and device-signature protocol.
 3. RFC 8785, strict UTF-8/duplicate-key handling, ECDSA low-S/P1363 and payload/envelope known-answer vectors pass in browser, Worker, backend Node.js and PostgreSQL integration.
 4. B1–B8 contracts and negative/positive test vectors are complete.
