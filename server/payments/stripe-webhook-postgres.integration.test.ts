@@ -760,6 +760,15 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
          has_table_privilege('prodx_app', 'public.prodx_payment_webhook_integrity_events', 'INSERT') AS can_insert,
          has_table_privilege('prodx_app', 'public.prodx_payment_webhook_integrity_events', 'UPDATE') AS can_update,
          has_table_privilege('prodx_app', 'public.prodx_payment_webhook_integrity_events', 'DELETE') AS can_delete,
+         CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon')
+           THEN has_table_privilege('anon', 'public.prodx_payment_webhook_integrity_events', 'SELECT')
+           ELSE FALSE END AS anon_can_select,
+         CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated')
+           THEN has_table_privilege('authenticated', 'public.prodx_payment_webhook_integrity_events', 'SELECT')
+           ELSE FALSE END AS authenticated_can_select,
+         CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role')
+           THEN has_table_privilege('service_role', 'public.prodx_payment_webhook_integrity_events', 'SELECT')
+           ELSE FALSE END AS service_role_can_select,
          has_function_privilege('prodx_app', 'public.prodx_payment_webhook_record_event_v2(text,text,text,text,text)', 'EXECUTE') AS can_record,
          CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon')
            THEN has_function_privilege('anon', 'public.prodx_payment_webhook_record_event_v2(text,text,text,text,text)', 'EXECUTE')
@@ -770,6 +779,7 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
     )).rows[0];
     assert.deepEqual(integrityPrivileges, {
       can_select: false, can_insert: false, can_update: false, can_delete: false,
+      anon_can_select: false, authenticated_can_select: false, service_role_can_select: false,
       can_record: true, anon_can_record: false, authenticated_can_record: false,
     });
 
