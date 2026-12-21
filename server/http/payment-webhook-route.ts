@@ -21,6 +21,7 @@ export type PaymentWebhookRouteOptions = {
 type WebhookRecordRow = {
   event_row_id: string;
   inserted: boolean;
+  identity_conflict: boolean;
 };
 
 type WebhookTargetRow = {
@@ -101,7 +102,7 @@ export const registerPaymentWebhookRoute = (
 
     const outcome = await db.transaction(async (tx) => {
       const recorded = (await tx.query<WebhookRecordRow>(
-        `SELECT event_row_id, inserted
+        `SELECT event_row_id, inserted, identity_conflict
            FROM public.prodx_payment_webhook_record_event($1, $2, $3, $4, $5)`,
         [
           verifiedEvent.provider,
@@ -114,6 +115,19 @@ export const registerPaymentWebhookRoute = (
 
       if (!recorded) {
         throw new Error('Failed to record verified Stripe webhook event.');
+      }
+
+      if (recorded.identity_conflict) {
+        return {
+          status: 409 as const,
+          body: {
+            error: {
+              code: 'PAYMENT_WEBHOOK_EVENT_IDENTITY_CONFLICT',
+              message: 'The provider event ID was already accepted with a different immutable event envelope.',
+              requestId: request.id,
+            },
+          },
+        };
       }
 
       if (!recorded.inserted) {
