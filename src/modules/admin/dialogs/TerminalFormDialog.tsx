@@ -370,10 +370,10 @@ export const TerminalFormDialog: React.FC<TerminalFormDialogProps> = ({
             type="button"
             onClick={onClose}
             disabled={isSubmitting || isDeleting}
-            className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
-            aria-label="Close modal"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+            aria-label={isThai ? 'ปิดหน้าต่างเครื่องขาย POS' : 'Close terminal dialog'}
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
@@ -381,12 +381,14 @@ export const TerminalFormDialog: React.FC<TerminalFormDialogProps> = ({
           {/* Organization & Assigned Branch */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label htmlFor="terminal-form-org-id" className="block text-xs font-bold text-slate-700 mb-1 cursor-pointer">
                 {isThai ? 'องค์กร (Organization)' : 'Organization'}
               </label>
               <div className="relative">
-                <Building2 className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Building2 className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                 <select
+                  id="terminal-form-org-id"
+                  name="terminalOrgId"
                   value={form.orgId || ''}
                   disabled={mode === 'edit'}
                   onChange={(e) => {
@@ -402,7 +404,7 @@ export const TerminalFormDialog: React.FC<TerminalFormDialogProps> = ({
                       setErrors(validateField(updated));
                     }
                   }}
-                  className="w-full pl-8 pr-3 py-2 text-xs font-bold border border-slate-200 rounded-xl bg-white text-slate-900 focus:outline-hidden focus:border-blue-600 disabled:bg-slate-50 disabled:text-slate-500"
+                  className="w-full min-h-[44px] sm:min-h-[38px] pl-8 pr-3 py-2 text-base sm:text-xs font-bold border border-slate-200 rounded-xl bg-white text-slate-900 focus:outline-hidden focus:border-blue-600 disabled:bg-slate-50 disabled:text-slate-500"
                 >
                   <option value="">
                     {isThai ? '-- ทุกองค์กร --' : '-- All Organizations --'}
@@ -417,12 +419,14 @@ export const TerminalFormDialog: React.FC<TerminalFormDialogProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label htmlFor="terminal-form-branch-id" className="block text-xs font-bold text-slate-700 mb-1 cursor-pointer">
                 {isThai ? 'ประจำสาขา (Assigned Branch) *' : 'Assigned Branch *'}
               </label>
               <div className="relative">
-                <Store className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Store className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                 <select
+                  id="terminal-form-branch-id"
+                  name="terminalBranchId"
                   value={form.branchId}
                   onChange={(e) => {
                     const selectedBranch = branches.find((b) => b.id === e.target.value);
@@ -436,7 +440,7 @@ export const TerminalFormDialog: React.FC<TerminalFormDialogProps> = ({
                     setErrors(validateField(updated));
                   }}
                   onBlur={() => handleBlur('branchId')}
-                  className={`w-full pl-8 pr-3 py-2 text-xs font-bold border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
+                  className={`w-full min-h-[44px] sm:min-h-[38px] pl-8 pr-3 py-2 text-base sm:text-xs font-bold border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
                     touched.branchId && errors.branchId
                       ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
                       : 'border-slate-200 focus:border-blue-600'
@@ -452,7 +456,7 @@ export const TerminalFormDialog: React.FC<TerminalFormDialogProps> = ({
               </div>
               {touched.branchId && errors.branchId && (
                 <p className="mt-1 text-[11px] font-semibold text-rose-600 flex items-center gap-1">
-                  <AlertCircle className="h-3 w-3 shrink-0" />
+                  <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span>{errors.branchId}</span>
                 </p>
               )}
@@ -462,16 +466,18 @@ export const TerminalFormDialog: React.FC<TerminalFormDialogProps> = ({
           {/* Terminal Name & Code */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label htmlFor="terminal-form-name" className="block text-xs font-bold text-slate-700 mb-1 cursor-pointer">
                 {isThai ? 'ชื่อเครื่องขาย (Terminal Name) *' : 'Terminal Name *'}
               </label>
               <input
+                id="terminal-form-name"
+                name="terminalName"
                 type="text"
                 placeholder="e.g. Main Checkout Counter 1"
                 value={form.name}
                 onChange={(e) => handleFieldChange('name', e.target.value)}
                 onBlur={() => handleBlur('name')}
-                className={`w-full px-3 py-2 text-xs border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
+                className={`w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 text-base sm:text-xs border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
                   touched.name && errors.name
                     ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
                     : 'border-slate-200 focus:border-blue-600'
@@ -479,29 +485,31 @@ export const TerminalFormDialog: React.FC<TerminalFormDialogProps> = ({
               />
               {touched.name && errors.name && (
                 <p className="mt-1 text-[11px] font-semibold text-rose-600 flex items-center gap-1">
-                  <AlertCircle className="h-3 w-3 shrink-0" />
+                  <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span>{errors.name}</span>
                 </p>
               )}
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-bold text-slate-700">
+              <div className="flex items-center justify-between gap-2 mb-1 flex-wrap">
+                <label htmlFor="terminal-form-code" className="block text-xs font-bold text-slate-700 cursor-pointer">
                   {isThai ? 'รหัสเครื่อง (Terminal Code) *' : 'Terminal Code *'}
                 </label>
                 <button
                   type="button"
                   onClick={handleAutoCode}
-                  className="text-[10px] font-bold text-blue-600 hover:underline flex items-center gap-0.5"
+                  className="min-h-[32px] px-2 rounded-lg text-xs font-bold text-blue-600 hover:bg-blue-50 flex items-center gap-1 cursor-pointer"
                 >
-                  <Sparkles className="h-2.5 w-2.5" />
+                  <Sparkles className="h-3 w-3" aria-hidden="true" />
                   {isThai ? 'สร้างรหัสอัตโนมัติ' : 'Auto-code'}
                 </button>
               </div>
               <div className="relative">
-                <Hash className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <Hash className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                 <input
+                  id="terminal-form-code"
+                  name="terminalCode"
                   type="text"
                   placeholder="e.g. Terminal-001"
                   value={form.code}
@@ -512,7 +520,7 @@ export const TerminalFormDialog: React.FC<TerminalFormDialogProps> = ({
                     )
                   }
                   onBlur={() => handleBlur('code')}
-                  className={`w-full pl-7 pr-3 py-2 text-xs font-mono border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
+                  className={`w-full min-h-[44px] sm:min-h-[38px] pl-7 pr-3 py-2 text-base sm:text-xs font-mono border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
                     touched.code && errors.code
                       ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
                       : 'border-slate-200 focus:border-blue-600'
@@ -521,7 +529,7 @@ export const TerminalFormDialog: React.FC<TerminalFormDialogProps> = ({
               </div>
               {touched.code && errors.code && (
                 <p className="mt-1 text-[11px] font-semibold text-rose-600 flex items-center gap-1">
-                  <AlertCircle className="h-3 w-3 shrink-0" />
+                  <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span>{errors.code}</span>
                 </p>
               )}
@@ -531,19 +539,21 @@ export const TerminalFormDialog: React.FC<TerminalFormDialogProps> = ({
           {/* Device Model & LAN IP Address */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label htmlFor="terminal-form-device-model" className="block text-xs font-bold text-slate-700 mb-1 cursor-pointer">
                 {isThai ? 'รุ่นฮาร์ดแวร์ (Hardware Model)' : 'Device / Hardware Model'}
               </label>
               <div className="relative">
-                <Cpu className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Cpu className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                 <input
+                  id="terminal-form-device-model"
+                  name="terminalDeviceModel"
                   type="text"
                   list="pos-hardware-presets"
                   placeholder="e.g. Sunmi T2s Dual Screen"
                   value={form.deviceModel || ''}
                   onChange={(e) => handleFieldChange('deviceModel', e.target.value)}
                   onBlur={() => handleBlur('deviceModel')}
-                  className={`w-full pl-8 pr-3 py-2 text-xs border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
+                  className={`w-full min-h-[44px] sm:min-h-[38px] pl-8 pr-3 py-2 text-base sm:text-xs border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
                     touched.deviceModel && errors.deviceModel
                       ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
                       : 'border-slate-200 focus:border-blue-600'
@@ -557,25 +567,27 @@ export const TerminalFormDialog: React.FC<TerminalFormDialogProps> = ({
               </div>
               {touched.deviceModel && errors.deviceModel && (
                 <p className="mt-1 text-[11px] font-semibold text-rose-600 flex items-center gap-1">
-                  <AlertCircle className="h-3 w-3 shrink-0" />
+                  <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span>{errors.deviceModel}</span>
                 </p>
               )}
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label htmlFor="terminal-form-ip-address" className="block text-xs font-bold text-slate-700 mb-1 cursor-pointer">
                 {isThai ? 'IP Address / เครือข่าย LAN' : 'LAN IP Address / Host'}
               </label>
               <div className="relative">
-                <Wifi className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Wifi className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                 <input
+                  id="terminal-form-ip-address"
+                  name="terminalIpAddress"
                   type="text"
                   placeholder="e.g. 192.168.1.101"
                   value={form.ipAddress || ''}
                   onChange={(e) => handleFieldChange('ipAddress', e.target.value)}
                   onBlur={() => handleBlur('ipAddress')}
-                  className={`w-full pl-8 pr-3 py-2 text-xs font-mono border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
+                  className={`w-full min-h-[44px] sm:min-h-[38px] pl-8 pr-3 py-2 text-base sm:text-xs font-mono border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
                     touched.ipAddress && errors.ipAddress
                       ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
                       : 'border-slate-200 focus:border-blue-600'
@@ -584,7 +596,7 @@ export const TerminalFormDialog: React.FC<TerminalFormDialogProps> = ({
               </div>
               {touched.ipAddress && errors.ipAddress && (
                 <p className="mt-1 text-[11px] font-semibold text-rose-600 flex items-center gap-1">
-                  <AlertCircle className="h-3 w-3 shrink-0" />
+                  <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span>{errors.ipAddress}</span>
                 </p>
               )}
@@ -594,16 +606,18 @@ export const TerminalFormDialog: React.FC<TerminalFormDialogProps> = ({
           {/* Paper Width & Terminal Status */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1">
-                <Printer className="h-3.5 w-3.5 text-blue-600" />
+              <label htmlFor="terminal-form-paper-width" className="text-xs font-bold text-slate-700 mb-1 flex items-center gap-1 cursor-pointer">
+                <Printer className="h-3.5 w-3.5 text-blue-600" aria-hidden="true" />
                 <span>{isThai ? 'หน้ากว้างกระดาษใบเสร็จ' : 'Receipt Paper Width'}</span>
               </label>
               <select
+                id="terminal-form-paper-width"
+                name="terminalPaperWidth"
                 value={form.paperWidth || '80mm'}
                 onChange={(e) =>
                   handleFieldChange('paperWidth', e.target.value as '58mm' | '80mm')
                 }
-                className="w-full px-3 py-2 text-xs font-bold border border-slate-200 rounded-xl bg-white text-slate-900 focus:outline-hidden focus:border-blue-600"
+                className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 text-base sm:text-xs font-bold border border-slate-200 rounded-xl bg-white text-slate-900 focus:outline-hidden focus:border-blue-600"
               >
                 <option value="80mm">80mm (Standard Thermal Desktop)</option>
                 <option value="58mm">58mm (Compact Handheld / Mobile)</option>
@@ -611,10 +625,12 @@ export const TerminalFormDialog: React.FC<TerminalFormDialogProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label htmlFor="terminal-form-status" className="block text-xs font-bold text-slate-700 mb-1 cursor-pointer">
                 {isThai ? 'สถานะเครื่องขาย (Terminal Status)' : 'Terminal Status'}
               </label>
               <select
+                id="terminal-form-status"
+                name="terminalStatus"
                 value={form.status || 'active'}
                 onChange={(e) =>
                   handleFieldChange(
@@ -622,7 +638,7 @@ export const TerminalFormDialog: React.FC<TerminalFormDialogProps> = ({
                     e.target.value as 'active' | 'maintenance' | 'inactive'
                   )
                 }
-                className="w-full px-3 py-2 text-xs font-bold border border-slate-200 rounded-xl bg-white text-slate-900 focus:outline-hidden focus:border-blue-600"
+                className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 text-base sm:text-xs font-bold border border-slate-200 rounded-xl bg-white text-slate-900 focus:outline-hidden focus:border-blue-600"
               >
                 <option value="active">
                   {isThai ? 'พร้อมปฏิบัติการ (Active)' : 'Active (Ready)'}

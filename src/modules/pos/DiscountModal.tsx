@@ -205,7 +205,7 @@ export const DiscountModal: React.FC<DiscountModalProps> = ({
       }
       maxWidth="md"
       footer={
-        <div className="flex items-center gap-2.5 w-full">
+        <div className="flex flex-wrap items-center gap-2.5 w-full">
           {currentDiscountBps > 0 && (
             <Button
               id="btn-discount-remove"
@@ -226,7 +226,7 @@ export const DiscountModal: React.FC<DiscountModalProps> = ({
           <Button
             id="btn-discount-cancel"
             variant="ghost"
-            className="flex-1 text-text/70 hover:text-text text-xs font-bold theme-btn-radius"
+            className="flex-1 min-w-[96px] text-text/70 hover:text-text text-xs font-bold theme-btn-radius"
             onClick={onClose}
           >
             {language === 'th' ? 'ยกเลิก' : 'Cancel'}
@@ -234,7 +234,7 @@ export const DiscountModal: React.FC<DiscountModalProps> = ({
           <Button
             id="btn-discount-apply"
             variant="primary"
-            className="flex-1 text-xs font-bold theme-btn-radius shadow-sm active-scale"
+            className="flex-1 min-w-[130px] text-xs font-bold theme-btn-radius shadow-sm active-scale"
             onClick={handleApply}
             leftIcon={<Check className="h-4 w-4" />}
           >
@@ -409,6 +409,7 @@ export const DiscountModal: React.FC<DiscountModalProps> = ({
             )}
             <input
               id="discount-value-input"
+              name="discountValue"
               ref={inputRef}
               type="number"
               inputMode="decimal"
@@ -424,12 +425,12 @@ export const DiscountModal: React.FC<DiscountModalProps> = ({
                 if (e.key === 'Enter') handleApply();
               }}
               className={`w-full min-h-[46px] text-base font-mono font-bold tabular-nums bg-card border border-border rounded-xl px-3.5 py-2 text-text focus:outline-none focus:ring-2 focus:ring-primary shadow-2xs transition-colors ${
-                mode === 'fixed' ? 'pl-9 pr-10' : 'pr-12 pl-3.5'
+                mode === 'fixed' ? 'pl-9 pr-12' : 'pr-16 pl-3.5'
               }`}
               placeholder="0"
             />
             {mode === 'percentage' && (
-              <div className="absolute right-10 top-1/2 -translate-y-1/2 font-bold text-brand-text-secondary text-sm">
+              <div className="absolute right-11 top-1/2 -translate-y-1/2 font-bold text-brand-text-secondary text-sm pointer-events-none">
                 %
               </div>
             )}
@@ -441,11 +442,11 @@ export const DiscountModal: React.FC<DiscountModalProps> = ({
                   setFixedInput('');
                   inputRef.current?.focus();
                 }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 h-6 w-6 rounded-md hover:bg-background text-brand-text-secondary hover:text-text flex items-center justify-center transition-colors cursor-pointer"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] rounded-lg hover:bg-background text-brand-text-secondary hover:text-text flex items-center justify-center transition-colors cursor-pointer"
                 title="Clear input"
                 aria-label={language === 'th' ? 'ล้างค่าส่วนลด' : 'Clear discount input'}
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -456,7 +457,7 @@ export const DiscountModal: React.FC<DiscountModalProps> = ({
               <span className="text-[11px] font-semibold text-brand-text-secondary">
                 {language === 'th' ? 'ปุ่มเลือกด่วน (Quick Presets):' : 'Quick Presets:'}
               </span>
-              <div className="grid grid-cols-6 gap-1.5">
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
                 {percentagePresets.map((pct) => {
                   const isActive = parseFloat(percentageInput) === pct;
                   return (

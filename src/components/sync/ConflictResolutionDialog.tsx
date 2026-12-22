@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
-import { AlertTriangle, ShieldAlert, GitMerge, Check, X, ArrowRight } from 'lucide-react';
+import { ShieldAlert, GitMerge, X } from 'lucide-react';
 import { Button } from '../common/Button';
 import { Badge } from '../common/Badge';
 
@@ -29,19 +29,41 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
 }) => {
   const { language } = useLanguage();
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen || !conflict) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
-      <div className="bg-card text-text w-full max-w-2xl rounded-3xl shadow-2xl border border-rose-500/30 flex flex-col overflow-hidden">
+    <div
+      className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="conflict-dialog-title"
+        className="bg-card text-text w-full max-w-2xl max-h-[90vh] max-h-[90dvh] rounded-2xl sm:rounded-3xl shadow-2xl border border-rose-500/30 flex flex-col overflow-hidden"
+      >
         {/* Header */}
-        <div className="px-6 py-4 bg-rose-500/10 border-b border-rose-500/20 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <div className="px-4 sm:px-6 py-4 bg-rose-500/10 border-b border-rose-500/20 flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-2xl bg-rose-500/20 flex items-center justify-center text-rose-500 shrink-0">
-              <ShieldAlert className="w-6 h-6" />
+              <ShieldAlert className="w-6 h-6" aria-hidden="true" />
             </div>
-            <div>
-              <h2 className="text-lg font-bold text-rose-700 dark:text-rose-400">
+            <div className="min-w-0">
+              <h2 id="conflict-dialog-title" className="text-base sm:text-lg font-bold text-rose-700 dark:text-rose-400">
                 {language === 'th' ? 'ตรวจพบความขัดแย้งของข้อมูล (Data Conflict Detected)' : 'Data Synchronization Conflict Detected'}
               </h2>
               <p className="text-xs text-text-muted">
@@ -52,17 +74,19 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 hover:bg-card-hover rounded-xl text-text-muted hover:text-text transition-colors"
+            aria-label={language === 'th' ? 'ปิดหน้าต่างจัดการความขัดแย้ง' : 'Close conflict dialog'}
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center hover:bg-card-hover rounded-xl text-text-muted hover:text-text transition-colors cursor-pointer shrink-0"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Conflict Details Body */}
-        <div className="p-6 space-y-6">
+        <div className="p-4 sm:p-6 space-y-5 overflow-y-auto flex-1">
           <div className="bg-background p-4 rounded-2xl border border-border space-y-2 text-xs">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-wrap justify-between items-center gap-2">
               <span className="font-bold text-text uppercase">
                 {conflict.type.replace(/_/g, ' ')}
               </span>
@@ -70,7 +94,7 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
                 Conflict Requires Attention
               </Badge>
             </div>
-            <div className="text-text-muted font-mono">
+            <div className="text-text-muted font-mono break-all">
               Idempotency Key: {conflict.idempotencyKey} • Created: {new Date(conflict.createdAt).toLocaleString('th-TH')}
             </div>
             {conflict.errorMessage && (
@@ -98,7 +122,7 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
               <Button
                 variant="primary"
                 onClick={() => onResolve('keep_local')}
-                className="w-full text-xs"
+                className="w-full min-h-[44px] text-xs"
               >
                 {language === 'th' ? 'เก็บเวอร์ชันเครื่อง (Keep Local)' : 'Keep Local Version'}
               </Button>
@@ -120,7 +144,7 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
               <Button
                 variant="outline"
                 onClick={() => onResolve('keep_cloud')}
-                className="w-full text-xs"
+                className="w-full min-h-[44px] text-xs"
               >
                 {language === 'th' ? 'เก็บเวอร์ชันคลาวด์ (Keep Cloud)' : 'Keep Cloud Version'}
               </Button>
@@ -129,13 +153,14 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 bg-card-hover/20 border-t border-border flex items-center justify-between">
+        <div className="px-4 sm:px-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] sm:pb-4 bg-card-hover/20 border-t border-border flex flex-wrap items-center justify-between gap-2 shrink-0">
           <Button
             variant="outline"
             size="sm"
             onClick={() => onResolve('merge')}
+            className="min-h-[44px]"
           >
-            <GitMerge className="w-3.5 h-3.5 mr-1.5" />
+            <GitMerge className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
             {language === 'th' ? 'ผสานข้อมูลทั้งสอง (Auto-Merge)' : 'Merge Both Versions'}
           </Button>
 
@@ -143,6 +168,7 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
             variant="ghost"
             size="sm"
             onClick={onClose}
+            className="min-h-[44px]"
           >
             {language === 'th' ? 'ไว้ภายหลัง' : 'Resolve Later'}
           </Button>

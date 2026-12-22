@@ -83,6 +83,10 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', theme === 'dark' ? '#101a17' : '#fff7ed');
+    }
     try {
       window.localStorage.setItem(OWNER_THEME_STORAGE_KEY, theme);
     } catch {
@@ -342,8 +346,8 @@ export default function App() {
 
   if (authState === 'loading') {
     return (
-      <main className="center-screen">
-        <div className="loader" />
+      <main className="center-screen" role="status" aria-live="polite">
+        <div className="loader" aria-hidden="true" />
         <p>กำลังตรวจสอบ Owner Session…</p>
       </main>
     );
@@ -351,10 +355,23 @@ export default function App() {
   if (authState === 'misconfigured') {
     return (
       <main className="center-screen">
+        <div className="auth-utility-bar">
+          <button
+            type="button"
+            className="theme-toggle-button"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดมืด'}
+          >
+            {theme === 'dark' ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
+            <span>{theme === 'dark' ? 'โหมดสว่าง' : 'โหมดมืด'}</span>
+          </button>
+        </div>
         <section className="notice">
-          <ShieldCheck />
+          <div className="card-icon">
+            <ShieldCheck aria-hidden="true" />
+          </div>
           <h1>Owner Auth ยังไม่พร้อม</h1>
-          <p>กำหนด VITE_SUPABASE_URL และ VITE_SUPABASE_PUBLISHABLE_KEY ใน Vercel</p>
+          <p className="muted">กำหนด VITE_SUPABASE_URL และ VITE_SUPABASE_PUBLISHABLE_KEY ใน Vercel</p>
         </section>
       </main>
     );
@@ -370,7 +387,7 @@ export default function App() {
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดมืด'}
           >
-            {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+            {theme === 'dark' ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
             <span>{theme === 'dark' ? 'โหมดสว่าง' : 'โหมดมืด'}</span>
           </button>
         </div>
@@ -384,12 +401,12 @@ export default function App() {
           </h1>
           <p className="muted">ศูนย์ควบคุมเจ้าของแพลตฟอร์ม แยก Authentication จาก POS Staff</p>
           <div className="security-note">
-            <Fingerprint size={18} /> Dedicated Owner Identity · TOTP MFA
+            <Fingerprint size={18} aria-hidden="true" /> Dedicated Owner Identity · TOTP MFA
           </div>
         </section>
         <section className="auth-card">
           <div className="card-icon">
-            <ShieldCheck />
+            <ShieldCheck aria-hidden="true" />
           </div>
           <p className="eyebrow">OWNER ACCESS</p>
           <h2>เข้าสู่ระบบเจ้าของแพลตฟอร์ม</h2>
@@ -398,6 +415,7 @@ export default function App() {
             <label htmlFor="owner-email">อีเมล</label>
             <input
               id="owner-email"
+              name="email"
               type="email"
               autoComplete="username"
               spellCheck={false}
@@ -411,6 +429,7 @@ export default function App() {
             <div className="password-field">
               <input
                 id="owner-password"
+                name="password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 enterKeyHint="done"
@@ -424,18 +443,19 @@ export default function App() {
                 className="password-toggle"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
+                aria-pressed={showPassword}
               >
-                {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                {showPassword ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
               </button>
             </div>
             {error && (
               <div className="error-banner" role="alert">
-                <AlertCircle size={16} />
+                <AlertCircle size={16} aria-hidden="true" />
                 <span>{error}</span>
               </div>
             )}
             <button className="primary-button" type="submit" disabled={busy}>
-              {busy ? 'กำลังตรวจสอบ…' : 'เข้าสู่ Owner Console'} <ArrowUpRight size={17} />
+              {busy ? 'กำลังตรวจสอบ…' : 'เข้าสู่ Owner Console'} <ArrowUpRight size={17} aria-hidden="true" />
             </button>
           </form>
           <p className="footnote">
@@ -456,13 +476,13 @@ export default function App() {
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดมืด'}
           >
-            {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+            {theme === 'dark' ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
             <span>{theme === 'dark' ? 'โหมดสว่าง' : 'โหมดมืด'}</span>
           </button>
         </div>
         <section className="notice owner-mfa-notice">
           <div className="card-icon">
-            <Fingerprint />
+            <Fingerprint aria-hidden="true" />
           </div>
           <p className="eyebrow">MANDATORY OWNER MFA</p>
           <h1>{authState === 'mfa-enroll' ? 'ตั้งค่า Authenticator' : 'ยืนยันตัวตนอีกขั้น'}</h1>
@@ -473,6 +493,7 @@ export default function App() {
           </p>
           {authState === 'mfa-enroll' && !qrCode ? (
             <button
+              type="button"
               className="primary-button"
               onClick={() => void startEnrollment()}
               disabled={busy}
@@ -497,6 +518,7 @@ export default function App() {
                 <label htmlFor="owner-totp">รหัส 6 หลักจาก Authenticator</label>
                 <input
                   id="owner-totp"
+                  name="totpCode"
                   className="totp-input"
                   inputMode="numeric"
                   autoComplete="one-time-code"
@@ -510,7 +532,7 @@ export default function App() {
                 />
                 {error && (
                   <div className="error-banner" role="alert">
-                    <AlertCircle size={16} />
+                    <AlertCircle size={16} aria-hidden="true" />
                     <span>{error}</span>
                   </div>
                 )}
@@ -526,11 +548,12 @@ export default function App() {
           )}
           {error && !qrCode && (
             <div className="error-banner" role="alert">
-              <AlertCircle size={16} />
+              <AlertCircle size={16} aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
           <button
+            type="button"
             className="secondary-button"
             onClick={() => void logout()}
             disabled={busy}
@@ -545,13 +568,25 @@ export default function App() {
   if (authState === 'denied') {
     return (
       <main className="center-screen">
+        <div className="auth-utility-bar">
+          <button
+            type="button"
+            className="theme-toggle-button"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดมืด'}
+          >
+            {theme === 'dark' ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
+            <span>{theme === 'dark' ? 'โหมดสว่าง' : 'โหมดมืด'}</span>
+          </button>
+        </div>
         <section className="notice">
           <div className="card-icon">
-            <ShieldCheck />
+            <ShieldCheck aria-hidden="true" />
           </div>
           <h1>ไม่มีสิทธิ์ Owner</h1>
           <p className="muted">{error || 'บัญชีนี้ยังไม่ได้รับ Owner role หรือไม่สามารถยืนยัน MFA ได้'}</p>
           <button
+            type="button"
             className="secondary-button"
             onClick={() => void logout()}
             disabled={busy}
@@ -581,17 +616,18 @@ export default function App() {
             type="button"
             className="icon-button"
             onClick={toggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={theme === 'dark' ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดมืด'}
           >
-            {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+            {theme === 'dark' ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
           </button>
           <button
+            type="button"
             className="icon-button"
             onClick={() => void logout()}
             disabled={busy}
-            aria-label="Sign out"
+            aria-label="ออกจากระบบ"
           >
-            <LogOut size={17} />
+            <LogOut size={17} aria-hidden="true" />
           </button>
         </div>
       </header>

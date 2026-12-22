@@ -407,27 +407,29 @@ export const BranchFormDialog: React.FC<BranchFormDialogProps> = ({
             type="button"
             onClick={onClose}
             disabled={isSubmitting || isDeleting}
-            className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
-            aria-label="Close modal"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+            aria-label={isThai ? 'ปิดหน้าต่างสาขา' : 'Close branch dialog'}
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
         <form onSubmit={handleFormSubmit} noValidate className="space-y-4">
           {/* Parent Organization */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
+            <label htmlFor="branch-form-org-id" className="block text-xs font-bold text-slate-700 mb-1 cursor-pointer">
               {isThai ? 'องค์กรต้นสังกัด (Parent Organization) *' : 'Parent Organization *'}
             </label>
             <div className="relative">
-              <Building2 className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Building2 className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
               <select
+                id="branch-form-org-id"
+                name="branchOrgId"
                 value={form.orgId}
                 disabled={mode === 'edit'}
                 onChange={(e) => handleFieldChange('orgId', e.target.value)}
                 onBlur={() => handleBlur('orgId')}
-                className={`w-full pl-8 pr-3 py-2 text-xs font-bold border rounded-xl bg-white text-slate-900 focus:outline-hidden disabled:bg-slate-50 disabled:text-slate-500 ${
+                className={`w-full min-h-[44px] sm:min-h-[38px] pl-8 pr-3 py-2 text-base sm:text-xs font-bold border rounded-xl bg-white text-slate-900 focus:outline-hidden disabled:bg-slate-50 disabled:text-slate-500 ${
                   touched.orgId && errors.orgId
                     ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
                     : 'border-slate-200 focus:border-emerald-600'
@@ -445,7 +447,7 @@ export const BranchFormDialog: React.FC<BranchFormDialogProps> = ({
             </div>
             {touched.orgId && errors.orgId && (
               <p className="mt-1 text-[11px] font-semibold text-rose-600 flex items-center gap-1">
-                <AlertCircle className="h-3 w-3 shrink-0" />
+                <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>{errors.orgId}</span>
               </p>
             )}
@@ -454,16 +456,18 @@ export const BranchFormDialog: React.FC<BranchFormDialogProps> = ({
           {/* Branch Name & Branch Code */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label htmlFor="branch-form-name" className="block text-xs font-bold text-slate-700 mb-1 cursor-pointer">
                 {isThai ? 'ชื่อสาขา (Branch Name) *' : 'Branch Name *'}
               </label>
               <input
+                id="branch-form-name"
+                name="branchName"
                 type="text"
                 placeholder="e.g. Central World Flagship"
                 value={form.name}
                 onChange={(e) => handleFieldChange('name', e.target.value)}
                 onBlur={() => handleBlur('name')}
-                className={`w-full px-3 py-2 text-xs border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
+                className={`w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 text-base sm:text-xs border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
                   touched.name && errors.name
                     ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
                     : 'border-slate-200 focus:border-emerald-600'
@@ -471,29 +475,31 @@ export const BranchFormDialog: React.FC<BranchFormDialogProps> = ({
               />
               {touched.name && errors.name && (
                 <p className="mt-1 text-[11px] font-semibold text-rose-600 flex items-center gap-1">
-                  <AlertCircle className="h-3 w-3 shrink-0" />
+                  <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span>{errors.name}</span>
                 </p>
               )}
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-bold text-slate-700">
+              <div className="flex items-center justify-between gap-2 mb-1 flex-wrap">
+                <label htmlFor="branch-form-code" className="block text-xs font-bold text-slate-700 cursor-pointer">
                   {isThai ? 'รหัสสาขา (Code) *' : 'Branch Code *'}
                 </label>
                 <button
                   type="button"
                   onClick={handleSuggestCode}
-                  className="text-[10px] font-bold text-emerald-700 hover:underline flex items-center gap-0.5"
+                  className="min-h-[32px] px-2 rounded-lg text-xs font-bold text-emerald-700 hover:bg-emerald-50 flex items-center gap-1 cursor-pointer"
                 >
-                  <Sparkles className="h-2.5 w-2.5" />
+                  <Sparkles className="h-3 w-3" aria-hidden="true" />
                   {isThai ? 'รันรหัสอัตโนมัติ' : 'Auto-code'}
                 </button>
               </div>
               <div className="relative">
-                <Hash className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <Hash className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                 <input
+                  id="branch-form-code"
+                  name="branchCode"
                   type="text"
                   placeholder="e.g. STR-01"
                   value={form.code || ''}
@@ -504,7 +510,7 @@ export const BranchFormDialog: React.FC<BranchFormDialogProps> = ({
                     )
                   }
                   onBlur={() => handleBlur('code')}
-                  className={`w-full pl-7 pr-3 py-2 text-xs font-mono border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
+                  className={`w-full min-h-[44px] sm:min-h-[38px] pl-7 pr-3 py-2 text-base sm:text-xs font-mono border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
                     touched.code && errors.code
                       ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
                       : 'border-slate-200 focus:border-emerald-600'
@@ -513,7 +519,7 @@ export const BranchFormDialog: React.FC<BranchFormDialogProps> = ({
               </div>
               {touched.code && errors.code && (
                 <p className="mt-1 text-[11px] font-semibold text-rose-600 flex items-center gap-1">
-                  <AlertCircle className="h-3 w-3 shrink-0" />
+                  <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span>{errors.code}</span>
                 </p>
               )}
@@ -522,19 +528,21 @@ export const BranchFormDialog: React.FC<BranchFormDialogProps> = ({
 
           {/* Physical Address */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1">
-              <MapPin className="h-3.5 w-3.5 text-emerald-600" />
+            <label htmlFor="branch-form-address" className="text-xs font-bold text-slate-700 mb-1 flex items-center gap-1 cursor-pointer">
+              <MapPin className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
               <span>
                 {isThai ? 'ที่อยู่สาขาหน้าร้าน (Physical Store Address) *' : 'Physical Store Address *'}
               </span>
             </label>
             <textarea
+              id="branch-form-address"
+              name="branchAddress"
               rows={2}
               placeholder="e.g. 999/9 Rama I Rd, Pathum Wan, Bangkok 10330"
               value={form.address}
               onChange={(e) => handleFieldChange('address', e.target.value)}
               onBlur={() => handleBlur('address')}
-              className={`w-full px-3 py-2 text-xs border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
+              className={`w-full px-3 py-2 text-base sm:text-xs border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
                 touched.address && errors.address
                   ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
                   : 'border-slate-200 focus:border-emerald-600'
@@ -542,7 +550,7 @@ export const BranchFormDialog: React.FC<BranchFormDialogProps> = ({
             />
             {touched.address && errors.address && (
               <p className="mt-1 text-[11px] font-semibold text-rose-600 flex items-center gap-1">
-                <AlertCircle className="h-3 w-3 shrink-0" />
+                <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>{errors.address}</span>
               </p>
             )}
@@ -551,18 +559,20 @@ export const BranchFormDialog: React.FC<BranchFormDialogProps> = ({
           {/* Phone & Store Manager */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label htmlFor="branch-form-phone" className="block text-xs font-bold text-slate-700 mb-1 cursor-pointer">
                 {isThai ? 'เบอร์โทรติดต่อสาขา' : 'Branch Phone'}
               </label>
               <div className="relative">
-                <Phone className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Phone className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                 <input
+                  id="branch-form-phone"
+                  name="branchPhone"
                   type="tel"
                   placeholder="+66-2-888-9001"
                   value={form.phone || ''}
                   onChange={(e) => handleFieldChange('phone', e.target.value)}
                   onBlur={() => handleBlur('phone')}
-                  className={`w-full pl-8 pr-3 py-2 text-xs border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
+                  className={`w-full min-h-[44px] sm:min-h-[38px] pl-8 pr-3 py-2 text-base sm:text-xs border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
                     touched.phone && errors.phone
                       ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
                       : 'border-slate-200 focus:border-emerald-600'
@@ -571,25 +581,27 @@ export const BranchFormDialog: React.FC<BranchFormDialogProps> = ({
               </div>
               {touched.phone && errors.phone && (
                 <p className="mt-1 text-[11px] font-semibold text-rose-600 flex items-center gap-1">
-                  <AlertCircle className="h-3 w-3 shrink-0" />
+                  <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span>{errors.phone}</span>
                 </p>
               )}
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label htmlFor="branch-form-manager" className="block text-xs font-bold text-slate-700 mb-1 cursor-pointer">
                 {isThai ? 'ผู้จัดการสาขา (Store Manager)' : 'Store Manager'}
               </label>
               <div className="relative">
-                <User className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <User className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                 <input
+                  id="branch-form-manager"
+                  name="branchManager"
                   type="text"
                   placeholder="e.g. Somchai Prasert"
                   value={form.manager || ''}
                   onChange={(e) => handleFieldChange('manager', e.target.value)}
                   onBlur={() => handleBlur('manager')}
-                  className={`w-full pl-8 pr-3 py-2 text-xs border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
+                  className={`w-full min-h-[44px] sm:min-h-[38px] pl-8 pr-3 py-2 text-base sm:text-xs border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
                     touched.manager && errors.manager
                       ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
                       : 'border-slate-200 focus:border-emerald-600'
@@ -598,7 +610,7 @@ export const BranchFormDialog: React.FC<BranchFormDialogProps> = ({
               </div>
               {touched.manager && errors.manager && (
                 <p className="mt-1 text-[11px] font-semibold text-rose-600 flex items-center gap-1">
-                  <AlertCircle className="h-3 w-3 shrink-0" />
+                  <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span>{errors.manager}</span>
                 </p>
               )}

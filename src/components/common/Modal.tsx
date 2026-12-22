@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
@@ -41,6 +41,7 @@ export const Modal: React.FC<ModalProps> = ({
   fullScreenOnMobile = false,
 }) => {
   const modalContainerRef = useRef<HTMLDivElement>(null);
+  const generatedId = useId();
 
   // Active focus trapping & Escape key handling
   useFocusTrap(modalContainerRef, {
@@ -52,8 +53,9 @@ export const Modal: React.FC<ModalProps> = ({
 
   if (!isOpen) return null;
 
-  const titleId = id ? `${id}-title` : 'modal-title';
-  const descId = id ? `${id}-desc` : 'modal-desc';
+  const baseId = id ?? `modal-${generatedId}`;
+  const titleId = `${baseId}-title`;
+  const descId = `${baseId}-desc`;
 
   if (typeof document === 'undefined') return null;
 
@@ -72,15 +74,15 @@ export const Modal: React.FC<ModalProps> = ({
         tabIndex={-1}
         className={`w-full ${maxWidthStyles[maxWidth]} ${
           fullScreenOnMobile
-            ? 'h-full sm:h-auto max-h-full sm:max-h-[90vh] sm:rounded-2xl rounded-none sm:border border-0'
-            : 'rounded-2xl max-h-[90vh] border'
+            ? 'h-full sm:h-auto max-h-full sm:max-h-[90vh] sm:max-h-[90dvh] sm:rounded-2xl rounded-none sm:border border-0'
+            : 'rounded-2xl max-h-[90vh] max-h-[90dvh] border'
         } border-crisp border-border bg-card text-text shadow-xl overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col outline-none`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
       >
-        <div className="flex items-start justify-between px-6 py-4 border-b border-border border-crisp shrink-0 gap-4 bg-card">
+        <div className="flex items-start justify-between px-4 sm:px-6 py-4 border-b border-border border-crisp shrink-0 gap-3 sm:gap-4 bg-card">
           <div className="min-w-0 flex-1">
             <h3 id={titleId} className="text-heading-3 text-text">
               {title}
@@ -97,14 +99,14 @@ export const Modal: React.FC<ModalProps> = ({
             className="rounded-lg p-1.5 text-text/50 hover:text-text hover:bg-background transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary min-w-[44px] min-h-[44px] flex items-center justify-center"
             aria-label="Close dialog (Escape)"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="px-6 py-5 overflow-y-auto flex-1 bg-card text-text">{children}</div>
+        <div className="px-4 sm:px-6 py-4 sm:py-5 overflow-y-auto flex-1 bg-card text-text">{children}</div>
 
         {footer && (
-          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 p-4 pb-7 sm:pb-4 border-t border-border bg-card/50 shrink-0 [&>button]:min-h-[44px] [&>button]:w-full sm:[&>button]:w-auto [&_button]:min-h-[44px]">
+          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] sm:pb-4 border-t border-border bg-card/50 shrink-0 [&>button]:min-h-[44px] [&>button]:w-full sm:[&>button]:w-auto [&_button]:min-h-[44px]">
             {footer}
           </div>
         )}
