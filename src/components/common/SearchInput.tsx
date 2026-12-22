@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useId } from 'react';
 import { Search, X } from 'lucide-react';
 
 export interface SearchInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -15,17 +15,28 @@ export const SearchInput: React.FC<SearchInputProps> = ({
   hotkeyPrompt = '/',
   placeholder = 'Search products, SKU, or scan barcode...',
   className = '',
+  id,
+  name,
+  type = 'search',
+  'aria-label': ariaLabel,
   ...props
 }) => {
+  const autoId = useId();
+  const inputId = id ?? `search-${autoId}`;
+  const inputName = name ?? inputId;
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Global hotkey listener for quick search focus
+  // Global hotkey listener for quick search focus ('/' only so Ctrl+K remains reserved for CommandPalette)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (
-        (e.key === '/' || (e.ctrlKey && e.key === 'k') || (e.metaKey && e.key === 'k')) &&
+        e.key === '/' &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
         document.activeElement?.tagName !== 'INPUT' &&
-        document.activeElement?.tagName !== 'TEXTAREA'
+        document.activeElement?.tagName !== 'TEXTAREA' &&
+        document.activeElement?.tagName !== 'SELECT'
       ) {
         e.preventDefault();
         inputRef.current?.focus();
@@ -38,15 +49,22 @@ export const SearchInput: React.FC<SearchInputProps> = ({
   return (
     <div className={`relative flex items-center w-full ${className}`}>
       <div className="absolute left-3.5 text-text/40 pointer-events-none flex items-center">
-        <Search className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
+        <Search className="h-4 w-4 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
       </div>
       <input
         ref={inputRef}
-        type="text"
+        id={inputId}
+        name={inputName}
+        type={type}
         value={value}
         onChange={onChange}
         placeholder={placeholder}
-        className="w-full min-h-[44px] h-11 rounded-lg border-crisp border border-border bg-card text-text placeholder-text/40 text-sm sm:text-base pl-10.5 pr-14 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-2xs"
+        aria-label={ariaLabel ?? placeholder}
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        className="w-full min-h-[44px] h-11 rounded-lg border-crisp border border-border bg-card text-text placeholder-text/40 text-base sm:text-sm pl-10.5 pr-14 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-2xs"
         {...props}
       />
       <div className="absolute right-1 flex items-center gap-1">
@@ -58,7 +76,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
             title="Clear search"
             aria-label="Clear search query"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         ) : (
           hotkeyPrompt && (

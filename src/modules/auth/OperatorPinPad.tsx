@@ -88,7 +88,7 @@ export const OperatorPinPad: React.FC<OperatorPinPadProps> = ({
   const canSubmit = terminalReady && pin.length >= 4 && !isLoading;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* Quick Sign-In (WebAuthn / Passkeys) to bypass PIN */}
       {hasRegisteredBiometrics && onQuickBiometricSignIn && (
         <div className="space-y-2">
@@ -156,7 +156,7 @@ export const OperatorPinPad: React.FC<OperatorPinPadProps> = ({
 
       {/* 6 Round PIN Progress Dots */}
       <div
-        className="flex items-center justify-center gap-3.5 py-1.5"
+        className="flex items-center justify-center gap-3 py-1"
         role="status"
         aria-live="polite"
         aria-label={
@@ -171,7 +171,7 @@ export const OperatorPinPad: React.FC<OperatorPinPadProps> = ({
             <span
               key={i}
               aria-hidden="true"
-              className={`w-4 h-4 rounded-full border-2 transition-all duration-200 ${
+              className={`w-3.5 h-3.5 rounded-full border-2 transition-all duration-200 ${
                 filled
                   ? 'border-cta bg-cta motion-safe:scale-110 shadow-xs'
                   : 'border-brand-border-strong bg-brand-surface-muted'
@@ -182,14 +182,14 @@ export const OperatorPinPad: React.FC<OperatorPinPadProps> = ({
       </div>
 
       {/* Reference 3×4 Tactile Numpad Grid with Orange Corner Actions */}
-      <div className="grid grid-cols-3 gap-2.5 max-w-[300px] sm:max-w-[320px] mx-auto">
+      <div className="grid grid-cols-3 gap-2 max-w-[300px] sm:max-w-[320px] mx-auto">
         {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => (
           <button
             type="button"
             key={digit}
             disabled={!terminalReady || isLoading}
             onClick={() => handleDigitPress(digit.toString())}
-            className="min-h-[56px] rounded-2xl bg-brand-surface border-2 border-brand-border-strong text-2xl font-mono font-black tabular-nums text-brand-text hover:border-cta hover:bg-cta-subtle hover:text-brand-text-accent active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta focus-visible:ring-offset-2 transition-all flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-xs select-none"
+            className="min-h-[48px] sm:min-h-[52px] rounded-2xl bg-brand-surface border-2 border-brand-border-strong text-xl sm:text-2xl font-mono font-black tabular-nums text-brand-text hover:border-cta hover:bg-cta-subtle hover:text-brand-text-accent active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta focus-visible:ring-offset-2 transition-all flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-xs select-none"
           >
             {digit}
           </button>
@@ -201,7 +201,7 @@ export const OperatorPinPad: React.FC<OperatorPinPadProps> = ({
           disabled={!terminalReady || isLoading}
           onClick={handleDeletePress}
           aria-label={isThai ? 'ลบตัวเลขล่าสุด' : 'Delete last digit'}
-          className="min-h-[56px] rounded-2xl bg-cta text-cta-text hover:bg-cta-hover active:bg-cta-pressed active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta focus-visible:ring-offset-2 transition-all flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-sm select-none"
+          className="min-h-[48px] sm:min-h-[52px] rounded-2xl bg-cta text-cta-text hover:bg-cta-hover active:bg-cta-pressed active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta focus-visible:ring-offset-2 transition-all flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-sm select-none"
         >
           <Delete className="w-5 h-5" aria-hidden="true" />
         </button>
@@ -211,7 +211,7 @@ export const OperatorPinPad: React.FC<OperatorPinPadProps> = ({
           type="button"
           disabled={!terminalReady || isLoading}
           onClick={() => handleDigitPress('0')}
-          className="min-h-[56px] rounded-2xl bg-brand-surface border-2 border-brand-border-strong text-2xl font-mono font-black tabular-nums text-brand-text hover:border-cta hover:bg-cta-subtle hover:text-brand-text-accent active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta focus-visible:ring-offset-2 transition-all flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-xs select-none"
+          className="min-h-[48px] sm:min-h-[52px] rounded-2xl bg-brand-surface border-2 border-brand-border-strong text-xl sm:text-2xl font-mono font-black tabular-nums text-brand-text hover:border-cta hover:bg-cta-subtle hover:text-brand-text-accent active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta focus-visible:ring-offset-2 transition-all flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-xs select-none"
         >
           0
         </button>
@@ -222,7 +222,7 @@ export const OperatorPinPad: React.FC<OperatorPinPadProps> = ({
           disabled={!canSubmit}
           onClick={handleSubmitPress}
           aria-label={isThai ? 'ยืนยันรหัส PIN เพื่อเข้าสู่ระบบ' : 'Submit PIN to sign in'}
-          className={`min-h-[56px] rounded-2xl flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta focus-visible:ring-offset-2 transition-all select-none ${
+          className={`min-h-[48px] sm:min-h-[52px] rounded-2xl flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta focus-visible:ring-offset-2 transition-all select-none ${
             canSubmit
               ? 'bg-cta text-cta-text hover:bg-cta-hover active:bg-cta-pressed active:scale-[0.97] shadow-sm cursor-pointer'
               : 'bg-brand-surface-muted border-2 border-brand-border text-brand-text-muted cursor-not-allowed'

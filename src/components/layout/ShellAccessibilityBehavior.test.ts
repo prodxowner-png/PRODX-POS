@@ -92,3 +92,94 @@ test('OfflineBanner: status announcement and distinct states for disconnected vs
   assert.match(source, /pendingCount > 0/);
   assert.match(source, /Pending Synchronization:/);
 });
+
+test('App & Sidebar: lazy InfrastructureDashboard is wrapped in Suspense and F4/F5 shortcuts align', () => {
+  const appSource = readSource('../../App.tsx');
+  const sidebarSource = readSource('./Sidebar.tsx');
+
+  // InfrastructureDashboard must be inside React.Suspense
+  assert.match(appSource, /currentRoute === 'infrastructure'[\s\S]*?<React\.Suspense[\s\S]*?<InfrastructureDashboard \/>[\s\S]*?<\/React\.Suspense>/);
+
+  // App.tsx maps F4 -> shift and F5 -> inventory; Sidebar must match
+  assert.match(appSource, /e\.key === 'F4'[\s\S]*?setCurrentRoute\('shift'\)/);
+  assert.match(appSource, /e\.key === 'F5'[\s\S]*?setCurrentRoute\('inventory'\)/);
+  assert.match(sidebarSource, /id: 'inventory'[\s\S]*?shortcut: 'F5'/);
+  assert.match(sidebarSource, /id: 'shift'[\s\S]*?shortcut: 'F4'/);
+});
+
+test('SearchInput & LanguageSwitcher: accessible attributes, no Ctrl+K hijacking, and touch-safe dismiss', () => {
+  const searchSource = readSource('../common/SearchInput.tsx');
+  const langSource = readSource('../common/LanguageSwitcher.tsx');
+  const faviconSource = readSource('../../../public/favicon.svg');
+
+  assert.doesNotMatch(searchSource, /ctrlKey && e\.key === 'k'/);
+  assert.match(searchSource, /aria-label=\{ariaLabel \?\? placeholder\}/);
+  assert.match(langSource, /aria-expanded=\{isOpen\}/);
+  assert.match(langSource, /e\.key === 'Escape'/);
+  assert.doesNotMatch(faviconSource, /stopColor=/);
+  assert.match(faviconSource, /stop-color=/);
+});
+
+test('ReceiptValidationPortal: avoids Invalid option timeStyle crash and ensures accessible high-contrast feedback controls', () => {
+  const source = readSource('../receipt/ReceiptValidationPortal.tsx');
+
+  // Must use toLocaleString with dateStyle+timeStyle (toLocaleDateString throws TypeError with timeStyle)
+  assert.doesNotMatch(source, /toLocaleDateString\([\s\S]*?timeStyle/);
+  assert.match(source, /toLocaleString\(/);
+
+  // High-contrast submit button using semantic primary tokens
+  assert.match(source, /bg-primary hover:bg-primary-dark text-primary-foreground/);
+
+  // Accessible star rating buttons and textarea attributes
+  assert.match(source, /aria-pressed=\{rating === star\}/);
+  assert.match(source, /id="receipt-feedback-textarea"/);
+  assert.match(source, /name="feedback"/);
+});
+
+test('StartShiftModal, Tabs & OrganizationAuditLogTab: accessible labels, explicit button types, and mobile touch targets', () => {
+  const shiftModalSource = readSource('../shift/StartShiftModal.tsx');
+  const tabsSource = readSource('../common/Tabs.tsx');
+  const orgAuditSource = readSource('../../modules/admin/OrganizationAuditLogTab.tsx');
+
+  assert.match(shiftModalSource, /htmlFor="start-shift-opening-float"/);
+  assert.match(shiftModalSource, /id="start-shift-opening-float"/);
+  assert.match(shiftModalSource, /name="openingFloat"/);
+  assert.match(shiftModalSource, /min-h-\[44px\]/);
+
+  assert.match(tabsSource, /type="button"/);
+  assert.match(tabsSource, /min-h-\[44px\]/);
+
+  assert.match(orgAuditSource, /id="org-audit-search-input"/);
+  assert.match(orgAuditSource, /type="search"/);
+  assert.match(orgAuditSource, /aria-label=/);
+});
+
+test('Dashboard, KDS, Inventory & Admin Org Management: mobile touch targets, iOS zoom prevention, and accessible labels', () => {
+  const velocitySource = readSource('../../modules/dashboard/components/HourlyVelocityChart.tsx');
+  const kdsSource = readSource('../../modules/kds/KitchenDisplayScreen.tsx');
+  const inventorySource = readSource('../../modules/inventory/InventoryScreen.tsx');
+  const orgMgmtSource = readSource('../../modules/admin/OrganizationManagementModule.tsx');
+
+  // HourlyVelocityChart toggles have comfortable touch heights and pressed semantics
+  assert.match(velocitySource, /id="chart-view-hourly"[\s\S]*?aria-pressed=/);
+  assert.match(velocitySource, /min-h-\[40px\]/);
+
+  // KDS mobile icon buttons have aria-labels and status pills wrap cleanly without right-edge clipping
+  assert.match(kdsSource, /aria-label=\{isMuted \?/);
+  assert.match(kdsSource, /aria-label=\{language === 'th' \? 'รีเฟรชรายการออเดอร์ในครัว'/);
+  assert.match(kdsSource, /flex flex-wrap items-center gap-1\.5/);
+
+  // Inventory threshold input has id/name/label and 16px mobile font-size
+  assert.match(inventorySource, /htmlFor="inventory-low-stock-threshold"/);
+  assert.match(inventorySource, /id="inventory-low-stock-threshold"/);
+  assert.match(inventorySource, /name="lowStockThreshold"/);
+  assert.match(inventorySource, /text-base sm:text-xs/);
+
+  // Admin OrganizationManagement search/selects have accessible attributes and 40px action buttons
+  assert.match(orgMgmtSource, /id="org-mgmt-search-input"/);
+  assert.match(orgMgmtSource, /type="search"/);
+  assert.match(orgMgmtSource, /id="org-mgmt-branch-org-filter"/);
+  assert.match(orgMgmtSource, /min-h-\[40px\] min-w-\[40px\]/);
+});
+
+
