@@ -1049,9 +1049,9 @@ export const PaymentConfirmationModal: React.FC<PaymentConfirmationModalProps> =
                     <div className="space-y-3">
                       {/* Received Amount Input */}
                       <div className="p-3.5 rounded-xl bg-card border border-border space-y-2.5 shadow-2xs">
-                        <div className="flex items-center justify-between">
-                          <label className="text-xs font-bold text-text/70 flex items-center gap-1.5">
-                            <Banknote className="h-4 w-4 text-emerald-600" />
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <label htmlFor="payment-single-cash-tendered" className="text-xs font-bold text-text/70 flex items-center gap-1.5 cursor-pointer">
+                            <Banknote className="h-4 w-4 text-emerald-600" aria-hidden="true" />
                             <span>
                               {t.checkout.tenderedAmount} ({grandTotal.currency})
                             </span>
@@ -1062,15 +1062,17 @@ export const PaymentConfirmationModal: React.FC<PaymentConfirmationModalProps> =
                               playScannerSound('click');
                               setSingleCashTenderedCents(grandTotal.amountInCents);
                             }}
-                            className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer active-scale"
+                            className="min-h-[36px] px-2 rounded-lg text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 flex items-center gap-1 cursor-pointer active-scale"
                           >
-                            <CheckCheck className="h-3.5 w-3.5" />
+                            <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>{language === 'th' ? 'รับมาพอดี (Exact)' : 'Exact Amount'}</span>
                           </button>
                         </div>
 
                         <div className="relative">
                           <input
+                            id="payment-single-cash-tendered"
+                            name="singleCashTendered"
                             type="number"
                             inputMode="decimal"
                             step="0.01"
@@ -1242,17 +1244,19 @@ export const PaymentConfirmationModal: React.FC<PaymentConfirmationModalProps> =
 
                         {/* Optional Terminal Auth Trace Override */}
                         <div className="text-left pt-1">
-                          <label className="text-[11px] font-semibold text-text/60">
+                          <label htmlFor="payment-card-auth-reference" className="text-[11px] font-semibold text-text/60 cursor-pointer">
                             {language === 'th'
                               ? 'รหัสอนุมัติจากสลิป EDC (Approval Code - ทางเลือก):'
                               : 'Approval Code / Trace No (Optional):'}
                           </label>
                           <input
+                            id="payment-card-auth-reference"
+                            name="cardAuthReference"
                             type="text"
                             value={cardAuthReference}
                             onChange={(e) => setCardAuthReference(e.target.value)}
                             placeholder="e.g. AUTH-849201"
-                            className="w-full mt-1 px-3 py-1.5 text-xs rounded-lg border border-border bg-background text-text focus:outline-none focus:ring-2 focus:ring-primary font-mono"
+                            className="w-full mt-1 min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-base sm:text-xs rounded-lg border border-border bg-background text-text focus:outline-none focus:ring-2 focus:ring-primary font-mono"
                           />
                         </div>
                       </div>
@@ -1368,12 +1372,14 @@ export const PaymentConfirmationModal: React.FC<PaymentConfirmationModalProps> =
 
                       {/* Amount to Apply Input */}
                       <div className="space-y-1.5">
-                        <label className="text-[11px] font-semibold text-text/70">
+                        <label htmlFor="payment-split-tender-amount" className="text-[11px] font-semibold text-text/70 cursor-pointer">
                           {language === 'th'
                             ? 'จำนวนเงินที่ชำระด้วยช่องทางนี้:'
                             : 'Amount to charge with this tender:'}
                         </label>
                         <input
+                          id="payment-split-tender-amount"
+                          name="splitTenderAmount"
                           type="number"
                           inputMode="decimal"
                           step="0.01"
@@ -1385,19 +1391,21 @@ export const PaymentConfirmationModal: React.FC<PaymentConfirmationModalProps> =
                               isNaN(parsed) ? 0 : Math.round(parsed * 100)
                             );
                           }}
-                          className="w-full h-10 px-3 rounded-lg border border-border bg-background text-base font-bold font-mono text-text focus:outline-none focus:ring-2 focus:ring-primary"
+                          className="w-full min-h-[44px] h-11 px-3 rounded-lg border border-border bg-background text-base font-bold font-mono text-text focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                       </div>
 
                       {/* If Cash in split mode, ask for cash given */}
                       {method === 'cash' && (
                         <div className="space-y-1.5">
-                          <label className="text-[11px] font-semibold text-text/70">
+                          <label htmlFor="payment-split-cash-given" className="text-[11px] font-semibold text-text/70 cursor-pointer">
                             {language === 'th'
                               ? 'รับเงินสดมา (Cash Received):'
                               : 'Cash tendered by customer:'}
                           </label>
                           <input
+                            id="payment-split-cash-given"
+                            name="splitCashGiven"
                             type="number"
                             inputMode="decimal"
                             step="0.01"
@@ -1409,7 +1417,7 @@ export const PaymentConfirmationModal: React.FC<PaymentConfirmationModalProps> =
                                 isNaN(parsed) ? 0 : Math.round(parsed * 100)
                               );
                             }}
-                            className="w-full h-10 px-3 rounded-lg border border-border bg-background text-base font-bold font-mono text-text focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full min-h-[44px] h-11 px-3 rounded-lg border border-border bg-background text-base font-bold font-mono text-text focus:outline-none focus:ring-2 focus:ring-primary"
                           />
                         </div>
                       )}
@@ -1419,7 +1427,7 @@ export const PaymentConfirmationModal: React.FC<PaymentConfirmationModalProps> =
                         variant="primary"
                         size="sm"
                         onClick={handleAddSplitTender}
-                        className="w-full rounded-lg font-bold text-xs h-9"
+                        className="w-full rounded-lg font-bold text-xs min-h-[44px]"
                         leftIcon={<Plus className="h-3.5 w-3.5" />}
                       >
                         {language === 'th' ? 'เพิ่มการชำระนี้' : 'Record This Tender'}
@@ -1427,7 +1435,7 @@ export const PaymentConfirmationModal: React.FC<PaymentConfirmationModalProps> =
                     </div>
                   ) : (
                     <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-800 dark:text-emerald-200 text-xs font-bold text-center flex items-center justify-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
                       <span>
                         {language === 'th'
                           ? 'ชำระเงินครบเต็มจำนวนแล้ว พร้อมบันทึกคำสั่งซื้อ'
@@ -1440,9 +1448,9 @@ export const PaymentConfirmationModal: React.FC<PaymentConfirmationModalProps> =
 
               {/* Order Remark / Cashier Note */}
               <div className="p-3 rounded-xl border border-border bg-card/60 space-y-1.5 shadow-2xs">
-                <label className="text-[11px] font-bold text-text/70 flex items-center justify-between">
+                <label htmlFor="payment-order-remark-note" className="text-[11px] font-bold text-text/70 flex items-center justify-between gap-2 cursor-pointer">
                   <span className="flex items-center gap-1.5">
-                    <FileText className="h-3.5 w-3.5 text-primary" />
+                    <FileText className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                     <span>{language === 'th' ? 'บันทึกช่วยจำ / หมายเหตุ (Order Note)' : 'Transaction Remark / Note'}</span>
                   </span>
                   <span className="text-[10px] text-text/40 font-normal">
@@ -1450,6 +1458,8 @@ export const PaymentConfirmationModal: React.FC<PaymentConfirmationModalProps> =
                   </span>
                 </label>
                 <input
+                  id="payment-order-remark-note"
+                  name="orderRemarkNote"
                   type="text"
                   value={orderRemarkNote}
                   onChange={(e) => setOrderRemarkNote(e.target.value)}
@@ -1458,7 +1468,7 @@ export const PaymentConfirmationModal: React.FC<PaymentConfirmationModalProps> =
                       ? 'เช่น ขอรับใบเสร็จ, ส่งของโต๊ะ 4, ลูกค้าประจำ...'
                       : 'e.g. Table delivery, loyalty promo ref...'
                   }
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-border bg-background text-text focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-base sm:text-xs rounded-lg border border-border bg-background text-text focus:outline-none focus:ring-2 focus:ring-primary"
                 />
               </div>
             </div>

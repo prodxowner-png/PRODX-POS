@@ -16,9 +16,11 @@ export const LockScreenModal: React.FC = () => {
   const [currentTime, setCurrentTime] = useState(new Date());
 
   useEffect(() => {
+    if (!isLocked) return;
+    setCurrentTime(new Date());
     const timer = window.setInterval(() => setCurrentTime(new Date()), 1_000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [isLocked]);
 
   if (!isLocked || !session || typeof document === 'undefined') return null;
 
@@ -73,13 +75,18 @@ export const LockScreenModal: React.FC = () => {
 
   return createPortal(
     <div className={`fixed inset-0 ${getZIndexClass('modal')} flex select-none items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm`}>
-      <div className="relative z-10 flex w-full max-w-md flex-col items-center rounded-lg border border-border bg-card p-6 text-center shadow-xl sm:p-7">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="lock-screen-title"
+        className="relative z-10 flex w-full max-w-md max-h-[92vh] max-h-[92dvh] overflow-y-auto flex-col items-center rounded-xl border border-border bg-card p-5 text-center shadow-xl sm:p-7"
+      >
         <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-lg border border-blue-200/60 bg-blue-50 text-blue-600 dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-400">
-          <Lock className="h-6 w-6" />
+          <Lock className="h-6 w-6" aria-hidden="true" />
         </div>
 
         <div className="mb-2"><ProdxLogo variant="horizontal" size="sm" showTagline={false} /></div>
-        <h2 className="mt-1 text-base font-semibold tracking-tight text-text">
+        <h2 id="lock-screen-title" className="mt-1 text-base font-semibold tracking-tight text-text">
           {language === 'th' ? 'หน้าจอถูกล็อกชั่วคราว' : 'Terminal locked'}
         </h2>
         <p className="mt-1 max-w-xs text-xs leading-relaxed text-text/60">
@@ -102,34 +109,37 @@ export const LockScreenModal: React.FC = () => {
         </div>
 
         <form onSubmit={handleUnlock} className="w-full">
-          <label className="block text-left">
+          <label htmlFor="lock-screen-password" className="block text-left">
             <span className="mb-2 block text-xs font-semibold text-text/70">
               {language === 'th' ? 'รหัสผ่าน' : 'Password'}
             </span>
             <span className="relative block">
               <input
+                id="lock-screen-password"
+                name="password"
                 value={password}
                 onChange={(event) => { setPassword(event.target.value); setErrorMsg(''); }}
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 maxLength={256}
                 autoFocus
-                className="h-12 w-full rounded-lg border border-border bg-background px-3 pr-12 text-sm text-text outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20"
+                className="min-h-[48px] h-12 w-full rounded-lg border border-border bg-background px-3 pr-12 text-base sm:text-sm text-text outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((value) => !value)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-text/60 hover:bg-background"
+                aria-label={showPassword ? (language === 'th' ? 'ซ่อนรหัสผ่าน' : 'Hide password') : (language === 'th' ? 'แสดงรหัสผ่าน' : 'Show password')}
+                aria-pressed={showPassword}
+                className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-text/60 hover:bg-background cursor-pointer"
               >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
               </button>
             </span>
           </label>
 
           {errorMsg && (
             <div className="mt-2 flex items-center justify-center gap-1 text-xs font-medium text-rose-500 dark:text-rose-400" role="alert">
-              <ShieldAlert className="h-3.5 w-3.5" />
+              <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{errorMsg}</span>
             </div>
           )}
@@ -137,19 +147,19 @@ export const LockScreenModal: React.FC = () => {
           <button
             type="submit"
             disabled={isUnlocking || !password}
-            className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:pointer-events-none disabled:opacity-50"
+            className="mt-4 flex min-h-[44px] h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:pointer-events-none disabled:opacity-50 cursor-pointer"
           >
             <span>{isUnlocking ? (language === 'th' ? 'กำลังตรวจสอบ…' : 'Verifying…') : (language === 'th' ? 'ปลดล็อกหน้าจอ' : 'Unlock terminal')}</span>
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
 
           <button
             type="button"
             disabled={isUnlocking}
             onClick={() => void handleBiometricUnlock()}
-            className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-500/20 dark:text-emerald-300 disabled:pointer-events-none disabled:opacity-50 cursor-pointer"
+            className="mt-2 flex min-h-[44px] h-11 w-full items-center justify-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-500/20 dark:text-emerald-300 disabled:pointer-events-none disabled:opacity-50 cursor-pointer"
           >
-            <Fingerprint className="h-4 w-4 shrink-0" />
+            <Fingerprint className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
               {language === 'th'
                 ? 'ปลดล็อกด้วยลายนิ้วมือ / ใบหน้า (WebAuthn)'
@@ -161,9 +171,9 @@ export const LockScreenModal: React.FC = () => {
         <button
           type="button"
           onClick={() => void logout()}
-          className="mt-2 flex h-9 w-full items-center justify-center gap-1.5 rounded-lg text-xs font-medium text-text/60 transition-colors hover:bg-background/80"
+          className="mt-2 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg text-xs font-medium text-text/60 transition-colors hover:bg-background/80 cursor-pointer"
         >
-          <LogOut className="h-3.5 w-3.5 text-rose-500" />
+          <LogOut className="h-3.5 w-3.5 text-rose-500" aria-hidden="true" />
           <span>{language === 'th' ? 'ออกจากระบบแทน' : 'Sign out instead'}</span>
         </button>
       </div>

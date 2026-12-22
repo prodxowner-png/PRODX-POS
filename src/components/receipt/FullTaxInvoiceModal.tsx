@@ -184,21 +184,23 @@ export const FullTaxInvoiceModal: React.FC<FullTaxInvoiceModalProps> = ({
         <div className="p-4 rounded-lg border border-border border-crisp bg-card space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-semibold text-text/80 block mb-1">
+              <label htmlFor="tax-invoice-buyer-name" className="text-xs font-semibold text-text/80 block mb-1 cursor-pointer">
                 {language === 'th' ? 'ชื่อผู้ซื้อ / บริษัท / นิติบุคคล *' : 'Buyer / Company Name *'}
               </label>
               <input
+                id="tax-invoice-buyer-name"
+                name="buyerName"
                 type="text"
                 value={buyerName}
                 onChange={(e) => setBuyerName(e.target.value)}
                 placeholder={language === 'th' ? 'เช่น บริษัท สยาม อินโนเวชั่น จำกัด' : 'Company or individual name'}
-                className="w-full px-3 py-2 text-xs rounded-md border border-border border-crisp bg-card text-text focus:ring-2 focus:ring-primary outline-none"
+                className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 text-base sm:text-xs rounded-md border border-border border-crisp bg-card text-text focus:ring-2 focus:ring-primary outline-none"
               />
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-semibold text-text/80">
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <label htmlFor="tax-invoice-tax-id" className="text-xs font-semibold text-text/80 cursor-pointer">
                   {language === 'th' ? 'เลขประจำตัวผู้เสียภาษี (13 หลัก) *' : '13-Digit Tax ID *'}
                 </label>
                 {taxId.length === 13 && (
@@ -208,25 +210,30 @@ export const FullTaxInvoiceModal: React.FC<FullTaxInvoiceModalProps> = ({
                 )}
               </div>
               <input
+                id="tax-invoice-tax-id"
+                name="taxId"
                 type="text"
+                inputMode="numeric"
                 maxLength={13}
                 value={taxId}
                 onChange={(e) => setTaxId(e.target.value.replace(/\D/g, ''))}
                 placeholder="0105565019842"
-                className="w-full px-3 py-2 text-xs font-mono rounded-md border border-border border-crisp bg-card text-text focus:ring-2 focus:ring-primary outline-none"
+                className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 text-base sm:text-xs font-mono rounded-md border border-border border-crisp bg-card text-text focus:ring-2 focus:ring-primary outline-none"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="text-xs font-semibold text-text/80 block mb-1">
+              <label htmlFor="tax-invoice-branch-type" className="text-xs font-semibold text-text/80 block mb-1 cursor-pointer">
                 {language === 'th' ? 'สาขา (Branch Type)' : 'Branch Type'}
               </label>
               <select
+                id="tax-invoice-branch-type"
+                name="branchType"
                 value={branchType}
                 onChange={(e) => setBranchType(e.target.value as any)}
-                className="w-full px-3 py-2 text-xs rounded-md border border-border border-crisp bg-card text-text focus:ring-2 focus:ring-primary outline-none"
+                className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 text-base sm:text-xs rounded-md border border-border border-crisp bg-card text-text focus:ring-2 focus:ring-primary outline-none"
               >
                 <option value="head_office">{language === 'th' ? 'สำนักงานใหญ่ (Head Office)' : 'Head Office'}</option>
                 <option value="branch">{language === 'th' ? 'สาขา (Branch)' : 'Branch'}</option>
@@ -235,73 +242,82 @@ export const FullTaxInvoiceModal: React.FC<FullTaxInvoiceModalProps> = ({
 
             {branchType === 'branch' && (
               <div>
-                <label className="text-xs font-semibold text-text/80 block mb-1">
+                <label htmlFor="tax-invoice-branch-number" className="text-xs font-semibold text-text/80 block mb-1 cursor-pointer">
                   {language === 'th' ? 'รหัสสาขา (5 หลัก)' : 'Branch Code (5 Digits)'}
                 </label>
                 <input
+                  id="tax-invoice-branch-number"
+                  name="branchNumber"
                   type="text"
+                  inputMode="numeric"
                   maxLength={5}
                   value={branchNumber}
                   onChange={(e) => setBranchNumber(e.target.value)}
                   placeholder="00001"
-                  className="w-full px-3 py-2 text-xs font-mono rounded-md border border-border border-crisp bg-card text-text focus:ring-2 focus:ring-primary outline-none"
+                  className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 text-base sm:text-xs font-mono rounded-md border border-border border-crisp bg-card text-text focus:ring-2 focus:ring-primary outline-none"
                 />
               </div>
             )}
 
             <div className={branchType === 'branch' ? '' : 'sm:col-span-2'}>
-              <label className="text-xs font-semibold text-text/80 block mb-1">
+              <label htmlFor="tax-invoice-phone" className="text-xs font-semibold text-text/80 block mb-1 cursor-pointer">
                 {language === 'th' ? 'เบอร์โทรศัพท์ / อีเมล' : 'Phone / Email'}
               </label>
               <input
+                id="tax-invoice-phone"
+                name="buyerPhone"
                 type="text"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="02-123-4567"
-                className="w-full px-3 py-2 text-xs rounded-md border border-border border-crisp bg-card text-text focus:ring-2 focus:ring-primary outline-none"
+                className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 text-base sm:text-xs rounded-md border border-border border-crisp bg-card text-text focus:ring-2 focus:ring-primary outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-text/80 block mb-1">
+            <label htmlFor="tax-invoice-address" className="text-xs font-semibold text-text/80 block mb-1 cursor-pointer">
               {language === 'th' ? 'ที่อยู่ตามทะเบียนภาษี (Tax Registered Address) *' : 'Registered Address *'}
             </label>
             <textarea
+              id="tax-invoice-address"
+              name="buyerAddress"
               rows={2}
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               placeholder={language === 'th' ? 'เลขที่ ถนน แขวง/ตำบล เขต/อำเภอ จังหวัด รหัสไปรษณีย์' : 'Address, City, Postal Code'}
-              className="w-full px-3 py-2 text-xs rounded-md border border-border border-crisp bg-card text-text focus:ring-2 focus:ring-primary outline-none resize-none"
+              className="w-full px-3 py-2 text-base sm:text-xs rounded-md border border-border border-crisp bg-card text-text focus:ring-2 focus:ring-primary outline-none resize-none"
             />
           </div>
         </div>
 
         {/* View Switcher Tabs */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 bg-background p-1 rounded-lg border border-border border-crisp">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 bg-background p-1 rounded-lg border border-border border-crisp">
             <button
               type="button"
+              aria-pressed={activeView === 'a4'}
               onClick={() => setActiveView('a4')}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer transition-all flex items-center gap-1.5 ${
+              className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer transition-all flex items-center gap-1.5 ${
                 activeView === 'a4'
-                  ? 'bg-white dark:bg-background text-text shadow-xs'
-                  : 'text-slate-500 hover:text-text'
+                  ? 'bg-card text-text shadow-xs border border-border/60'
+                  : 'text-text/60 hover:text-text'
               }`}
             >
-              <FileText className="h-3.5 w-3.5 text-primary" />
+              <FileText className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
               <span>{language === 'th' ? 'พรีวิวขนาด A4 (เต็มรูป)' : 'A4 Full Tax Format'}</span>
             </button>
             <button
               type="button"
+              aria-pressed={activeView === 'thermal'}
               onClick={() => setActiveView('thermal')}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer transition-all flex items-center gap-1.5 ${
+              className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer transition-all flex items-center gap-1.5 ${
                 activeView === 'thermal'
-                  ? 'bg-white dark:bg-background text-text shadow-xs'
-                  : 'text-slate-500 hover:text-text'
+                  ? 'bg-card text-text shadow-xs border border-border/60'
+                  : 'text-text/60 hover:text-text'
               }`}
             >
-              <Printer className="h-3.5 w-3.5 text-primary" />
+              <Printer className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
               <span>{language === 'th' ? 'สลิปเทอร์มอล 80mm' : '80mm Slip Format'}</span>
             </button>
           </div>

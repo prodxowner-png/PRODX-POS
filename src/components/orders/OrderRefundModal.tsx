@@ -338,22 +338,44 @@ export const OrderRefundModal: React.FC<OrderRefundModalProps> = ({
             : 'Process immediate refund, automatically replenish inventory, and log audit ledger.'
         }
         maxWidth="lg"
+        footer={
+          <>
+            <Button variant="outline" size="sm" onClick={onClose} disabled={isProcessing}>
+              {language === 'th' ? 'ยกเลิก' : 'Cancel'}
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={handleInitiateRefund}
+              isLoading={isProcessing}
+              leftIcon={<RotateCcw className="h-4 w-4" />}
+            >
+              {isCurrentUserManager
+                ? language === 'th'
+                  ? `ยืนยันคืนเงิน ${formatMoney(effectiveRefundAmount)}`
+                  : `Confirm Refund ${formatMoney(effectiveRefundAmount)}`
+                : language === 'th'
+                ? 'ขออนุมัติผู้จัดการเพื่อคืนเงิน'
+                : 'Request Manager Authorization'}
+            </Button>
+          </>
+        }
       >
-        <div className="space-y-4 select-none max-h-[75vh] overflow-y-auto pr-1 no-scrollbar">
+        <div className="space-y-4 select-none">
           {/* Manager Authorization Banner */}
-          <div className="p-3 rounded-xl border border-border bg-card flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
+          <div className="p-3 rounded-xl border border-border bg-card flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
               <div
-                className={`p-2 rounded-lg ${
+                className={`p-2 rounded-lg shrink-0 ${
                   isCurrentUserManager
                     ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                     : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
                 }`}
               >
-                {isCurrentUserManager ? <ShieldCheck className="h-5 w-5" /> : <Lock className="h-5 w-5" />}
+                {isCurrentUserManager ? <ShieldCheck className="h-5 w-5" aria-hidden="true" /> : <Lock className="h-5 w-5" aria-hidden="true" />}
               </div>
-              <div>
-                <div className="text-xs font-bold text-text flex items-center gap-1.5">
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-text flex items-center gap-1.5 flex-wrap">
                   <span>
                     {isCurrentUserManager
                       ? language === 'th'
@@ -381,7 +403,7 @@ export const OrderRefundModal: React.FC<OrderRefundModalProps> = ({
               </div>
             </div>
 
-            <div className="text-right">
+            <div className="text-right shrink-0">
               <div className="text-[11px] text-brand-text-secondary">{language === 'th' ? 'ยอดเดิมของบิล' : 'Original Total'}</div>
               <div className="text-sm font-bold font-mono tabular-nums text-text">
                 {formatMoney(order.totals.grandTotal)}
@@ -391,21 +413,22 @@ export const OrderRefundModal: React.FC<OrderRefundModalProps> = ({
 
           {/* Refund Mode Selection Tabs */}
           <div>
-            <label className="text-xs font-bold text-text/80 block mb-1.5">
+            <span className="text-xs font-bold text-text/80 block mb-1.5">
               {language === 'th' ? 'รูปแบบการคืนเงิน (Refund Mode):' : 'Refund Mode:'}
-            </label>
-            <div className="grid grid-cols-3 gap-2">
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <button
                 type="button"
+                aria-pressed={refundMode === 'full'}
                 onClick={() => setRefundMode('full')}
-                className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all flex flex-col gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
+                className={`min-h-[48px] p-2.5 rounded-xl border text-left cursor-pointer transition-all flex flex-col gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                   refundMode === 'full'
                     ? 'border-primary bg-primary/10 text-primary font-bold ring-1 ring-primary'
                     : 'border-border hover:bg-background text-text/70'
                 }`}
               >
                 <div className="flex items-center gap-1.5 text-xs font-bold">
-                  <Zap className="h-3.5 w-3.5" />
+                  <Zap className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{language === 'th' ? 'คืนเงินทั้งบิล' : 'Full Refund'}</span>
                 </div>
                 <div className="text-[10px] opacity-75">
@@ -415,15 +438,16 @@ export const OrderRefundModal: React.FC<OrderRefundModalProps> = ({
 
               <button
                 type="button"
+                aria-pressed={refundMode === 'itemized'}
                 onClick={() => setRefundMode('itemized')}
-                className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all flex flex-col gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
+                className={`min-h-[48px] p-2.5 rounded-xl border text-left cursor-pointer transition-all flex flex-col gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                   refundMode === 'itemized'
                     ? 'border-primary bg-primary/10 text-primary font-bold ring-1 ring-primary'
                     : 'border-border hover:bg-background text-text/70'
                 }`}
               >
                 <div className="flex items-center gap-1.5 text-xs font-bold">
-                  <Boxes className="h-3.5 w-3.5" />
+                  <Boxes className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{language === 'th' ? 'คืนรายชิ้น' : 'Itemized'}</span>
                 </div>
                 <div className="text-[10px] opacity-75">
@@ -433,15 +457,16 @@ export const OrderRefundModal: React.FC<OrderRefundModalProps> = ({
 
               <button
                 type="button"
+                aria-pressed={refundMode === 'custom_amount'}
                 onClick={() => setRefundMode('custom_amount')}
-                className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all flex flex-col gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
+                className={`min-h-[48px] p-2.5 rounded-xl border text-left cursor-pointer transition-all flex flex-col gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                   refundMode === 'custom_amount'
                     ? 'border-primary bg-primary/10 text-primary font-bold ring-1 ring-primary'
                     : 'border-border hover:bg-background text-text/70'
                 }`}
               >
                 <div className="flex items-center gap-1.5 text-xs font-bold">
-                  <RotateCcw className="h-3.5 w-3.5" />
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{language === 'th' ? 'ระบุยอดเอง' : 'Goodwill / Custom'}</span>
                 </div>
                 <div className="text-[10px] opacity-75">
@@ -497,9 +522,9 @@ export const OrderRefundModal: React.FC<OrderRefundModalProps> = ({
                         aria-label={language === 'th' ? `ลดจำนวนคืน ${it.productName}` : `Decrease return quantity for ${it.productName}`}
                         onClick={() => updateItemReturnQty(it.lineId, -1)}
                         disabled={it.returnQty <= 1}
-                        className="min-h-[32px] min-w-[32px] rounded bg-card border border-border flex items-center justify-center hover:bg-background disabled:opacity-30 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+                        className="min-h-[36px] min-w-[36px] rounded-lg bg-card border border-border flex items-center justify-center hover:bg-background disabled:opacity-30 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
                       >
-                        <Minus className="h-3.5 w-3.5" />
+                        <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                       <span className="w-8 text-center font-mono tabular-nums font-bold text-xs">
                         {it.returnQty}/{it.originalQty}
@@ -509,9 +534,9 @@ export const OrderRefundModal: React.FC<OrderRefundModalProps> = ({
                         aria-label={language === 'th' ? `เพิ่มจำนวนคืน ${it.productName}` : `Increase return quantity for ${it.productName}`}
                         onClick={() => updateItemReturnQty(it.lineId, 1)}
                         disabled={it.returnQty >= it.originalQty}
-                        className="min-h-[32px] min-w-[32px] rounded bg-card border border-border flex items-center justify-center hover:bg-background disabled:opacity-30 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+                        className="min-h-[36px] min-w-[36px] rounded-lg bg-card border border-border flex items-center justify-center hover:bg-background disabled:opacity-30 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
                       >
-                        <Plus className="h-3.5 w-3.5" />
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -523,11 +548,13 @@ export const OrderRefundModal: React.FC<OrderRefundModalProps> = ({
           {/* Custom Amount Input (When Mode is Custom) */}
           {refundMode === 'custom_amount' && (
             <div className="p-3.5 rounded-xl border border-border bg-card space-y-2">
-              <label className="text-xs font-bold text-text block">
+              <label htmlFor="refund-custom-amount-input" className="text-xs font-bold text-text block cursor-pointer">
                 {language === 'th' ? 'ระบุจำนวนเงินคืน (THB):' : 'Specify Refund Amount:'}
               </label>
               <div className="relative">
                 <input
+                  id="refund-custom-amount-input"
+                  name="customRefundAmount"
                   type="number"
                   inputMode="decimal"
                   step="0.01"
@@ -537,7 +564,7 @@ export const OrderRefundModal: React.FC<OrderRefundModalProps> = ({
                   onChange={(e) => {
                     setCustomAmountCents(Math.max(0, parseDecimalToCents(e.target.value)));
                   }}
-                  className="w-full min-h-[44px] h-11 px-3 font-mono font-bold tabular-nums text-base rounded-xl border border-brand-border-strong bg-background focus:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+                  className="w-full min-h-[44px] h-11 px-3 font-mono font-bold tabular-nums text-base rounded-xl border border-brand-border-strong bg-background text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-cta"
                 />
               </div>
               <div className="text-[11px] text-brand-text-secondary font-mono tabular-nums">
@@ -549,7 +576,7 @@ export const OrderRefundModal: React.FC<OrderRefundModalProps> = ({
           )}
 
           {/* Effective Refund Total Highlight Box */}
-          <div className="p-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 flex items-center justify-between">
+          <div className="p-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="text-xs font-semibold text-rose-800 dark:text-rose-300">
                 {language === 'th' ? 'ยอดเงินที่ต้องคืนลูกค้า (Total Refund):' : 'Total Refund to Customer:'}
@@ -572,7 +599,7 @@ export const OrderRefundModal: React.FC<OrderRefundModalProps> = ({
               </Badge>
               {restockItems && totalRestockedUnits > 0 && (
                 <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold mt-1 flex items-center justify-end gap-1">
-                  <PackageCheck className="h-3 w-3" />
+                  <PackageCheck className="h-3 w-3" aria-hidden="true" />
                   <span>+{totalRestockedUnits} {language === 'th' ? 'ชิ้นเข้าสต็อก' : 'units restock'}</span>
                 </div>
               )}
@@ -581,10 +608,10 @@ export const OrderRefundModal: React.FC<OrderRefundModalProps> = ({
 
           {/* Automatic Inventory Restock Control & Preview */}
           <div className="p-3.5 rounded-xl border border-border bg-card space-y-2.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <PackageCheck className="h-4 w-4 text-emerald-500" />
-                <div>
+            <label htmlFor="refund-auto-restock" className="flex items-center justify-between gap-3 cursor-pointer">
+              <div className="flex items-center gap-2 min-w-0">
+                <PackageCheck className="h-4 w-4 text-emerald-500 shrink-0" aria-hidden="true" />
+                <div className="min-w-0">
                   <div className="text-xs font-bold text-text">
                     {language === 'th' ? 'ปรับปรุงสต็อกสินค้าอัตโนมัติ (Auto-Restock Inventory)' : 'Auto-Restock Inventory'}
                   </div>
@@ -596,12 +623,14 @@ export const OrderRefundModal: React.FC<OrderRefundModalProps> = ({
                 </div>
               </div>
               <input
+                id="refund-auto-restock"
+                name="restockItems"
                 type="checkbox"
                 checked={restockItems}
                 onChange={(e) => setRestockItems(e.target.checked)}
-                className="h-4 w-4 rounded accent-primary cursor-pointer focus-visible:ring-2 focus-visible:ring-cta"
+                className="h-5 w-5 rounded accent-primary cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-cta"
               />
-            </div>
+            </label>
 
             {/* Restock Preview Table if items exist */}
             {restockItems && itemsToRestockPayload.length > 0 && (
@@ -634,46 +663,49 @@ export const OrderRefundModal: React.FC<OrderRefundModalProps> = ({
 
           {/* Refund Tender Method */}
           <div>
-            <label className="text-xs font-bold text-text/80 block mb-1.5">
+            <span className="text-xs font-bold text-text/80 block mb-1.5">
               {language === 'th' ? 'ช่องทางการจ่ายเงินคืน (Refund Tender):' : 'Refund Tender Method:'}
-            </label>
+            </span>
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
+                aria-pressed={refundMethod === 'cash'}
                 onClick={() => setRefundMethod('cash')}
-                className={`p-2.5 rounded-xl border text-center cursor-pointer transition-all flex flex-col items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
+                className={`min-h-[56px] p-2.5 rounded-xl border text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                   refundMethod === 'cash'
                     ? 'border-primary bg-primary/10 text-primary font-bold ring-1 ring-primary'
                     : 'border-border hover:bg-background text-text/70'
                 }`}
               >
-                <Banknote className="h-4 w-4" />
+                <Banknote className="h-4 w-4" aria-hidden="true" />
                 <span className="text-xs">{language === 'th' ? 'เงินสด (เปิดลิ้นชัก)' : 'Cash (Drawer)'}</span>
               </button>
 
               <button
                 type="button"
+                aria-pressed={refundMethod === 'card'}
                 onClick={() => setRefundMethod('card')}
-                className={`p-2.5 rounded-xl border text-center cursor-pointer transition-all flex flex-col items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
+                className={`min-h-[56px] p-2.5 rounded-xl border text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                   refundMethod === 'card'
                     ? 'border-primary bg-primary/10 text-primary font-bold ring-1 ring-primary'
                     : 'border-border hover:bg-background text-text/70'
                 }`}
               >
-                <CreditCard className="h-4 w-4" />
+                <CreditCard className="h-4 w-4" aria-hidden="true" />
                 <span className="text-xs">{language === 'th' ? 'คืนบัตรเครดิต' : 'Card Reversal'}</span>
               </button>
 
               <button
                 type="button"
+                aria-pressed={refundMethod === 'qr_digital'}
                 onClick={() => setRefundMethod('qr_digital')}
-                className={`p-2.5 rounded-xl border text-center cursor-pointer transition-all flex flex-col items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
+                className={`min-h-[56px] p-2.5 rounded-xl border text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                   refundMethod === 'qr_digital'
                     ? 'border-primary bg-primary/10 text-primary font-bold ring-1 ring-primary'
                     : 'border-border hover:bg-background text-text/70'
                 }`}
               >
-                <QrCode className="h-4 w-4" />
+                <QrCode className="h-4 w-4" aria-hidden="true" />
                 <span className="text-xs">{language === 'th' ? 'พร้อมเพย์ / โอน' : 'PromptPay / QR'}</span>
               </button>
             </div>
@@ -681,7 +713,7 @@ export const OrderRefundModal: React.FC<OrderRefundModalProps> = ({
 
           {/* Refund Reasons */}
           <div>
-            <label className="text-xs font-bold text-text/80 block mb-1.5">
+            <label htmlFor="refund-custom-reason-note" className="text-xs font-bold text-text/80 block mb-1.5 cursor-pointer">
               {language === 'th' ? 'เหตุผลการคืนเงิน / คืนสินค้า:' : 'Refund Reason:'}
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -691,15 +723,16 @@ export const OrderRefundModal: React.FC<OrderRefundModalProps> = ({
                   <button
                     key={r.id}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => setRefundReason(r.id)}
-                    className={`p-2 rounded-xl border text-left text-xs cursor-pointer transition-all flex items-center justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
+                    className={`min-h-[44px] px-3 py-2 rounded-xl border text-left text-xs cursor-pointer transition-all flex items-center justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                       isSelected
                         ? 'border-rose-500 bg-rose-500/10 text-rose-900 dark:text-rose-200 font-bold ring-1 ring-rose-500'
                         : 'border-border hover:bg-background text-text/80'
                     }`}
                   >
                     <span>{r.label}</span>
-                    {isSelected && <CheckCircle2 className="h-3.5 w-3.5 text-rose-500 shrink-0" />}
+                    {isSelected && <CheckCircle2 className="h-3.5 w-3.5 text-rose-500 shrink-0" aria-hidden="true" />}
                   </button>
                 );
               })}
@@ -707,18 +740,21 @@ export const OrderRefundModal: React.FC<OrderRefundModalProps> = ({
 
             {/* Custom note */}
             <input
+              id="refund-custom-reason-note"
+              name="refundReasonNote"
               type="text"
+              aria-label={language === 'th' ? 'หมายเหตุเพิ่มเติมสำหรับการคืนเงิน' : 'Additional refund note'}
               placeholder={language === 'th' ? 'หมายเหตุเพิ่มเติม (ถ้ามี)...' : 'Additional refund note (optional)...'}
               value={customReasonNote}
               onChange={(e) => setCustomReasonNote(e.target.value)}
-              className="w-full mt-2 min-h-[40px] h-10 px-3 text-sm rounded-lg border border-brand-border-strong bg-background focus:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+              className="w-full mt-2 min-h-[44px] h-11 px-3 text-base sm:text-sm rounded-lg border border-brand-border-strong bg-background text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-cta"
             />
           </div>
 
           {/* Cash Drawer notice if cash */}
           {refundMethod === 'cash' && (
             <div className="p-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs flex items-center gap-2">
-              <Banknote className="h-4 w-4 shrink-0 text-amber-500" />
+              <Banknote className="h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
               <span>
                 {language === 'th'
                   ? 'ระบบจะส่งคำสั่งเปิดลิ้นชักเก็บเงิน (Cash Drawer Kick) และบันทึกยอดเงินออกในกะปัจจุบัน'
@@ -726,28 +762,6 @@ export const OrderRefundModal: React.FC<OrderRefundModalProps> = ({
               </span>
             </div>
           )}
-
-          {/* Footer Action Buttons */}
-          <div className="pt-3 border-t border-border flex items-center justify-end gap-2">
-            <Button variant="outline" size="sm" onClick={onClose} disabled={isProcessing}>
-              {language === 'th' ? 'ยกเลิก' : 'Cancel'}
-            </Button>
-            <Button
-              variant="danger"
-              size="sm"
-              onClick={handleInitiateRefund}
-              isLoading={isProcessing}
-              leftIcon={<RotateCcw className="h-4 w-4" />}
-            >
-              {isCurrentUserManager
-                ? language === 'th'
-                  ? `ยืนยันคืนเงิน ${formatMoney(effectiveRefundAmount)}`
-                  : `Confirm Refund ${formatMoney(effectiveRefundAmount)}`
-                : language === 'th'
-                ? 'ขออนุมัติผู้จัดการเพื่อคืนเงิน'
-                : 'Request Manager Authorization'}
-            </Button>
-          </div>
         </div>
       </Modal>
 
