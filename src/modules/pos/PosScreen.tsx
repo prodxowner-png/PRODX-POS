@@ -463,10 +463,11 @@ export const PosScreen: React.FC = () => {
         >
           {/* Unified Search & Barcode Quick Actions Row */}
           <div className="p-2.5 sm:p-3 pb-2 grid grid-cols-1 gap-2 shrink-0 overflow-hidden">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <div className="flex-1 min-w-[180px]">
                 <SearchInput
                   id="pos-search-input"
+                  name="posSearch"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onClear={() => setSearchQuery('')}
@@ -474,6 +475,7 @@ export const PosScreen: React.FC = () => {
                 />
               </div>
 
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {/* AI Cashier Assistant Button (44px+ touch target) */}
               <button
                 type="button"
@@ -483,6 +485,7 @@ export const PosScreen: React.FC = () => {
                   setIsAiModalOpen(true);
                 }}
                 title={language === 'th' ? 'ผู้ช่วย AI แคชเชียร์ (แนะนำสินค้า & อัพเซลล์)' : 'AI Cashier Assistant & Upselling'}
+                aria-label={language === 'th' ? 'ผู้ช่วย AI แคชเชียร์' : 'AI Cashier Assistant'}
                 className="min-h-[44px] min-w-[44px] px-3 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs transition-all shrink-0 active:scale-95 shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
               >
                 <Sparkles className="h-4 w-4 text-cta shrink-0" aria-hidden="true" />
@@ -506,13 +509,14 @@ export const PosScreen: React.FC = () => {
                   setIsQuickPayOpen(true);
                 }}
                 title={language === 'th' ? 'ชำระด่วนสำหรับผู้จัดการ (แตะครั้งเดียว)' : 'Manager Quick-Pay (1-Tap Checkout)'}
+                aria-label={language === 'th' ? 'จ่ายด่วน (Quick-Pay)' : 'Quick-Pay'}
                 className={`min-h-[44px] min-w-[44px] px-3 rounded-xl border-crisp border flex items-center justify-center gap-1.5 font-bold text-xs transition-all shrink-0 active:scale-95 shadow-2xs whitespace-nowrap ${
                   totals.totalItemsCount > 0
                     ? 'bg-amber-500 hover:bg-amber-400 text-black border-amber-400/90 ring-1 ring-amber-400/40 cursor-pointer'
-                    : 'bg-card text-text/30 border-border/40 cursor-not-allowed opacity-50'
+                    : 'bg-card text-text/40 border-border/40 cursor-not-allowed opacity-60'
                 }`}
               >
-                <Zap className="h-4 w-4 fill-current text-black shrink-0" />
+                <Zap className={`h-4 w-4 fill-current shrink-0 ${totals.totalItemsCount > 0 ? 'text-black' : 'text-current'}`} aria-hidden="true" />
                 <span className="hidden md:inline font-black whitespace-nowrap">
                   {language === 'th' ? 'จ่ายด่วน' : 'Quick-Pay'}
                 </span>
@@ -531,26 +535,29 @@ export const PosScreen: React.FC = () => {
                   setIsBulkAddModalOpen(true);
                 }}
                 title={language === 'th' ? 'นำเข้าบาร์โค้ดแบบกลุ่ม' : 'Bulk Barcode Import'}
+                aria-label={language === 'th' ? 'นำเข้าบาร์โค้ดแบบกลุ่ม' : 'Bulk Barcode Import'}
                 className="min-h-[44px] min-w-[44px] px-2.5 rounded-xl bg-card hover:bg-background border-crisp border border-border text-text/70 hover:text-text transition-colors cursor-pointer flex items-center justify-center shrink-0 active:scale-95 shadow-2xs"
               >
-                <Clipboard className="h-4 w-4" />
+                <Clipboard className="h-4 w-4" aria-hidden="true" />
               </button>
 
               {/* Keyboard Nav Toggle (44px+ touch target) */}
               <button
                 type="button"
+                aria-pressed={isKeyboardNavEnabled}
                 onClick={() => {
                   playScannerSound('click');
                   updateConfig({ hardware: { ...config.hardware, keyboardFocusCapture: !isKeyboardNavEnabled } });
                 }}
                 title={language === 'th' ? 'สลับเปิด-ปิดระบบควบคุมด้วยคีย์บอร์ด' : 'Toggle Keyboard Navigation'}
+                aria-label={language === 'th' ? 'สลับเปิด-ปิดระบบควบคุมด้วยคีย์บอร์ด' : 'Toggle Keyboard Navigation'}
                 className={`min-h-[44px] min-w-[44px] px-2.5 rounded-xl border-crisp border transition-colors cursor-pointer flex items-center justify-center shrink-0 active:scale-95 shadow-2xs ${
                   isKeyboardNavEnabled 
                     ? 'bg-primary/10 border-primary/30 text-primary' 
                     : 'bg-card hover:bg-background border-border text-text/40 hover:text-text/70'
                 }`}
               >
-                <Keyboard className="h-4 w-4" />
+                <Keyboard className="h-4 w-4" aria-hidden="true" />
               </button>
 
               {/* Hardware Scanner Status & Simulator Launcher (44px+ touch targets) */}
@@ -559,6 +566,7 @@ export const PosScreen: React.FC = () => {
                   type="button"
                   onClick={() => setIsScannerModalOpen(true)}
                   title={language === 'th' ? 'เครื่องสแกนบาร์โค้ดฮาร์ดแวร์ & ตัวจำลอง' : 'Hardware Barcode Scanner & Simulator'}
+                  aria-label={language === 'th' ? 'เครื่องสแกนบาร์โค้ดฮาร์ดแวร์และตัวจำลอง' : 'Hardware Barcode Scanner & Simulator'}
                   className="min-h-[40px] min-w-[44px] px-2 hover:bg-background text-text/70 hover:text-text flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer rounded-lg transition-all"
                 >
                   <div className="relative flex items-center justify-center">
@@ -595,6 +603,17 @@ export const PosScreen: React.FC = () => {
 
                 <button
                   type="button"
+                  role="switch"
+                  aria-checked={isScannerEnabled}
+                  aria-label={
+                    isScannerEnabled
+                      ? language === 'th'
+                        ? 'หยุดเครื่องสแกนบาร์โค้ดชั่วคราว'
+                        : 'Pause scanner listener'
+                      : language === 'th'
+                      ? 'เปิดใช้งานเครื่องสแกนบาร์โค้ด'
+                      : 'Activate scanner listener'
+                  }
                   onClick={() => {
                     playScannerSound('click');
                     setIsScannerEnabled(!isScannerEnabled);
@@ -634,20 +653,27 @@ export const PosScreen: React.FC = () => {
                   </div>
                 </button>
               </div>
+              </div>
             </div>
 
             {/* Direct Barcode Quick Scan Input Row (44px+ touch targets) */}
             <form onSubmit={handleBarcodeSubmit} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 w-full">
               <div className="relative min-w-0">
                 <input
+                  id="pos-barcode-input"
+                  name="barcode"
                   type="text"
                   value={barcodeInput}
                   onChange={(e) => setBarcodeInput(e.target.value)}
                   placeholder={language === 'th' ? 'สแกน / กรอกรหัสบาร์โค้ดสินค้า...' : 'Scan / Enter Product Barcode...'}
                   aria-label={language === 'th' ? 'สแกนหรือกรอกรหัสบาร์โค้ดสินค้า' : 'Scan or enter product barcode'}
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   className="w-full min-h-[44px] rounded-xl border-crisp border border-border bg-card text-base sm:text-xs pl-9 pr-3 py-1 font-mono text-text placeholder-text/40 focus:outline-none focus:ring-2 focus:ring-primary transition-colors"
                 />
-                <Barcode className="h-4 w-4 text-text/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Barcode className="h-4 w-4 text-text/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
               </div>
               <button
                 type="submit"

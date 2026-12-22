@@ -207,13 +207,15 @@ export const KitchenDisplayScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsMuted(!isMuted)}
-            className={`min-h-[42px] px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs ${
+            aria-label={isMuted ? (language === 'th' ? 'เปิดเสียงเตือนครัว' : 'Unmute kitchen alert') : (language === 'th' ? 'ปิดเสียงเตือนครัว' : 'Mute kitchen alert')}
+            aria-pressed={!isMuted}
+            className={`min-h-[44px] min-w-[44px] px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs ${
               isMuted
                 ? 'bg-card border-border text-brand-text-secondary hover:text-text'
                 : 'bg-primary/10 border-primary/30 text-primary'
             }`}
           >
-            {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+            {isMuted ? <VolumeX className="h-4 w-4" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
             <span className="hidden sm:inline">
               {isMuted ? (language === 'th' ? 'ปิดเสียง' : 'Muted') : (language === 'th' ? 'เปิดเสียงเตือน' : 'Audio Alert')}
             </span>
@@ -222,9 +224,10 @@ export const KitchenDisplayScreen: React.FC = () => {
           <button
             type="button"
             onClick={loadOrders}
-            className="min-h-[42px] px-3.5 rounded-xl border border-border bg-card hover:bg-background text-text text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
+            aria-label={language === 'th' ? 'รีเฟรชรายการออเดอร์ในครัว' : 'Refresh kitchen tickets'}
+            className="min-h-[44px] min-w-[44px] px-3.5 rounded-xl border border-border bg-card hover:bg-background text-text text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs"
           >
-            <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin text-primary' : 'text-text/60'}`} />
+            <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin text-primary' : 'text-text/60'}`} aria-hidden="true" />
             <span className="hidden sm:inline">{language === 'th' ? 'รีเฟรช' : 'Refresh'}</span>
           </button>
         </div>
@@ -233,7 +236,7 @@ export const KitchenDisplayScreen: React.FC = () => {
       {/* Filter Tabs & Search Row */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         {/* Status Segmented Buttons */}
-        <div className="flex items-center gap-1.5 p-1 bg-card rounded-xl border border-border overflow-x-auto no-scrollbar">
+        <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-card rounded-xl border border-border">
           {[
             { id: 'active', label: language === 'th' ? 'ออเดอร์ในครัว' : 'Active Kitchen', count: activeTickets.length },
             { id: 'preparing', label: language === 'th' ? 'กำลังปรุง' : 'Cooking', count: orders.filter((o) => kdsStates[o.id]?.status === 'preparing').length },
@@ -245,8 +248,9 @@ export const KitchenDisplayScreen: React.FC = () => {
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={isSel}
                 onClick={() => setFilterTab(tab.id as any)}
-                className={`py-2 px-3.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-2 ${
+                className={`min-h-[40px] sm:min-h-[38px] py-2 px-3 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                   isSel
                     ? 'bg-primary text-primary-foreground shadow-2xs'
                     : 'text-text/70 hover:text-text hover:bg-background'
@@ -267,13 +271,16 @@ export const KitchenDisplayScreen: React.FC = () => {
 
         {/* Ticket Search */}
         <div className="relative w-full md:w-64">
-          <Search className="h-4 w-4 text-brand-text-secondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="h-4 w-4 text-brand-text-secondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
           <input
-            type="text"
+            id="kds-ticket-search"
+            name="kdsSearch"
+            type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label={language === 'th' ? 'ค้นหาเลขบิลหรือเมนูในครัว' : 'Filter kitchen ticket or item'}
             placeholder={language === 'th' ? 'ค้นหาเลขบิล หรือเมนู...' : 'Filter ticket or item...'}
-            className="w-full h-10 pl-9 pr-3 rounded-xl border border-border bg-card text-xs text-text placeholder-text/40 focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full min-h-[44px] h-11 pl-9 pr-3 rounded-xl border border-border bg-card text-base sm:text-xs text-text placeholder-text/40 focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
       </div>

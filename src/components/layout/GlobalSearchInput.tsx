@@ -534,8 +534,14 @@ export const GlobalSearchInput: React.FC<GlobalSearchInputProps> = ({
 
         <input
           ref={inputRef}
-          type="text"
+          type="search"
           id="global-top-search-input"
+          name="globalSearch"
+          aria-label={
+            language === 'th'
+              ? 'ค้นหาสินค้า ลูกค้า หรือการตั้งค่า'
+              : 'Search products, customers, or settings'
+          }
           value={query}
           onFocus={() => setIsOpen(true)}
           onChange={(e) => {
@@ -551,7 +557,9 @@ export const GlobalSearchInput: React.FC<GlobalSearchInputProps> = ({
           }
           className="w-full py-1.5 md:py-2 text-xs text-text placeholder:text-brand-text-secondary bg-transparent focus:outline-hidden font-medium"
           autoComplete="off"
-          spellCheck="false"
+          autoCorrect="off"
+          autoCapitalize="none"
+          spellCheck={false}
         />
 
         {/* Clear Button / Shortcut indicator */}
@@ -560,6 +568,7 @@ export const GlobalSearchInput: React.FC<GlobalSearchInputProps> = ({
             <button
               type="button"
               id="global-search-clear-btn"
+              aria-label={language === 'th' ? 'ล้างคำค้นหา' : 'Clear search'}
               onClick={() => {
                 setQuery('');
                 setSelectedIndex(0);

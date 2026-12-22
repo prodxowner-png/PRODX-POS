@@ -90,14 +90,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: t.nav.inventory,
       icon: Boxes,
       color: 'emerald',
-      shortcut: 'F4',
+      shortcut: 'F5',
     },
     {
       id: 'shift',
       label: t.nav.shift,
       icon: Banknote,
       color: 'amber',
-      shortcut: 'F5',
+      shortcut: 'F4',
     },
     {
       id: 'customers',

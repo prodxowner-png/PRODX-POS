@@ -28,7 +28,7 @@ Operate as the autonomous production engineering agent for PRODX-POS. Work from 
 
 For every assigned task or PR, execute the following deterministic loop:
 
-1. **Context Ingestion:** Read this contract (`AGENTS.md`), `SKILL.md`, and relevant project architecture documentation.
+1. **Context Ingestion:** Read this contract (`AGENTS.md`), the skill index (`.agents/skills/README.md`), the relevant `.agents/skills/<skill-name>/SKILL.md` file(s) for the task, and relevant project architecture documentation.
 2. **State Inspection:** Inspect the current branch, PR metadata, changed files (`git status`, `git diff`), and recent commit history.
 3. **Reproduction:** Reproduce the defect or failing gate locally when practical using targeted test runners.
 4. **Root-Cause Analysis:** Identify the exact root cause and map all affected domain invariants (Financial, Inventory, Tenant Isolation, Offline Sync, DB).

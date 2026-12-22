@@ -1,6 +1,6 @@
 import type { Express, Request, Response } from 'express';
 import type { CheckoutRequest } from '../../src/adapters/types';
-import { createCheckoutService, CheckoutConflictError, CheckoutAuthorizationError } from '../transactions/checkout-service';
+import { createCheckoutService, CheckoutConflictError, CheckoutAuthorizationError, CheckoutPaymentProviderUnavailableError } from '../transactions/checkout-service';
 import { assertCheckoutRequest, CheckoutValidationError, hasCheckoutDiscount } from '../transactions/checkout-validation';
 import { requirePermission } from './createApp';
 import type { TransactionalSqlExecutor } from '../db/transaction';
@@ -37,6 +37,7 @@ export const registerCheckoutRoute = (app: Express, db: TransactionalSqlExecutor
       if (error instanceof CheckoutValidationError) { response.status(400).json({ error:{code:error.code,message:error.message,requestId:request.id} }); return; }
       if (error instanceof CheckoutAuthorizationError) { response.status(error.code === 'DISCOUNT_SUPERVISOR_APPROVAL_REQUIRED' ? 403 : 409).json({ error:{code:error.code,message:'Supervisor approval is required and must match the current checkout and store policy.',requestId:request.id} }); return; }
       if (error instanceof CheckoutConflictError) { response.status(409).json({ error:{code:error.code,message:error.message,requestId:request.id} }); return; }
+      if (error instanceof CheckoutPaymentProviderUnavailableError) { response.status(503).json({ error:{code:error.code,message:error.message,requestId:request.id} }); return; }
       throw error;
     }
   });

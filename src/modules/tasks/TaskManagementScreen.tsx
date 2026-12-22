@@ -167,35 +167,39 @@ export default function TaskManagementScreen() {
             </h2>
             <form onSubmit={handleAddTask} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-text/60 ml-1">{isThai ? 'หัวข้องาน' : 'Task Title'}</label>
+                <label htmlFor="task-title-input" className="text-xs font-bold text-text/60 ml-1">{isThai ? 'หัวข้องาน' : 'Task Title'}</label>
                 <input
+                  id="task-title-input"
+                  name="taskTitle"
                   type="text"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder={isThai ? 'จะทำอะไรดี?' : 'What needs to be done?'}
-                  className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm focus:outline-hidden focus:ring-2 focus:ring-cta transition-all placeholder:text-brand-text-secondary"
+                  className="w-full min-h-[44px] bg-background border border-border rounded-xl px-4 py-3 text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-cta transition-all placeholder:text-brand-text-secondary"
                   required
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-text/60 ml-1">{isThai ? 'รายละเอียด (ระบุหรือไม่ก็ได้)' : 'Description (Optional)'}</label>
+                <label htmlFor="task-desc-input" className="text-xs font-bold text-text/60 ml-1">{isThai ? 'รายละเอียด (ระบุหรือไม่ก็ได้)' : 'Description (Optional)'}</label>
                 <textarea
+                  id="task-desc-input"
+                  name="taskDescription"
                   value={newDesc}
                   onChange={(e) => setNewDesc(e.target.value)}
                   placeholder={isThai ? 'โน้ตเพิ่มเติม...' : 'Add some notes...'}
-                  className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm focus:outline-hidden focus:ring-2 focus:ring-cta transition-all min-h-[100px] resize-none placeholder:text-brand-text-secondary"
+                  className="w-full bg-background border border-border rounded-xl px-4 py-3 text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-cta transition-all min-h-[100px] resize-none placeholder:text-brand-text-secondary"
                 />
               </div>
               <button
                 type="submit"
                 disabled={isAdding || !newTitle.trim()}
-                className="w-full bg-cta hover:bg-cta/90 disabled:opacity-50 text-cta-foreground font-bold py-3.5 px-6 rounded-2xl transition-all shadow-lg shadow-cta/20 flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                className="w-full min-h-[44px] bg-cta hover:bg-cta-hover disabled:opacity-50 text-cta-text font-bold py-3.5 px-6 rounded-2xl transition-all shadow-lg shadow-cta/20 flex items-center justify-center gap-2 cursor-pointer active:scale-95"
               >
                 {isAdding ? (
-                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
                 ) : (
                   <>
-                    <Plus className="w-5 h-5" />
+                    <Plus className="w-5 h-5" aria-hidden="true" />
                     <span>{isThai ? 'บันทึกงาน' : 'Save Task'}</span>
                   </>
                 )}
@@ -205,29 +209,33 @@ export default function TaskManagementScreen() {
 
           <section className="bg-card p-6 rounded-3xl border border-border border-crisp shadow-sm space-y-6">
             <h2 className="text-sm font-black text-brand-text-secondary uppercase tracking-widest flex items-center gap-2">
-              <Filter className="w-4 h-4 text-brand-text-accent" />
+              <Filter className="w-4 h-4 text-brand-text-accent" aria-hidden="true" />
               {isThai ? 'ตัวกรอง' : 'Filter & Search'}
             </h2>
             <div className="space-y-4">
               <div className="relative">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-brand-text-secondary" />
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-brand-text-secondary" aria-hidden="true" />
                 <input
-                  type="text"
+                  id="task-search-input"
+                  name="taskSearch"
+                  type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  aria-label={isThai ? 'ค้นหางาน' : 'Search tasks'}
                   placeholder={isThai ? 'ค้นหางาน...' : 'Search tasks...'}
-                  className="w-full bg-background border border-border rounded-xl pl-10 pr-4 py-2.5 text-xs focus:outline-hidden focus:ring-1 focus:ring-cta"
+                  className="w-full min-h-[44px] bg-background border border-border rounded-xl pl-10 pr-4 py-2.5 text-base sm:text-xs focus:outline-hidden focus:ring-1 focus:ring-cta"
                 />
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {(['all', 'active', 'completed'] as const).map((f) => (
                   <button
                     key={f}
+                    type="button"
                     onClick={() => setFilter(f)}
-                    className={`py-2 px-1 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all border ${
+                    className={`min-h-[44px] py-2 px-1 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all border cursor-pointer ${
                       filter === f
                         ? 'bg-primary text-primary-foreground border-primary'
-                        : 'bg-background text-text/60 border-border hover:bg-accent'
+                        : 'bg-background text-text/60 border-border hover:bg-card-hover'
                     }`}
                   >
                     {isThai
