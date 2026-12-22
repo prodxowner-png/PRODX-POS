@@ -424,7 +424,9 @@ const MainApplication: React.FC = () => {
               hideMode="denied-card"
               onRedirectToPos={() => setCurrentRoute('pos')}
             >
-              <InfrastructureDashboard />
+              <React.Suspense fallback={<div className="flex-1 flex items-center justify-center"><Loader2 className="animate-spin text-primary h-10 w-10" /></div>}>
+                <InfrastructureDashboard />
+              </React.Suspense>
             </RbacGuard>
           </ErrorBoundary>
         )}
@@ -465,7 +467,7 @@ const MainApplication: React.FC = () => {
       <DevPerformanceOverlay />
 
       {/* Gemini AI Front-End Assistant Widget */}
-      <FrontendAssistant />
+      <FrontendAssistant currentRoute={currentRoute} />
     </>
   );
 };

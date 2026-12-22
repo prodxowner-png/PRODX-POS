@@ -70,7 +70,7 @@ export const TerminalScopeBar: React.FC<TerminalScopeBarProps> = ({
     <div className="space-y-2.5">
       {/* Compact Reference Pill Bar */}
       <div className="rounded-2xl border border-brand-border bg-brand-surface-muted/85 px-2 py-1.5 flex flex-wrap items-center justify-between gap-1.5 shadow-2xs">
-        <div className="flex flex-wrap items-center gap-1 min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
           <button
             type="button"
             aria-expanded={showDrawer}
@@ -81,10 +81,10 @@ export const TerminalScopeBar: React.FC<TerminalScopeBarProps> = ({
                 ? `${organizationContext.organizationName} · ${organizationContext.branchName}`
                 : undefined
             }
-            className="min-h-[44px] px-2.5 py-1.5 rounded-xl hover:bg-brand-surface-hover text-xs font-bold text-brand-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta transition-colors inline-flex items-center gap-1.5 min-w-0 max-w-full cursor-pointer"
+            className="min-h-[44px] px-2.5 py-1.5 rounded-xl border border-brand-border/60 bg-brand-surface/75 hover:bg-brand-surface-hover text-xs font-bold text-brand-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta transition-colors inline-flex items-center gap-1.5 min-w-0 max-w-full cursor-pointer"
           >
             <Store className="w-3.5 h-3.5 text-brand-text-accent shrink-0" aria-hidden="true" />
-            <span className="truncate max-w-[140px] sm:max-w-[160px]">{branchLabel}</span>
+            <span className="truncate max-w-[140px] sm:max-w-[165px]">{branchLabel}</span>
             <ChevronDown
               className={`w-3.5 h-3.5 text-brand-text-secondary shrink-0 transition-transform duration-200 ${
                 showDrawer ? 'rotate-180' : ''
@@ -93,16 +93,12 @@ export const TerminalScopeBar: React.FC<TerminalScopeBarProps> = ({
             />
           </button>
 
-          <span className="text-brand-border-strong select-none" aria-hidden="true">
-            |
-          </span>
-
           <button
             type="button"
             aria-expanded={showDrawer}
             aria-controls={DRAWER_ID}
             onClick={onToggleExpand}
-            className="min-h-[44px] px-2.5 py-1.5 rounded-xl hover:bg-brand-surface-hover text-xs font-mono font-black tabular-nums text-brand-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta transition-colors inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+            className="min-h-[44px] px-2.5 py-1.5 rounded-xl border border-brand-border/60 bg-brand-surface/75 hover:bg-brand-surface-hover text-xs font-mono font-black tabular-nums text-brand-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta transition-colors inline-flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
           >
             <Monitor className="w-3.5 h-3.5 text-brand-text-secondary shrink-0" aria-hidden="true" />
             <span>{terminalLabel}</span>
@@ -117,12 +113,12 @@ export const TerminalScopeBar: React.FC<TerminalScopeBarProps> = ({
 
         {/* Status Badge */}
         {terminalReady ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-success/30 bg-success-subtle px-2.5 py-1 text-[11px] font-black text-success-text shrink-0">
+          <span className="inline-flex items-center gap-1 rounded-full border border-success/30 bg-success-subtle px-2.5 py-1 text-[11px] font-black text-success-text shrink-0 whitespace-nowrap">
             <CheckCircle2 className="w-3.5 h-3.5 text-success shrink-0" aria-hidden="true" />
             <span>{isThai ? 'พร้อมใช้งาน' : 'Ready'}</span>
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning-subtle px-2.5 py-1 text-[11px] font-black text-warning-text shrink-0">
+          <span className="inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning-subtle px-2.5 py-1 text-[11px] font-black text-warning-text shrink-0 whitespace-nowrap">
             <Building2 className="w-3.5 h-3.5 text-warning shrink-0" aria-hidden="true" />
             <span>{isThai ? 'เลือกจุดขาย' : 'Setup'}</span>
           </span>
@@ -168,9 +164,9 @@ export const TerminalScopeBar: React.FC<TerminalScopeBarProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            {/* Organization Select */}
-            <div className="space-y-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {/* Organization Select (Full-width row to prevent option text clipping inside narrow auth cards) */}
+            <div className="space-y-1 sm:col-span-2">
               <label
                 htmlFor="terminal-scope-org"
                 className="text-xs font-black uppercase text-brand-text-secondary flex items-center justify-between cursor-pointer"
@@ -186,7 +182,7 @@ export const TerminalScopeBar: React.FC<TerminalScopeBarProps> = ({
                 value={selectedOrgId}
                 onChange={(e) => onOrganizationChange(e.target.value)}
                 disabled={isFetching || isInitialLoading}
-                className="w-full min-h-[44px] bg-brand-surface border-2 border-brand-border-strong rounded-xl px-2.5 py-2 text-base sm:text-sm font-bold text-brand-text outline-none focus:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta transition-all disabled:opacity-50"
+                className="w-full min-h-[44px] bg-brand-surface border-2 border-brand-border-strong rounded-xl px-3 py-2 text-base sm:text-sm font-bold text-brand-text outline-none focus:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta transition-all disabled:opacity-50"
               >
                 <option value="">{isThai ? '-- เลือกองค์กร --' : '-- Select Org --'}</option>
                 {orgs.map((o) => (
@@ -214,7 +210,7 @@ export const TerminalScopeBar: React.FC<TerminalScopeBarProps> = ({
                 value={selectedBranchId}
                 onChange={(e) => onBranchChange(e.target.value)}
                 disabled={!isOrgValid || isFetching || isInitialLoading}
-                className="w-full min-h-[44px] bg-brand-surface border-2 border-brand-border-strong rounded-xl px-2.5 py-2 text-base sm:text-sm font-bold text-brand-text outline-none focus:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta transition-all disabled:opacity-50"
+                className="w-full min-h-[44px] bg-brand-surface border-2 border-brand-border-strong rounded-xl px-3 py-2 text-base sm:text-sm font-bold text-brand-text outline-none focus:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta transition-all disabled:opacity-50"
               >
                 <option value="">{isThai ? '-- เลือกสาขา --' : '-- Select Branch --'}</option>
                 {branches.map((b) => (
@@ -242,7 +238,7 @@ export const TerminalScopeBar: React.FC<TerminalScopeBarProps> = ({
                 value={selectedTerminalId}
                 onChange={(e) => onTerminalChange(e.target.value)}
                 disabled={!isBranchValid || isFetching || isInitialLoading}
-                className="w-full min-h-[44px] bg-brand-surface border-2 border-brand-border-strong rounded-xl px-2.5 py-2 text-base sm:text-sm font-bold text-brand-text outline-none focus:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta transition-all disabled:opacity-50"
+                className="w-full min-h-[44px] bg-brand-surface border-2 border-brand-border-strong rounded-xl px-3 py-2 text-base sm:text-sm font-bold text-brand-text outline-none focus:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta transition-all disabled:opacity-50"
               >
                 <option value="">{isThai ? '-- เลือกเครื่อง POS --' : '-- Select Register --'}</option>
                 {terminals.map((t) => (

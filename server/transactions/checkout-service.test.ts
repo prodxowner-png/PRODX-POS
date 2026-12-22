@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { CheckoutRequest } from '../../src/adapters/types';
-import { CheckoutAuthorizationError, CheckoutConflictError, CheckoutValidationError, checkoutAuthorizationFingerprint, checkoutFingerprint, createCheckoutService } from './checkout-service';
+import { CheckoutAuthorizationError, CheckoutConflictError, CheckoutPaymentProviderUnavailableError, CheckoutValidationError, checkoutAuthorizationFingerprint, checkoutFingerprint, createCheckoutService } from './checkout-service';
 import type { SqlQueryExecutor, TransactionalSqlExecutor } from '../db/transaction';
 
 const request=(overrides:Partial<CheckoutRequest>={}):CheckoutRequest=>({idempotencyKey:'unit-1',storeId:'store-1',registerId:'register-1',cashierId:'user-1',items:[{lineId:'line-1',product:{id:'product-1',storeId:'store-1',sku:'SKU-1',barcode:'BAR-1',name:'Product',categoryId:'cat-1',price:{amountInCents:1000,currency:'THB'},costPrice:{amountInCents:500,currency:'THB'},taxRateBps:0,currentStock:10,reorderPoint:1,unitOfMeasure:'each'},quantity:2,unitPrice:{amountInCents:1000,currency:'THB'},discountBps:0,lineSubtotal:{amountInCents:2000,currency:'THB'},lineTax:{amountInCents:0,currency:'THB'},lineTotal:{amountInCents:2000,currency:'THB'}}],totals:{grossSubtotal:{amountInCents:2000,currency:'THB'},itemDiscounts:{amountInCents:0,currency:'THB'},orderDiscount:{amountInCents:0,currency:'THB'},netSubtotal:{amountInCents:2000,currency:'THB'},totalTax:{amountInCents:0,currency:'THB'},grandTotal:{amountInCents:2000,currency:'THB'},totalItemsCount:2},payments:[{id:'payment-1',method:'cash',amount:{amountInCents:2000,currency:'THB'},tenderedCash:{amountInCents:2000,currency:'THB'},changeGiven:{amountInCents:0,currency:'THB'},timestamp:'2026-09-14T00:00:00.000Z'}],...overrides});
@@ -13,6 +13,45 @@ test('rejects client grand-total tampering before financial writes',async()=>{co
 test('rejects a grand-total currency mismatch before financial writes',async()=>{const q:string[]=[];const service=createCheckoutService(baseDb(q));await assert.rejects(service.checkout(request({totals:{...request().totals,grandTotal:{amountInCents:2000,currency:'USD'}}})),/Grand total currency/);assert.equal(q.some(x=>/^INSERT|^UPDATE/.test(x.trimStart())),false);});
 test('rejects payment currency mismatch and malformed cash',async()=>{const db=baseDb();await assert.rejects(createCheckoutService(db).checkout(request({payments:[{...request().payments[0],amount:{amountInCents:2000,currency:'USD'}}]})),/Payment currency/);await assert.rejects(createCheckoutService(db).checkout(request({payments:[{...request().payments[0],tenderedCash:{amountInCents:2100,currency:'THB'},changeGiven:{amountInCents:0,currency:'THB'}}]})),/Cash tender/);});
 test('rejects tendered cash and change currency mismatches before financial writes',async()=>{const q:string[]=[];const service=createCheckoutService(baseDb(q));const payment=request().payments[0];await assert.rejects(service.checkout(request({payments:[{...payment,tenderedCash:{amountInCents:2000,currency:'USD'}}]})),/Tendered cash currency/);await assert.rejects(service.checkout(request({payments:[{...payment,changeGiven:{amountInCents:0,currency:'USD'}}]})),/Change given currency/);assert.equal(q.some(x=>/^INSERT|^UPDATE/.test(x.trimStart())),false);});
+
+test('rejects card and QR checkout until a verified provider is configured, before shift or financial writes', async () => {
+ const queries: string[] = [];
+ const service = createCheckoutService(baseDb(queries));
+ const base = request();
+ for (const method of ['card', 'qr_digital'] as const) {
+  const payment = { id: base.payments[0].id, method, amount: base.payments[0].amount, timestamp: base.payments[0].timestamp };
+  await assert.rejects(
+   service.checkout(request({ payments: [payment] })),
+   (error: unknown) => error instanceof CheckoutPaymentProviderUnavailableError && error.code === 'PAYMENT_PROVIDER_NOT_CONFIGURED',
+  );
+ }
+ assert.equal(queries.filter((sql) => sql.includes('FROM prodx_orders')).length, 2);
+ assert.equal(queries.some((sql) => sql.includes('FROM prodx_shifts')), false);
+ assert.equal(queries.some((sql) => /^(INSERT|UPDATE|DELETE)/i.test(sql.trimStart())), false);
+});
+
+test('returns an exact previously committed non-cash checkout replay before the provider gate', async () => {
+ const base = request();
+ const payload = request({ payments: [{ id: base.payments[0].id, method: 'card', amount: base.payments[0].amount, timestamp: base.payments[0].timestamp }] });
+ const committedAt = new Date('2026-12-01T00:00:00.000Z');
+ const order = {
+  id: 'existing-card-order', order_number: 'ORD-EXISTING', idempotency_key: payload.idempotencyKey,
+  idempotency_payload_hash: checkoutFingerprint(payload), store_id: payload.storeId,
+  register_id: payload.registerId, cashier_id: payload.cashierId, currency: 'THB', status: 'server_confirmed',
+  gross_subtotal_amount: '20.00', item_discounts_amount: '0.00', order_discount_amount: '0.00',
+  net_subtotal_amount: '20.00', total_tax_amount: '0.00', grand_total_amount: '20.00', total_items_count: 2,
+  server_committed_at: committedAt, created_at: committedAt,
+ };
+ const db = executor(async <T extends Record<string, unknown>>(sql: string) => {
+  if (sql.includes('FROM prodx_orders')) return rows([order]) as { rows: T[] };
+  if (sql.includes('SELECT oi.*')) return rows([]) as { rows: T[] };
+  if (sql.includes('SELECT id,method')) return rows([]) as { rows: T[] };
+  throw new Error(`unexpected query: ${sql}`);
+ });
+ const response = await createCheckoutService(db).checkout(payload);
+ assert.equal(response.idempotencyCached, true);
+ assert.equal(response.order.id, 'existing-card-order');
+});
 test('requires idempotency key and positive items',async()=>{const db=baseDb();await assert.rejects(createCheckoutService(db).checkout(request({idempotencyKey:'   '})),(e:unknown)=>e instanceof CheckoutValidationError);await assert.rejects(createCheckoutService(db).checkout(request({items:[]})),(e:unknown)=>e instanceof CheckoutValidationError);});
 test('rejects idempotency keys beyond the database authorization contract before opening a transaction',async()=>{let transactionStarted=false;const db:TransactionalSqlExecutor={query:async()=>({rows:[]}),transaction:async(work)=>{transactionStarted=true;return work({query:async()=>({rows:[]})});}};await assert.rejects(createCheckoutService(db).checkout(request({idempotencyKey:'k'.repeat(257)})),(error:unknown)=>error instanceof CheckoutValidationError && /256 characters/.test(error.message));assert.equal(transactionStarted,false);});
 test('preserves transaction failures for rollback',async()=>{const db:TransactionalSqlExecutor={query:async()=>({rows:[]}),transaction:async()=>{throw new Error('db failure');}};await assert.rejects(createCheckoutService(db).checkout(request()),/db failure/);});

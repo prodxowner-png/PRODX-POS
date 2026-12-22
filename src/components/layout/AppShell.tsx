@@ -171,7 +171,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           aria-label="Mobile Quick Navigation"
           className={`${
             currentRoute === 'pos' ? 'hidden md:landscape:flex lg:hidden' : 'flex lg:hidden'
-          } h-14 bg-card/95 backdrop-blur-md border-t border-border px-2 items-center justify-around shrink-0 z-20`}
+          } min-h-14 pb-[env(safe-area-inset-bottom,0px)] bg-card/95 backdrop-blur-md border-t border-border px-2 items-center justify-around shrink-0 z-20`}
         >
           {(
             [

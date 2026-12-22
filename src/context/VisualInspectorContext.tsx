@@ -36,14 +36,14 @@ export const VisualInspectorProvider: React.FC<{ children: React.ReactNode }> = 
     <VisualInspectorContext.Provider value={{ isInspectorActive, toggleInspector, setInspectorActive }}>
       {children}
       {isInspectorActive && (
-        <div className="fixed bottom-3 right-3 z-50 bg-destructive text-destructive-foreground px-4 py-2 rounded-xl shadow-2xl border border-destructive-foreground/30 flex items-center gap-3 font-mono text-xs animate-bounce">
-          <div className="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-ping" />
+        <div className="fixed bottom-11 right-3 z-50 bg-danger text-brand-on-solid px-4 py-2 rounded-xl shadow-2xl border border-white/30 flex items-center gap-3 font-mono text-xs animate-bounce">
+          <div className="w-2.5 h-2.5 rounded-full bg-warning animate-ping" />
           <span className="font-bold">VISUAL INSPECTOR ACTIVE</span>
           <span className="text-[10px] opacity-80">(1px dashed flex/absolute/relative outlines)</span>
           <button
             type="button"
             onClick={() => setIsInspectorActive(false)}
-            className="ml-2 bg-background/20 hover:bg-background/40 px-2 py-0.5 rounded text-[10px] font-sans font-bold transition-colors"
+            className="ml-2 bg-black/20 hover:bg-black/40 px-2 py-0.5 rounded text-[10px] font-sans font-bold transition-colors cursor-pointer"
           >
             Turn Off
           </button>
