@@ -1,4 +1,5 @@
 import React from 'react';
+import { ProdxVectorMark } from '../../components/common/ProdxLogo';
 
 interface PosTerminalIllustrationProps {
   className?: string;
@@ -20,12 +21,7 @@ export const PosTerminalIllustration: React.FC<PosTerminalIllustrationProps> = (
       {/* Brand & Headline */}
       <div className="space-y-4 max-w-lg z-10">
         <div className="flex items-center gap-3">
-          <div
-            aria-hidden="true"
-            className="w-11 h-11 rounded-2xl bg-cta text-cta-text flex items-center justify-center font-black text-2xl shadow-md"
-          >
-            P
-          </div>
+          <ProdxVectorMark size={44} className="rounded-2xl shadow-md" />
           <div>
             <div className="text-xl font-black text-brand-text tracking-tight">
               PRODX <span className="text-brand-text-accent">POS</span>
