@@ -85,10 +85,19 @@ const EXPECTED_37_TENANT_SENSITIVE_RLS_TABLES = [
   'prodx_voids',
 ] as const;
 
+const EXPECTED_38_TENANT_SENSITIVE_RLS_TABLES = [
+  ...EXPECTED_37_TENANT_SENSITIVE_RLS_TABLES,
+  'prodx_payment_webhook_integrity_events',
+].sort();
+
 const EXPECTED_1_FORCE_RLS_TABLES = ['prodx_discount_policies'] as const;
 const EXPECTED_2_FORCE_RLS_TABLES = [
   ...EXPECTED_1_FORCE_RLS_TABLES,
   'prodx_payment_webhook_events',
+] as const;
+const EXPECTED_3_FORCE_RLS_TABLES = [
+  ...EXPECTED_2_FORCE_RLS_TABLES,
+  'prodx_payment_webhook_integrity_events',
 ] as const;
 
 const EXPECTED_4_IMMUTABLE_TRIGGERS = [
@@ -101,6 +110,11 @@ const EXPECTED_5_IMMUTABLE_TRIGGERS = [
   ...EXPECTED_4_IMMUTABLE_TRIGGERS,
   'prodx_payment_webhook_events_no_delete_guard',
 ] as const;
+const EXPECTED_7_IMMUTABLE_TRIGGERS = [
+  ...EXPECTED_5_IMMUTABLE_TRIGGERS,
+  'prodx_payment_webhook_integrity_events_immutable_guard',
+  'prodx_payment_webhook_integrity_events_no_truncate_guard',
+] as const;
 
 const workflowPath = join(process.cwd(), '.github/workflows/postgres-recovery-drill.yml');
 const scriptPath = join(process.cwd(), 'scripts/verify-postgres-backup-restore.sh');
@@ -111,6 +125,10 @@ test('postgres-recovery-drill.yml verifies RLS across all 36 migration-backed te
   const script = readFileSync(scriptPath, 'utf8');
 
   assert.equal(EXPECTED_36_TENANT_SENSITIVE_RLS_TABLES.length, 36);
+  assert.equal(EXPECTED_37_TENANT_SENSITIVE_RLS_TABLES.length, 37);
+  assert.equal(EXPECTED_38_TENANT_SENSITIVE_RLS_TABLES.length, 38);
+  assert.equal(EXPECTED_3_FORCE_RLS_TABLES.length, 3);
+  assert.equal(EXPECTED_7_IMMUTABLE_TRIGGERS.length, 7);
   for (const tableName of EXPECTED_36_TENANT_SENSITIVE_RLS_TABLES) {
     const escaped = tableName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const occurrences = workflow.match(new RegExp(`'${escaped}'`, 'g')) ?? [];
@@ -145,11 +163,24 @@ test('postgres-recovery-drill.yml verifies RLS across all 36 migration-backed te
   assert.match(workflow, /rel\.oid\s*=\s*t\.tgrelid/i);
   assert.match(workflow, /rel\.relname\s*=\s*expected\.relname/i);
   assert.match(workflow, /version = '0065_payment_webhook_inbox_and_discount_force_rls'/);
+  assert.match(workflow, /version = '0066_payment_webhook_event_identity_integrity'/);
+  assert.match(workflow, /prodx_payment_webhook_integrity_events_immutable_guard/);
   assert.match(workflow, /'prodx_payment_webhook_events_no_delete_guard','prodx_payment_webhook_events'/);
+  assert.match(script, /version = '0066_payment_webhook_event_identity_integrity'/);
+  assert.match(script, /HAS_0066/);
+  assert.match(script, /prodx_payment_webhook_integrity_events_no_truncate_guard/);
   assert.match(workflow, /"rlsExpectedCoreTableCount":\s*\$\{rls_expected_count\}/);
   assert.match(workflow, /"unprotectedProdxTableCount":\s*0/);
   assert.match(workflow, /"forceRlsExpectedTableCount":\s*\$\{force_rls_expected_count\}/);
   assert.match(workflow, /"immutableTriggerExpectedCount":\s*\$\{immutable_trigger_expected_count\}/);
+  assert.match(workflow, /image: postgres:17/);
+  assert.match(workflow, /actions\/checkout@v4/);
+  assert.match(workflow, /Bootstrap role names required by restored RLS policies/);
+  assert.match(workflow, /CREATE ROLE %I NOLOGIN NOINHERIT NOBYPASSRLS/);
+  assert.match(workflow, /< db\/migrations\/0066_payment_webhook_event_identity_integrity\.sql/);
+  assert.match(script, /REPO_ROOT=/);
+  assert.match(script, /MIGRATION_0066_FILE/);
+  assert.match(script, /webhookIntegrityWriterVerified/);
 });
 
 test('postgres-recovery-drill.yml deletes raw database dump in always() cleanup and uploads only sanitized JSON report', () => {
@@ -190,6 +221,9 @@ test('verify-postgres-backup-restore.sh and runbook cover all 36 migration-backe
       `Expected script and runbook to reference immutable trigger ${triggerName}`,
     );
   }
+  assert.match(runbook, /--no-owner --no-acl/);
+  assert.match(runbook, /complete role\/credential backup/);
+  assert.match(runbook, /reapplies migration/);
 });
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -284,13 +318,20 @@ if (shouldRunPgIntegration) {
       });
 
       const sourcePool = new Pool({ connectionString: sourceUrl, max: 1 });
-      let has0062 = false;
+      let has0065 = false;
+      let has0066 = false;
       try {
         const migrationResult = await sourcePool.query<{ count: string }>(
           `SELECT count(*)::text AS count FROM public.prodx_schema_migrations
            WHERE version = '0065_payment_webhook_inbox_and_discount_force_rls'`,
         );
-        has0062 = Number(migrationResult.rows[0]?.count ?? 0) === 1;
+        has0065 = Number(migrationResult.rows[0]?.count ?? 0) === 1;
+        const migration0066Result = await sourcePool.query<{ count: string }>(
+          `SELECT count(*)::text AS count FROM public.prodx_schema_migrations
+           WHERE version = '0066_payment_webhook_event_identity_integrity'`,
+        );
+        has0066 = Number(migration0066Result.rows[0]?.count ?? 0) === 1;
+        assert.equal(has0066, has0065, 'migration 0066 requires migration 0065 and its webhook inbox');
         // Seed synthetic PII, secrets, financial transactions, inventory ledger, and supervisor authorization rows
         const orgId = '11111111-1111-4111-8111-111111111111';
         const storeId = '22222222-2222-4222-8222-222222222222';
@@ -414,7 +455,7 @@ if (shouldRunPgIntegration) {
           await sourcePool.query('ROLLBACK');
           throw err;
         }
-        if (has0062) {
+        if (has0065) {
           await sourcePool.query(
             `INSERT INTO public.prodx_payment_webhook_events (
                provider, provider_event_id, event_type, payload_sha256,
@@ -426,6 +467,22 @@ if (shouldRunPgIntegration) {
                $1, $2, $3, 'pi_secret_provider_ref_123', 'processed'
              )`,
             [orgId, storeId, paymentId],
+          );
+        }
+        if (has0066) {
+          await sourcePool.query(
+            `INSERT INTO public.prodx_payment_webhook_integrity_events (
+               event_row_id, organization_id, store_id, provider, provider_event_id,
+               stored_event_type, incoming_event_type,
+               stored_payload_sha256, incoming_payload_sha256,
+               stored_provider_reference, incoming_provider_reference
+             )
+             SELECT id, organization_id, store_id, 'stripe', 'evt_secret_webhook_777',
+                    'payment_intent.succeeded', 'payment_intent.payment_failed',
+                    payload_sha256, repeat('b', 64),
+                    provider_reference, 'pi_conflicting_reference'
+               FROM public.prodx_payment_webhook_events
+              WHERE provider = 'stripe' AND provider_event_id = 'evt_secret_webhook_777'`,
           );
         }
         await sourcePool.query(
@@ -499,6 +556,7 @@ if (shouldRunPgIntegration) {
           forceRlsVerifiedTables: string[];
           immutableTriggerCount: number;
           immutableTriggerExpectedCount: number;
+          webhookIntegrityWriterVerified: number;
           rowCounts: Record<string, number>;
           reconciliation: {
             inventoryLedgerDeltaSum: number;
@@ -517,11 +575,15 @@ if (shouldRunPgIntegration) {
       assert.equal(report.status, 'PASS');
       assert.ok(report.dump.bytes > 0);
       assert.equal(report.verification.unprotectedProdxTableCount, 0);
-      const expectedRlsTables = has0062
-        ? EXPECTED_37_TENANT_SENSITIVE_RLS_TABLES
-        : EXPECTED_36_TENANT_SENSITIVE_RLS_TABLES;
-      const expectedForceRlsTables = has0062 ? EXPECTED_2_FORCE_RLS_TABLES : EXPECTED_1_FORCE_RLS_TABLES;
-      const expectedImmutableTriggers = has0062 ? EXPECTED_5_IMMUTABLE_TRIGGERS : EXPECTED_4_IMMUTABLE_TRIGGERS;
+      const expectedRlsTables = has0066
+        ? EXPECTED_38_TENANT_SENSITIVE_RLS_TABLES
+        : has0065 ? EXPECTED_37_TENANT_SENSITIVE_RLS_TABLES : EXPECTED_36_TENANT_SENSITIVE_RLS_TABLES;
+      const expectedForceRlsTables = has0066
+        ? EXPECTED_3_FORCE_RLS_TABLES
+        : has0065 ? EXPECTED_2_FORCE_RLS_TABLES : EXPECTED_1_FORCE_RLS_TABLES;
+      const expectedImmutableTriggers = has0066
+        ? EXPECTED_7_IMMUTABLE_TRIGGERS
+        : has0065 ? EXPECTED_5_IMMUTABLE_TRIGGERS : EXPECTED_4_IMMUTABLE_TRIGGERS;
       assert.equal(report.verification.rlsEnabledCoreTableCount, expectedRlsTables.length);
       assert.equal(report.verification.rlsExpectedCoreTableCount, expectedRlsTables.length);
       assert.deepEqual(report.verification.rlsVerifiedTables, [...expectedRlsTables]);
@@ -530,9 +592,11 @@ if (shouldRunPgIntegration) {
       assert.deepEqual(report.verification.forceRlsVerifiedTables, [...expectedForceRlsTables]);
       assert.equal(report.verification.immutableTriggerCount, expectedImmutableTriggers.length);
       assert.equal(report.verification.immutableTriggerExpectedCount, expectedImmutableTriggers.length);
+      assert.equal(report.verification.webhookIntegrityWriterVerified, has0066 ? 1 : 0);
       assert.equal(report.verification.rowCounts.prodx_supervisor_authorizations, 1);
       assert.equal(report.verification.rowCounts.prodx_discount_policies, 1);
-      if (has0062) assert.equal(report.verification.rowCounts.prodx_payment_webhook_events, 1);
+      if (has0065) assert.equal(report.verification.rowCounts.prodx_payment_webhook_events, 1);
+      if (has0066) assert.equal(report.verification.rowCounts.prodx_payment_webhook_integrity_events, 1);
       assert.equal(report.verification.reconciliation.inventoryLedgerDeltaSum, 23);
       assert.equal(report.verification.reconciliation.inventoryLedgerMismatchCount, 0);
       assert.equal(report.verification.reconciliation.ordersGrandTotalAmount, '1250.00');

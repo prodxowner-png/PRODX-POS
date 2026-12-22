@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_USER: drill
           POSTGRES_PASSWORD: drill
@@ -29,6 +29,9 @@ jobs:
       SOURCE_DATABASE_URL: ${{ secrets.PRODX_PRODUCTION_DATABASE_URL }}
       TARGET_DATABASE_URL: postgresql://drill:drill@127.0.0.1:5432/restore_target
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Require production database credential
         shell: bash
         run: |
@@ -38,18 +41,36 @@ jobs:
             exit 1
           }
 
-      - name: Install PostgreSQL client
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
+      - name: Pull matching PostgreSQL 17 client
+        run: docker pull postgres:17
 
       - name: Wait for restore target
         shell: bash
         run: |
           set -euo pipefail
-          until pg_isready -d "${TARGET_DATABASE_URL}"; do
+          until docker run --rm --network host postgres:17 pg_isready -d "${TARGET_DATABASE_URL}"; do
             sleep 2
           done
+
+      - name: Bootstrap role names required by restored RLS policies
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network host -i postgres:17 psql "${TARGET_DATABASE_URL}" --set ON_ERROR_STOP=1 <<'SQL'
+          DO $restore_roles$
+          DECLARE
+            role_name TEXT;
+          BEGIN
+            FOREACH role_name IN ARRAY ARRAY[
+              'anon', 'authenticated', 'service_role', 'prodx_app', 'prodx_webhook_integrity_writer'
+            ] LOOP
+              IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = role_name) THEN
+                EXECUTE format('CREATE ROLE %I NOLOGIN NOINHERIT NOBYPASSRLS', role_name);
+              END IF;
+            END LOOP;
+          END;
+          $restore_roles$;
+          SQL
 
       - name: Dump source database
         id: dump
@@ -59,11 +80,12 @@ jobs:
           mkdir -p artifacts
           dump_started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           dump_start_ms="$(date +%s%3N)"
-          pg_dump "${SOURCE_DATABASE_URL}" \
-            --format=custom \
-            --no-owner \
-            --no-acl \
-            --file artifacts/prodx-production.dump
+          docker run --rm --network host -e SOURCE_DATABASE_URL -v "$PWD:/workspace" -w /workspace postgres:17 \
+            pg_dump "${SOURCE_DATABASE_URL}" \
+              --format=custom \
+              --no-owner \
+              --no-acl \
+              --file /workspace/artifacts/prodx-production.dump
           test -s artifacts/prodx-production.dump
           dump_end_ms="$(date +%s%3N)"
           dump_finished_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -83,14 +105,15 @@ jobs:
           set -euo pipefail
           restore_started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           restore_start_ms="$(date +%s%3N)"
-          pg_restore \
-            --dbname="${TARGET_DATABASE_URL}" \
-            --clean \
-            --if-exists \
-            --no-owner \
-            --no-acl \
-            --exit-on-error \
-            artifacts/prodx-production.dump
+          docker run --rm --network host -e TARGET_DATABASE_URL -v "$PWD:/workspace" -w /workspace postgres:17 \
+            pg_restore \
+              --dbname="${TARGET_DATABASE_URL}" \
+              --clean \
+              --if-exists \
+              --no-owner \
+              --no-acl \
+              --exit-on-error \
+              artifacts/prodx-production.dump
           restore_end_ms="$(date +%s%3N)"
           restore_finished_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           restore_duration_ms="$((restore_end_ms - restore_start_ms))"
@@ -112,33 +135,76 @@ jobs:
           RESTORE_DURATION_MS: ${{ steps.restore.outputs.duration_ms }}
         run: |
           set -euo pipefail
+          psql() {
+            docker run --rm --network host -e SOURCE_DATABASE_URL -e TARGET_DATABASE_URL postgres:17 psql "$@"
+          }
           public_table_count="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 \
             --command "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';")"
           migration_count="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 \
             --command "SELECT count(*) FROM public.prodx_schema_migrations;")"
-          has_0062="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 \
+          has_0065="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 \
             --command "SELECT count(*) FROM public.prodx_schema_migrations WHERE version = '0065_payment_webhook_inbox_and_discount_force_rls';")"
           webhook_table_exists="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 \
             --command "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'prodx_payment_webhook_events';")"
-          if [[ "${has_0062}" -ne "${webhook_table_exists}" ]]; then
-            echo "Migration 0062 ledger state and prodx_payment_webhook_events table presence do not match." >&2
+          if [[ "${has_0065}" -ne "${webhook_table_exists}" ]]; then
+            echo "Migration 0065 ledger state and prodx_payment_webhook_events table presence do not match." >&2
             exit 1
+          fi
+          integrity_table_exists="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 \
+            --command "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'prodx_payment_webhook_integrity_events';")"
+          has_0066="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 \
+            --command "SELECT count(*) FROM public.prodx_schema_migrations WHERE version = '0066_payment_webhook_event_identity_integrity';")"
+          if [[ "${has_0066}" -ne "${integrity_table_exists}" ]]; then
+            echo "Migration 0066 ledger state and integrity event table presence do not match." >&2
+            exit 1
+          fi
+          if [[ "${has_0066}" -eq 1 ]]; then
+            test -f db/migrations/0066_payment_webhook_event_identity_integrity.sql
+            docker run --rm --network host -i -e TARGET_DATABASE_URL postgres:17 \
+              psql "${TARGET_DATABASE_URL}" --set ON_ERROR_STOP=1 \
+              < db/migrations/0066_payment_webhook_event_identity_integrity.sql
+          fi
+          if [[ "${has_0066}" -eq 1 && "${has_0065}" -ne 1 ]]; then
+            echo "Migration 0066 cannot be present without migration 0065." >&2
+            exit 1
+          fi
+          if [[ "${has_0066}" -eq 1 ]]; then
+            writer_role_ok="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 --command "SELECT count(*) FROM pg_roles WHERE rolname = 'prodx_webhook_integrity_writer' AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolcanlogin AND NOT rolinherit AND NOT rolreplication AND NOT rolbypassrls AND NOT EXISTS (SELECT 1 FROM pg_authid WHERE rolname = 'prodx_webhook_integrity_writer' AND rolpassword IS NOT NULL);")"
+            writer_memberships="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 --command "SELECT count(*) FROM pg_auth_members WHERE roleid = (SELECT oid FROM pg_roles WHERE rolname = 'prodx_webhook_integrity_writer') OR member = (SELECT oid FROM pg_roles WHERE rolname = 'prodx_webhook_integrity_writer');")"
+            writer_owner_ok="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 --command "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace JOIN pg_roles r ON r.oid = p.proowner WHERE n.nspname = 'prodx_webhook_internal' AND p.proname = 'prodx_payment_webhook_record_event_v2' AND p.prosecdef IS TRUE AND r.rolname = 'prodx_webhook_integrity_writer';")"
+            writer_public_usage="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 --command "SELECT CASE WHEN has_schema_privilege('prodx_webhook_integrity_writer', 'public', 'USAGE') THEN 1 ELSE 0 END;")"
+            writer_schema_create="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 --command "SELECT CASE WHEN has_schema_privilege('prodx_webhook_integrity_writer', 'prodx_webhook_internal', 'CREATE') THEN 1 ELSE 0 END;")"
+            writer_privileges_ok="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 --command "SELECT CASE WHEN has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'SELECT') AND has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'INSERT') AND NOT has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'UPDATE') AND NOT has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'DELETE') AND NOT has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'TRUNCATE') AND has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'INSERT') AND NOT has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'SELECT') AND NOT has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'UPDATE') AND NOT has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'DELETE') THEN 1 ELSE 0 END;")"
+            api_table_grants="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 --command "SELECT count(*) FROM (VALUES ('anon'),('authenticated'),('service_role'),('prodx_app')) AS api_roles(role_name) WHERE has_table_privilege(role_name, 'public.prodx_payment_webhook_integrity_events', 'SELECT') OR has_table_privilege(role_name, 'public.prodx_payment_webhook_integrity_events', 'INSERT') OR has_table_privilege(role_name, 'public.prodx_payment_webhook_integrity_events', 'UPDATE') OR has_table_privilege(role_name, 'public.prodx_payment_webhook_integrity_events', 'DELETE') OR has_table_privilege(role_name, 'public.prodx_payment_webhook_integrity_events', 'TRUNCATE');")"
+            app_v2_execute="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 --command "SELECT CASE WHEN has_schema_privilege('prodx_app', 'prodx_webhook_internal', 'USAGE') AND has_function_privilege('prodx_app', 'prodx_webhook_internal.prodx_payment_webhook_record_event_v2(text,text,text,text,text)', 'EXECUTE') THEN 1 ELSE 0 END;")"
+            wrapper_invoker_ok="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 --command "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.proname = 'prodx_payment_webhook_record_event' AND NOT p.prosecdef;")"
+            writer_policy_ok="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 --command "SELECT CASE WHEN count(*) = 3 AND count(*) FILTER (WHERE (qual IS NULL OR lower(btrim(qual)) NOT IN ('true','(true)')) AND (with_check IS NULL OR lower(btrim(with_check)) NOT IN ('true','(true)'))) = 3 AND count(*) FILTER (WHERE 'public' = ANY(roles)) = 0 THEN 1 ELSE 0 END FROM pg_policies WHERE schemaname = 'public' AND 'prodx_webhook_integrity_writer'::name = ANY(roles);")"
+            if [[ "${writer_role_ok}" -ne 1 || "${writer_memberships}" -ne 0 || "${writer_owner_ok}" -ne 1 || "${writer_public_usage}" -ne 1 || "${writer_schema_create}" -ne 0 || "${writer_privileges_ok}" -ne 1 || "${api_table_grants}" -ne 0 || "${app_v2_execute}" -ne 1 || "${wrapper_invoker_ok}" -ne 1 || "${writer_policy_ok}" -ne 1 ]]; then
+              echo "Restored webhook integrity writer role/ownership/ACL verification failed." >&2
+              exit 1
+            fi
           fi
 
           base_rls_table_names="'prodx_organizations','prodx_stores','prodx_users','prodx_user_credentials','prodx_roles','prodx_role_permissions','prodx_store_memberships','prodx_user_roles','prodx_devices','prodx_sessions','prodx_security_audit_events','prodx_categories','prodx_products','prodx_registers','prodx_shifts','prodx_orders','prodx_order_items','prodx_payments','prodx_inventory_ledger','prodx_cash_movements','prodx_audit_log','prodx_refunds','prodx_refund_items','prodx_payment_attempts','prodx_supervisor_authorizations','prodx_shift_operations','prodx_voids','prodx_inventory_adjustments','prodx_timeclock_credentials','prodx_timeclock_records','prodx_timeclock_operations','prodx_timeclock_auth_attempts','prodx_catalog_pricing_operations','prodx_catalog_import_operations','prodx_tasks','prodx_discount_policies'"
           rls_table_names="${base_rls_table_names}"
-          force_rls_table_names="'prodx_discount_policies'"
+          force_rls_table_names="'prodx_discount_policies','prodx_payment_webhook_events','prodx_payment_webhook_integrity_events'"
           immutable_trigger_values="('prodx_audit_log_immutable_guard','prodx_audit_log'),('prodx_security_audit_events_immutable_guard','prodx_security_audit_events'),('prodx_refund_immutable_guard','prodx_refunds'),('prodx_void_immutable_guard','prodx_voids')"
           rls_expected_count=36
           force_rls_expected_count=1
           immutable_trigger_expected_count=4
-          if [[ "${has_0062}" -eq 1 ]]; then
+          if [[ "${has_0065}" -eq 1 ]]; then
             rls_table_names="${rls_table_names},'prodx_payment_webhook_events'"
-            force_rls_table_names="${force_rls_table_names},'prodx_payment_webhook_events'"
             immutable_trigger_values="${immutable_trigger_values},('prodx_payment_webhook_events_no_delete_guard','prodx_payment_webhook_events')"
             rls_expected_count=37
             force_rls_expected_count=2
             immutable_trigger_expected_count=5
+          fi
+          if [[ "${has_0066}" -eq 1 ]]; then
+            rls_table_names="${rls_table_names},'prodx_payment_webhook_integrity_events'"
+            immutable_trigger_values="${immutable_trigger_values},('prodx_payment_webhook_integrity_events_immutable_guard','prodx_payment_webhook_integrity_events'),('prodx_payment_webhook_integrity_events_no_truncate_guard','prodx_payment_webhook_integrity_events')"
+            rls_expected_count=38
+            force_rls_expected_count=3
+            immutable_trigger_expected_count=7
           fi
 
           rls_enabled_count="$(psql "${TARGET_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 \

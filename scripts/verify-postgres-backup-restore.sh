@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
 usage() {
   cat <<'EOF' >&2
 Usage: scripts/verify-postgres-backup-restore.sh [options]
@@ -10,7 +12,7 @@ Options:
   --target <url>               Target PostgreSQL URL (default: $TARGET_DATABASE_URL)
   --report <path>              Optional file path to write sanitized JSON drill report
   --docker-container <name>    Optional Docker container running PostgreSQL (default: $PG_DOCKER_CONTAINER)
-  (Guard counts follow applied migrations: 36/1/4 baseline; 37/2/5 when 0062 is applied)
+  (Guard counts follow applied migrations: 36/1/4 baseline; 37/2/5 at 0065; 38/3/7 at 0066)
   --allow-non-local            Explicitly allow non-local database hosts (unsafe for production)
   -h, --help                   Show this help message
 EOF
@@ -188,14 +190,43 @@ now_ms() {
   fi
 }
 
-# Detect migration 0062 from the authoritative migration ledger, not a manually-created table.
-HAS_0062="$(psql_scalar "${EXEC_SOURCE_URL}" "SELECT count(*) FROM public.prodx_schema_migrations WHERE version = '0065_payment_webhook_inbox_and_discount_force_rls';")"
+# Detect migration 0065 from the authoritative migration ledger, not a manually-created table.
+HAS_0065="$(psql_scalar "${EXEC_SOURCE_URL}" "SELECT count(*) FROM public.prodx_schema_migrations WHERE version = '0065_payment_webhook_inbox_and_discount_force_rls';")"
 WEBHOOK_TABLE_EXISTS="$(psql_scalar "${EXEC_SOURCE_URL}" "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'prodx_payment_webhook_events';")"
-if [[ "${HAS_0062}" -ne "${WEBHOOK_TABLE_EXISTS}" ]]; then
-  echo "ERROR: Migration 0062 ledger state and prodx_payment_webhook_events table presence do not match." >&2
+if [[ "${HAS_0065}" -ne "${WEBHOOK_TABLE_EXISTS}" ]]; then
+  echo "ERROR: Migration 0065 ledger state and prodx_payment_webhook_events table presence do not match." >&2
   exit 1
 fi
-SOURCE_FORCE_RLS_COUNT="$(psql_scalar "${EXEC_SOURCE_URL}" "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname IN ('prodx_discount_policies','prodx_payment_webhook_events') AND c.relforcerowsecurity IS TRUE;")"
+INTEGRITY_TABLE_EXISTS="$(psql_scalar "${EXEC_SOURCE_URL}" "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'prodx_payment_webhook_integrity_events';")"
+HAS_0066="$(psql_scalar "${EXEC_SOURCE_URL}" "SELECT count(*) FROM public.prodx_schema_migrations WHERE version = '0066_payment_webhook_event_identity_integrity';")"
+if [[ "${HAS_0066}" -ne "${INTEGRITY_TABLE_EXISTS}" ]]; then
+  echo "ERROR: Migration 0066 ledger state and integrity event table presence do not match." >&2
+  exit 1
+fi
+if [[ "${HAS_0066}" -eq 1 && "${HAS_0065}" -ne 1 ]]; then
+  echo "ERROR: Migration 0066 cannot be present without migration 0065." >&2
+  exit 1
+fi
+
+# pg_dump --no-owner/--no-acl does not carry cluster roles. Ensure role names exist
+# on the restore target before pg_restore creates policies that reference them.
+run_pg psql "${EXEC_TARGET_URL}" --set ON_ERROR_STOP=1 <<'SQL'
+DO $restore_roles$
+DECLARE
+  role_name TEXT;
+BEGIN
+  FOREACH role_name IN ARRAY ARRAY[
+    'anon', 'authenticated', 'service_role', 'prodx_app', 'prodx_webhook_integrity_writer'
+  ] LOOP
+    IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = role_name) THEN
+      EXECUTE format('CREATE ROLE %I NOLOGIN NOINHERIT NOBYPASSRLS', role_name);
+    END IF;
+  END LOOP;
+END;
+$restore_roles$;
+SQL
+
+SOURCE_FORCE_RLS_COUNT="$(psql_scalar "${EXEC_SOURCE_URL}" "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname IN ('prodx_discount_policies','prodx_payment_webhook_events','prodx_payment_webhook_integrity_events') AND c.relforcerowsecurity IS TRUE;")"
 
 # 1. Dump source database
 DUMP_STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -231,6 +262,17 @@ run_pg pg_restore \
   --no-acl \
   --exit-on-error \
   "${DUMP_FILE}"
+
+# Restore 0066 ownership/ACLs after --no-owner/--no-acl restored the database objects.
+if [[ "${HAS_0066}" -eq 1 ]]; then
+  MIGRATION_0066_FILE="${REPO_ROOT}/db/migrations/0066_payment_webhook_event_identity_integrity.sql"
+  if [[ ! -f "${MIGRATION_0066_FILE}" ]]; then
+    echo "ERROR: Source has migration 0066 but its local SQL file is missing." >&2
+    exit 1
+  fi
+  run_pg psql "${EXEC_TARGET_URL}" --set ON_ERROR_STOP=1 < "${MIGRATION_0066_FILE}"
+fi
+
 RESTORE_END_MS="$(now_ms)"
 RESTORE_FINISHED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 RESTORE_DURATION_MS="$((RESTORE_END_MS - RESTORE_START_MS))"
@@ -253,13 +295,18 @@ fi
 
 BASELINE_RLS_TABLES_SQL="'prodx_organizations','prodx_stores','prodx_users','prodx_user_credentials','prodx_roles','prodx_role_permissions','prodx_store_memberships','prodx_user_roles','prodx_devices','prodx_sessions','prodx_security_audit_events','prodx_categories','prodx_products','prodx_registers','prodx_shifts','prodx_orders','prodx_order_items','prodx_payments','prodx_inventory_ledger','prodx_cash_movements','prodx_audit_log','prodx_refunds','prodx_refund_items','prodx_payment_attempts','prodx_supervisor_authorizations','prodx_shift_operations','prodx_voids','prodx_inventory_adjustments','prodx_timeclock_credentials','prodx_timeclock_records','prodx_timeclock_operations','prodx_timeclock_auth_attempts','prodx_catalog_pricing_operations','prodx_catalog_import_operations','prodx_tasks','prodx_discount_policies'"
 ALL_37_RLS_TABLES_SQL="${BASELINE_RLS_TABLES_SQL},'prodx_payment_webhook_events'"
+ALL_38_RLS_TABLES_SQL="${ALL_37_RLS_TABLES_SQL},'prodx_payment_webhook_integrity_events'"
 
-if [[ "${HAS_0062}" -eq 1 ]]; then
+if [[ "${HAS_0065}" -eq 1 ]]; then
   EXPECTED_RLS_COUNT=37
   RLS_QUERY_LIST="${ALL_37_RLS_TABLES_SQL}"
 else
   EXPECTED_RLS_COUNT=36
   RLS_QUERY_LIST="${BASELINE_RLS_TABLES_SQL}"
+fi
+if [[ "${HAS_0066}" -eq 1 ]]; then
+  EXPECTED_RLS_COUNT=38
+  RLS_QUERY_LIST="${ALL_38_RLS_TABLES_SQL}"
 fi
 
 RLS_ENABLED_COUNT="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname IN (${RLS_QUERY_LIST}) AND c.relrowsecurity IS TRUE;")"
@@ -268,16 +315,19 @@ if [[ "${RLS_ENABLED_COUNT}" -ne "${EXPECTED_RLS_COUNT}" ]]; then
   exit 1
 fi
 
-FORCE_RLS_ENABLED_COUNT="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname IN ('prodx_discount_policies','prodx_payment_webhook_events') AND c.relforcerowsecurity IS TRUE;")"
+FORCE_RLS_ENABLED_COUNT="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname IN ('prodx_discount_policies','prodx_payment_webhook_events','prodx_payment_webhook_integrity_events') AND c.relforcerowsecurity IS TRUE;")"
 if [[ "${FORCE_RLS_ENABLED_COUNT}" -ne "${SOURCE_FORCE_RLS_COUNT}" ]]; then
   echo "ERROR: FORCE ROW LEVEL SECURITY table count mismatch between source (${SOURCE_FORCE_RLS_COUNT}) and target (${FORCE_RLS_ENABLED_COUNT})." >&2
   exit 1
 fi
 
-if [[ "${HAS_0062}" -eq 1 ]]; then
+if [[ "${HAS_0065}" -eq 1 ]]; then
   EXPECTED_FORCE_RLS_COUNT=2
 else
   EXPECTED_FORCE_RLS_COUNT=1
+fi
+if [[ "${HAS_0066}" -eq 1 ]]; then
+  EXPECTED_FORCE_RLS_COUNT=3
 fi
 
 FORCE_RLS_EXPECTED_UNIT="tables"
@@ -295,12 +345,16 @@ if [[ "${DISCOUNT_FORCE_RLS}" -ne 1 ]]; then
   exit 1
 fi
 
-if [[ "${HAS_0062}" -eq 1 ]]; then
+if [[ "${HAS_0065}" -eq 1 ]]; then
   EXPECTED_IMMUTABLE_TRIGGER_COUNT=5
   IMMUTABLE_TRIGGER_VALUES="('prodx_audit_log_immutable_guard','prodx_audit_log'),('prodx_security_audit_events_immutable_guard','prodx_security_audit_events'),('prodx_refund_immutable_guard','prodx_refunds'),('prodx_void_immutable_guard','prodx_voids'),('prodx_payment_webhook_events_no_delete_guard','prodx_payment_webhook_events')"
 else
   EXPECTED_IMMUTABLE_TRIGGER_COUNT=4
   IMMUTABLE_TRIGGER_VALUES="('prodx_audit_log_immutable_guard','prodx_audit_log'),('prodx_security_audit_events_immutable_guard','prodx_security_audit_events'),('prodx_refund_immutable_guard','prodx_refunds'),('prodx_void_immutable_guard','prodx_voids')"
+fi
+if [[ "${HAS_0066}" -eq 1 ]]; then
+  EXPECTED_IMMUTABLE_TRIGGER_COUNT=7
+  IMMUTABLE_TRIGGER_VALUES="${IMMUTABLE_TRIGGER_VALUES},('prodx_payment_webhook_integrity_events_immutable_guard','prodx_payment_webhook_integrity_events'),('prodx_payment_webhook_integrity_events_no_truncate_guard','prodx_payment_webhook_integrity_events')"
 fi
 
 IMMUTABLE_TRIGGER_COUNT="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT count(*) FROM (VALUES ${IMMUTABLE_TRIGGER_VALUES}) AS expected(tgname, relname) WHERE EXISTS (SELECT 1 FROM pg_trigger t JOIN pg_class rel ON rel.oid = t.tgrelid JOIN pg_namespace n ON n.oid = rel.relnamespace WHERE n.nspname = 'public' AND t.tgname = expected.tgname AND rel.relname = expected.relname AND NOT t.tgisinternal AND t.tgenabled IN ('O', 'A'));" )"
@@ -309,8 +363,28 @@ if [[ "${IMMUTABLE_TRIGGER_COUNT}" -ne "${EXPECTED_IMMUTABLE_TRIGGER_COUNT}" ]];
   exit 1
 fi
 
+WEBHOOK_WRITER_VERIFIED=0
+if [[ "${HAS_0066}" -eq 1 ]]; then
+  WRITER_ROLE_OK="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT count(*) FROM pg_roles WHERE rolname = 'prodx_webhook_integrity_writer' AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolcanlogin AND NOT rolinherit AND NOT rolreplication AND NOT rolbypassrls AND NOT EXISTS (SELECT 1 FROM pg_authid WHERE rolname = 'prodx_webhook_integrity_writer' AND rolpassword IS NOT NULL);")"
+  WRITER_MEMBERSHIP_COUNT="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT count(*) FROM pg_auth_members WHERE roleid = (SELECT oid FROM pg_roles WHERE rolname = 'prodx_webhook_integrity_writer') OR member = (SELECT oid FROM pg_roles WHERE rolname = 'prodx_webhook_integrity_writer');")"
+  WRITER_FUNCTION_OWNER_OK="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace JOIN pg_roles r ON r.oid = p.proowner WHERE n.nspname = 'prodx_webhook_internal' AND p.proname = 'prodx_payment_webhook_record_event_v2' AND p.prosecdef IS TRUE AND r.rolname = 'prodx_webhook_integrity_writer';")"
+  WRITER_PUBLIC_USAGE="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT CASE WHEN has_schema_privilege('prodx_webhook_integrity_writer', 'public', 'USAGE') THEN 1 ELSE 0 END;")"
+  WRITER_SCHEMA_CREATE="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT CASE WHEN has_schema_privilege('prodx_webhook_integrity_writer', 'prodx_webhook_internal', 'CREATE') THEN 1 ELSE 0 END;")"
+  WRITER_PRIVILEGES_OK="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT CASE WHEN has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'SELECT') AND has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'INSERT') AND NOT has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'UPDATE') AND NOT has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'DELETE') AND NOT has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'TRUNCATE') AND has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'INSERT') AND NOT has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'SELECT') AND NOT has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'UPDATE') AND NOT has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'DELETE') AND NOT has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'TRUNCATE') THEN 1 ELSE 0 END;")"
+  API_TABLE_GRANTS="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT count(*) FROM (VALUES ('anon'),('authenticated'),('service_role'),('prodx_app')) AS api_roles(role_name) WHERE has_table_privilege(role_name, 'public.prodx_payment_webhook_integrity_events', 'SELECT') OR has_table_privilege(role_name, 'public.prodx_payment_webhook_integrity_events', 'INSERT') OR has_table_privilege(role_name, 'public.prodx_payment_webhook_integrity_events', 'UPDATE') OR has_table_privilege(role_name, 'public.prodx_payment_webhook_integrity_events', 'DELETE') OR has_table_privilege(role_name, 'public.prodx_payment_webhook_integrity_events', 'TRUNCATE') OR has_table_privilege(role_name, 'public.prodx_payment_webhook_integrity_events', 'REFERENCES') OR has_table_privilege(role_name, 'public.prodx_payment_webhook_integrity_events', 'TRIGGER');")"
+  APP_V2_EXECUTE_OK="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT CASE WHEN has_schema_privilege('prodx_app', 'prodx_webhook_internal', 'USAGE') AND has_function_privilege('prodx_app', 'prodx_webhook_internal.prodx_payment_webhook_record_event_v2(text,text,text,text,text)', 'EXECUTE') THEN 1 ELSE 0 END;")"
+  LEGACY_WRAPPER_INVOKER_OK="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.proname = 'prodx_payment_webhook_record_event' AND NOT p.prosecdef;")"
+  LEGACY_WRAPPER_EXECUTE_OK="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT CASE WHEN has_function_privilege('prodx_app', 'public.prodx_payment_webhook_record_event(text,text,text,text,text)', 'EXECUTE') THEN 1 ELSE 0 END;")"
+  WRITER_POLICY_OK="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT CASE WHEN count(*) = 3 AND count(*) FILTER (WHERE (qual IS NULL OR lower(btrim(qual)) NOT IN ('true','(true)')) AND (with_check IS NULL OR lower(btrim(with_check)) NOT IN ('true','(true)'))) = 3 AND count(*) FILTER (WHERE 'public' = ANY(roles)) = 0 THEN 1 ELSE 0 END FROM pg_policies WHERE schemaname = 'public' AND 'prodx_webhook_integrity_writer'::name = ANY(roles);")"
+  if [[ "${WRITER_ROLE_OK}" -ne 1 || "${WRITER_MEMBERSHIP_COUNT}" -ne 0 || "${WRITER_FUNCTION_OWNER_OK}" -ne 1 || "${WRITER_PUBLIC_USAGE}" -ne 1 || "${WRITER_SCHEMA_CREATE}" -ne 0 || "${WRITER_PRIVILEGES_OK}" -ne 1 || "${API_TABLE_GRANTS}" -ne 0 || "${APP_V2_EXECUTE_OK}" -ne 1 || "${LEGACY_WRAPPER_INVOKER_OK}" -ne 1 || "${LEGACY_WRAPPER_EXECUTE_OK}" -ne 1 || "${WRITER_POLICY_OK}" -ne 1 ]]; then
+    echo "ERROR: Restored webhook integrity writer role, ownership, or least-privilege grants failed verification." >&2
+    exit 1
+  fi
+  WEBHOOK_WRITER_VERIFIED=1
+fi
+
 RLS_VERIFIED_TABLES_JSON="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT COALESCE(json_agg(c.relname ORDER BY c.relname)::text, '[]') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname IN (${RLS_QUERY_LIST}) AND c.relrowsecurity IS TRUE;")"
-FORCE_RLS_VERIFIED_TABLES_JSON="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT COALESCE(json_agg(c.relname ORDER BY c.relname)::text, '[]') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname IN ('prodx_discount_policies','prodx_payment_webhook_events') AND c.relforcerowsecurity IS TRUE;")"
+FORCE_RLS_VERIFIED_TABLES_JSON="$(psql_scalar "${EXEC_TARGET_URL}" "SELECT COALESCE(json_agg(c.relname ORDER BY c.relname)::text, '[]') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname IN ('prodx_discount_policies','prodx_payment_webhook_events','prodx_payment_webhook_integrity_events') AND c.relforcerowsecurity IS TRUE;")"
 
 # 4. Verify row count parity across key domain tables
 TABLES=(
@@ -327,8 +401,11 @@ TABLES=(
   prodx_supervisor_authorizations
 )
 
-if [[ "${HAS_0062}" -eq 1 ]]; then
+if [[ "${HAS_0065}" -eq 1 ]]; then
   TABLES+=(prodx_payment_webhook_events)
+fi
+if [[ "${HAS_0066}" -eq 1 ]]; then
+  TABLES+=(prodx_payment_webhook_integrity_events)
 fi
 
 ROW_COUNTS_JSON=""
@@ -403,6 +480,7 @@ REPORT_JSON="$(cat <<EOF
     "forceRlsVerifiedTables": ${FORCE_RLS_VERIFIED_TABLES_JSON},
     "immutableTriggerCount": ${IMMUTABLE_TRIGGER_COUNT},
     "immutableTriggerExpectedCount": ${EXPECTED_IMMUTABLE_TRIGGER_COUNT},
+    "webhookIntegrityWriterVerified": ${WEBHOOK_WRITER_VERIFIED},
     "rowCounts": {${ROW_COUNTS_JSON}},
     "reconciliation": {
       "inventoryLedgerDeltaSum": ${TARGET_INVENTORY_DELTA_SUM},
