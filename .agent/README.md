@@ -1,9 +1,6 @@
-# Antigravity Project Skills
+# Antigravity Project Skills (Legacy Path)
 
-Project-scoped Antigravity skills live under `.agent/skills/<skill-name>/SKILL.md`.
+Project-scoped Antigravity skills have been consolidated into the canonical `.agents/skills/` directory so all skills are discovered consistently and validated by `scripts/validate-engineering-skills.mjs`.
 
-## Frontend UI Engineering
-
-- Skill: [frontend-ui-engineering](skills/frontend-ui-engineering/SKILL.md)
-- Trigger: frontend UI implementation, redesign, responsive layout, components, interaction states, accessibility, and frontend review.
-- This skill is a development guardrail. It does not replace repository tests, design approval, security review, or production quality gates.
+- Index: [`.agents/skills/README.md`](../.agents/skills/README.md)
+- Frontend UI Engineering: [`.agents/skills/frontend-ui-engineering/SKILL.md`](../.agents/skills/frontend-ui-engineering/SKILL.md)

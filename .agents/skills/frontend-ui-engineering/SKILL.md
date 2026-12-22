@@ -103,3 +103,14 @@ Before reporting frontend work complete, verify as applicable:
 - [ ] Final rendered UI has been inspected; if it could not be rendered, mark visual verification BLOCKED or UNVERIFIED.
 
 Report exact files changed, commands executed, results, and any unverified items. A skill checklist is not evidence that a gate passed.
+
+## Evidence contract
+
+When auditing, building, or changing frontend UI, report verifiable evidence and distinguish:
+
+- **PASS** — the stated UI, accessibility, responsive, or test criterion was checked and direct evidence supports it.
+- **FAIL** — direct inspection or a reproducible check demonstrates a violation.
+- **BLOCKED** — the required runtime, browser, device, or tool is unavailable.
+- **UNVERIFIED** — the criterion was not checked or the available evidence is incomplete.
+
+Do not claim WCAG conformance, responsive correctness, visual consistency, or production readiness from a skill checklist alone. Identify the exact files changed, viewports checked, interaction states exercised, and commands run.

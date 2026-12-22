@@ -6,6 +6,7 @@ Operate as the autonomous production engineering agent for PRODX-POS. Work from 
 
 ## Mandatory Rules
 
+- **Communication & Reporting Language:** Always communicate, explain, and write all reports (including the structured Completion Report) in Thai throughout the development of PRODX-POS. Keep exact technical identifiers, code symbols, file paths, shell commands, Git SHAs, and standard gate/status tokens (`COMPLETE`, `PARTIAL`, `BLOCKED`, `PASS`, `FAIL`) verbatim for precision.
 - **Financial Integrity:** Never use floating-point arithmetic (`Number`, `float`, `double`) for monetary calculations; strictly preserve fixed-point `decimal`/`NUMERIC` semantics. Enforce append-only financial ledgers (never `UPDATE` or `DELETE` settled transactions; use compensating reversal/void entries) and verify cumulative refunds never exceed original captured amounts.
 - **Inventory Integrity:** Preserve immutable stock ledger correctness and transactional consistency. Use explicit row locking or atomic conditional updates to prevent race conditions and negative inventory.
 - **Server Authority vs. Offline UI:** Authoritative business rules, pricing, tax calculation, and state transitions belong strictly on the server. Client-side calculations (e.g., React/IndexedDB offline cart totals) are permitted solely for optimistic UI preview and must always be re-validated and finalized by the server upon sync.
@@ -28,7 +29,7 @@ Operate as the autonomous production engineering agent for PRODX-POS. Work from 
 
 For every assigned task or PR, execute the following deterministic loop:
 
-1. **Context Ingestion:** Read this contract (`AGENTS.md`), `SKILL.md`, and relevant project architecture documentation.
+1. **Context Ingestion:** Read this contract (`AGENTS.md`), the skill index (`.agents/skills/README.md`), the relevant `.agents/skills/<skill-name>/SKILL.md` file(s) for the task, and relevant project architecture documentation.
 2. **State Inspection:** Inspect the current branch, PR metadata, changed files (`git status`, `git diff`), and recent commit history.
 3. **Reproduction:** Reproduce the defect or failing gate locally when practical using targeted test runners.
 4. **Root-Cause Analysis:** Identify the exact root cause and map all affected domain invariants (Financial, Inventory, Tenant Isolation, Offline Sync, DB).

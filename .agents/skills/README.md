@@ -24,6 +24,7 @@ These agent skills turn PRODX-POS production principles into repeatable review p
 
 - [modern-web-guidance](modern-web-guidance/SKILL.md) — modern HTML/CSS/DOM/browser APIs, accessibility, responsive UI, performance, security, and evidence-based implementation guidance.
 - [frontend-design](frontend-design/SKILL.md) — production-grade frontend design guidance, design tokens, typography, palettes, component generation, and accessibility analysis; obeys PRODX integration guardrails.
+- [frontend-ui-engineering](frontend-ui-engineering/SKILL.md) — production-quality, accessible, responsive user-facing UIs, WCAG 2.1 AA baseline, and PRODX frontend constraints.
 
 ## Required evidence vocabulary
 Every skill must distinguish:

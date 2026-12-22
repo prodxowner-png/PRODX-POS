@@ -473,6 +473,86 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
       [id.store, eventId1],
     )).rows[0].count;
     assert.equal(auditCount, 1, 'concurrent duplicate webhook must insert exactly 1 audit log entry');
+    // Reusing a signed provider event ID with a different payload must be a conflict.
+    const changedPayloadBody = JSON.stringify({
+      id: eventId1,
+      type: 'payment_intent.succeeded',
+      data: { object: {
+        id: piRef1, amount_received: 1499, currency: 'thb',
+        metadata: { organizationId: id.org, storeId: id.store, orderId: order1.order.id, paymentId: id.payment1 },
+      } },
+    });
+    const changedPayloadSignature = signStripeWebhookPayload(changedPayloadBody, WEBHOOK_SECRET);
+    const [collisionA, collisionB] = await Promise.all([
+      fetch(`${server.baseUrl}/api/v1/webhooks/stripe`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'stripe-signature': changedPayloadSignature }, body: changedPayloadBody,
+      }),
+      fetch(`${server.baseUrl}/api/v1/webhooks/stripe`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'stripe-signature': changedPayloadSignature }, body: changedPayloadBody,
+      }),
+    ]);
+    for (const collision of [collisionA, collisionB]) {
+      assert.equal(collision.status, 409);
+      assert.equal(((await collision.json()) as { error: { code: string } }).error.code, 'PAYMENT_WEBHOOK_EVENT_IDENTITY_CONFLICT');
+    }
+
+    const changedTypeAndReferenceBody = JSON.stringify({
+      id: eventId1,
+      type: 'payment_intent.payment_failed',
+      data: { object: { id: piRef2, last_payment_error: { code: 'card_declined', message: 'Conflicting event identity' } } },
+    });
+    const changedTypeAndReferenceRes = await fetch(`${server.baseUrl}/api/v1/webhooks/stripe`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'stripe-signature': signStripeWebhookPayload(changedTypeAndReferenceBody, WEBHOOK_SECRET) },
+      body: changedTypeAndReferenceBody,
+    });
+    assert.equal(changedTypeAndReferenceRes.status, 409);
+    assert.equal(((await changedTypeAndReferenceRes.json()) as { error: { code: string } }).error.code, 'PAYMENT_WEBHOOK_EVENT_IDENTITY_CONFLICT');
+
+    const integrityEvidence = await pool.query(
+      `SELECT organization_id, store_id, stored_event_type, incoming_event_type,
+              stored_payload_sha256 <> incoming_payload_sha256 AS payload_changed,
+              stored_provider_reference, incoming_provider_reference
+         FROM public.prodx_payment_webhook_integrity_events
+        WHERE provider = 'stripe' AND provider_event_id = $1
+        ORDER BY detected_at, id`,
+      [eventId1],
+    );
+    assert.equal(integrityEvidence.rows.length, 2, 'retries of the same conflicting payload must be idempotently recorded once');
+    const integrityEventRowId = (await pool.query<{ id: string }>(
+      `SELECT id FROM public.prodx_payment_webhook_integrity_events
+        WHERE provider = 'stripe' AND provider_event_id = $1
+        ORDER BY detected_at, id LIMIT 1`,
+      [eventId1],
+    )).rows[0].id;
+    await assert.rejects(
+      pool.query(
+        'UPDATE public.prodx_payment_webhook_integrity_events SET incoming_event_type = $2 WHERE id = $1',
+        [integrityEventRowId, 'tampered'],
+      ),
+      (err: { code?: string; message?: string }) => err.code === '42501' && /append-only/i.test(err.message ?? ''),
+    );
+    await assert.rejects(
+      pool.query('DELETE FROM public.prodx_payment_webhook_integrity_events WHERE id = $1', [integrityEventRowId]),
+      (err: { code?: string; message?: string }) => err.code === '42501' && /append-only/i.test(err.message ?? ''),
+    );
+    await assert.rejects(
+      pool.query('TRUNCATE public.prodx_payment_webhook_integrity_events'),
+      (err: { code?: string; message?: string }) => err.code === '42501' && /append-only/i.test(err.message ?? ''),
+    );
+
+    assert.ok(integrityEvidence.rows.every((row: { payload_changed: boolean; organization_id: string; store_id: string }) =>
+      row.payload_changed && row.organization_id === id.org && row.store_id === id.store));
+    assert.ok(integrityEvidence.rows.some((row: { stored_provider_reference: string; incoming_provider_reference: string }) =>
+      row.stored_provider_reference === piRef1 && row.incoming_provider_reference === piRef2));
+
+    assert.equal((await pool.query('SELECT status FROM public.prodx_payments WHERE id = $1', [id.payment1])).rows[0].status, 'captured');
+    assert.equal((await pool.query('SELECT count(*)::int AS count FROM public.prodx_payment_attempts WHERE payment_id = $1', [id.payment1])).rows[0].count, 1);
+    assert.equal((await pool.query(
+      "SELECT count(*)::int AS count FROM public.prodx_audit_log WHERE store_id=$1 AND action='payment_webhook_transition' AND details->>'providerEventId'=$2",
+      [id.store, eventId1],
+    )).rows[0].count, 1, 'identity collisions must not create additional financial audit effects');
+
 
     // 2. A retryable PaymentIntent may fail once and later succeed using the same provider reference.
     const retryFailureEventId = `evt_test_retry_failed_${suffix}`;
@@ -608,12 +688,14 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
          FROM pg_class
         WHERE oid IN (
           'public.prodx_payment_webhook_events'::regclass,
+          'public.prodx_payment_webhook_integrity_events'::regclass,
           'public.prodx_supervisor_authorizations'::regclass
         )
         ORDER BY relname`,
     )).rows;
     assert.deepEqual(rlsMeta, [
       { relname: 'prodx_payment_webhook_events', relrowsecurity: true, relforcerowsecurity: true },
+      { relname: 'prodx_payment_webhook_integrity_events', relrowsecurity: true, relforcerowsecurity: true },
       { relname: 'prodx_supervisor_authorizations', relrowsecurity: true, relforcerowsecurity: true },
     ]);
 
@@ -625,13 +707,15 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
             'prodx_payment_webhook_record_event',
             'prodx_payment_webhook_resolve_target',
             'prodx_payment_webhook_update_status',
-            'prodx_payment_webhook_events_before_update_guard'
+            'prodx_payment_webhook_events_before_update_guard',
+            'prodx_payment_webhook_integrity_events_reject_mutation'
           )
         ORDER BY proname`,
     )).rows;
     assert.deepEqual(procMeta, [
       { proname: 'prodx_payment_webhook_events_before_update_guard', prosecdef: false },
-      { proname: 'prodx_payment_webhook_record_event', prosecdef: true },
+      { proname: 'prodx_payment_webhook_integrity_events_reject_mutation', prosecdef: false },
+      { proname: 'prodx_payment_webhook_record_event', prosecdef: false },
       { proname: 'prodx_payment_webhook_resolve_target', prosecdef: true },
       { proname: 'prodx_payment_webhook_update_status', prosecdef: true },
     ]);
@@ -647,6 +731,18 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
       { tgname: 'prodx_payment_webhook_events_no_delete_guard', tgenabled: 'O' },
       { tgname: 'prodx_payment_webhook_events_update_guard', tgenabled: 'O' },
     ]);
+    const integrityTriggerMeta = (await pool.query(
+      `SELECT tgname, tgenabled
+         FROM pg_trigger
+        WHERE tgrelid = 'public.prodx_payment_webhook_integrity_events'::regclass
+          AND NOT tgisinternal
+        ORDER BY tgname`,
+    )).rows;
+    assert.deepEqual(integrityTriggerMeta, [
+      { tgname: 'prodx_payment_webhook_integrity_events_immutable_guard', tgenabled: 'A' },
+      { tgname: 'prodx_payment_webhook_integrity_events_no_truncate_guard', tgenabled: 'A' },
+    ]);
+
 
     const foreignVisibility = await appDb.transaction(async (tx) => {
       await tx.query("SELECT set_config('app.organization_id', $1, true), set_config('app.store_id', $2, true)", [id.foreignOrg, id.foreignStore]);
@@ -658,6 +754,86 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
       "SELECT has_table_privilege('prodx_app', 'public.prodx_payment_webhook_events', 'DELETE') AS can_delete",
     )).rows[0];
     assert.equal(deletePriv.can_delete, false, 'prodx_app must not have DELETE privilege on prodx_payment_webhook_events');
+    const integrityPrivileges = (await pool.query(
+      `SELECT
+         has_table_privilege('prodx_app', 'public.prodx_payment_webhook_integrity_events', 'SELECT') AS can_select,
+         has_table_privilege('prodx_app', 'public.prodx_payment_webhook_integrity_events', 'INSERT') AS can_insert,
+         has_table_privilege('prodx_app', 'public.prodx_payment_webhook_integrity_events', 'UPDATE') AS can_update,
+         has_table_privilege('prodx_app', 'public.prodx_payment_webhook_integrity_events', 'DELETE') AS can_delete,
+         CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon')
+           THEN has_table_privilege('anon', 'public.prodx_payment_webhook_integrity_events', 'SELECT')
+           ELSE FALSE END AS anon_can_select,
+         CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated')
+           THEN has_table_privilege('authenticated', 'public.prodx_payment_webhook_integrity_events', 'SELECT')
+           ELSE FALSE END AS authenticated_can_select,
+         CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role')
+           THEN has_table_privilege('service_role', 'public.prodx_payment_webhook_integrity_events', 'SELECT')
+           ELSE FALSE END AS service_role_can_select,
+         has_function_privilege('prodx_app', 'prodx_webhook_internal.prodx_payment_webhook_record_event_v2(text,text,text,text,text)', 'EXECUTE') AS can_record,
+         CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon')
+           THEN has_function_privilege('anon', 'prodx_webhook_internal.prodx_payment_webhook_record_event_v2(text,text,text,text,text)', 'EXECUTE')
+           ELSE FALSE END AS anon_can_record,
+         CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated')
+           THEN has_function_privilege('authenticated', 'prodx_webhook_internal.prodx_payment_webhook_record_event_v2(text,text,text,text,text)', 'EXECUTE')
+           ELSE FALSE END AS authenticated_can_record`,
+    )).rows[0];
+    assert.deepEqual(integrityPrivileges, {
+      can_select: false, can_insert: false, can_update: false, can_delete: false,
+      anon_can_select: false, authenticated_can_select: false, service_role_can_select: false,
+      can_record: true, anon_can_record: false, authenticated_can_record: false,
+    });
+    const writerRoleMeta = (await pool.query(
+      `SELECT r.rolsuper, r.rolcreatedb, r.rolcreaterole, r.rolcanlogin, r.rolinherit, r.rolreplication, r.rolbypassrls,
+              has_schema_privilege(r.rolname, 'public', 'USAGE') AS can_use_public,
+              has_schema_privilege(r.rolname, 'prodx_webhook_internal', 'CREATE') AS can_create_internal,
+              has_schema_privilege(r.rolname, 'prodx_webhook_internal', 'USAGE') AS can_use_internal,
+              NOT EXISTS (SELECT 1 FROM pg_authid a WHERE a.rolname = r.rolname AND a.rolpassword IS NOT NULL) AS password_is_null,
+              (SELECT count(*)::int FROM pg_auth_members m WHERE m.roleid = r.oid OR m.member = r.oid) AS membership_count
+         FROM pg_roles r
+        WHERE r.rolname = 'prodx_webhook_integrity_writer'`,
+    )).rows[0];
+    assert.deepEqual(writerRoleMeta, {
+      rolsuper: false, rolcreatedb: false, rolcreaterole: false, rolcanlogin: false, rolinherit: false, rolreplication: false, rolbypassrls: false, can_use_public: true, can_create_internal: false, can_use_internal: true, password_is_null: true, membership_count: 0,
+    });
+
+    const writerPrivileges = (await pool.query(
+      `SELECT
+         has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'SELECT') AS can_read_inbox,
+         has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'INSERT') AS can_insert_inbox,
+         has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'UPDATE') AS can_update_inbox,
+         has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_events', 'DELETE') AS can_delete_inbox,
+         has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'INSERT') AS can_append_integrity,
+         has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'SELECT') AS can_read_integrity,
+         has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'UPDATE') AS can_update_integrity,
+         has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'DELETE') AS can_delete_integrity,
+         has_table_privilege('prodx_webhook_integrity_writer', 'public.prodx_payment_webhook_integrity_events', 'TRUNCATE') AS can_truncate_integrity`,
+    )).rows[0];
+    assert.deepEqual(writerPrivileges, {
+      can_read_inbox: true, can_insert_inbox: true, can_update_inbox: false, can_delete_inbox: false,
+      can_append_integrity: true, can_read_integrity: false, can_update_integrity: false,
+      can_delete_integrity: false, can_truncate_integrity: false,
+    });
+
+    const writerPolicyMeta = (await pool.query(
+      `SELECT tablename, policyname, qual, with_check
+         FROM pg_policies
+        WHERE schemaname = 'public'
+          AND 'prodx_webhook_integrity_writer'::name = ANY(roles)
+        ORDER BY tablename, policyname`,
+    )).rows;
+    assert.equal(writerPolicyMeta.length, 3);
+    assert.ok(writerPolicyMeta.every((policy: { qual: string | null; with_check: string | null }) =>
+      !/^(true|\(true\))$/i.test(policy.qual?.trim() ?? '') &&
+      !/^(true|\(true\))$/i.test(policy.with_check?.trim() ?? '')));
+    const v2Owner = (await pool.query(
+      `SELECT r.rolname, p.prosecdef
+         FROM pg_proc p JOIN pg_roles r ON r.oid = p.proowner
+        WHERE p.pronamespace = 'prodx_webhook_internal'::regnamespace
+          AND p.proname = 'prodx_payment_webhook_record_event_v2'`,
+    )).rows[0];
+    assert.deepEqual(v2Owner, { rolname: 'prodx_webhook_integrity_writer', prosecdef: true });
+
+
 
     // 7. Adversarial tests under real prodx_app role for prodx_payment_webhook_update_status() and BEFORE UPDATE trigger
     const validSha = 'a'.repeat(64);

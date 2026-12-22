@@ -1,0 +1,58 @@
+name: Android ARM64 Self-hosted Runner Smoke Test
+
+on:
+  push:
+    branches:
+      - ci/android-arm64-runner-smoke-20261219
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-arm64-runner-smoke
+  cancel-in-progress: false
+
+jobs:
+  runner-smoke:
+    name: Verify Android ARM64 runner toolchain
+    runs-on: [self-hosted, Linux, ARM64, prodx-pos]
+    timeout-minutes: 5
+    steps:
+      - name: Checkout trusted repository revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Verify runner identity and architecture
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "runner_name=${RUNNER_NAME}"
+          echo "runner_os=${RUNNER_OS}"
+          echo "runner_arch=${RUNNER_ARCH}"
+          echo "kernel_arch=$(uname -m)"
+          test "${RUNNER_OS}" = "Linux"
+          test "${RUNNER_ARCH}" = "ARM64"
+          case "$(uname -m)" in
+            aarch64|arm64) ;;
+            *) echo "Unexpected kernel architecture" >&2; exit 1 ;;
+          esac
+
+      - name: Report available JavaScript toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          for tool in node npm bun git; do
+            if command -v "$tool" >/dev/null 2>&1; then
+              printf '%s_path=%s\n' "$tool" "$(command -v "$tool")"
+              "$tool" --version
+            else
+              printf '%s=NOT_INSTALLED\n' "$tool"
+            fi
+          done
+
+      - name: Verify checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f .git/HEAD
+          git rev-parse --short HEAD
+          git status --short
