@@ -562,29 +562,31 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
           </Button>
 
           {/* View Mode Toggle */}
-          <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200">
+          <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
             <button
               type="button"
+              aria-pressed={viewMode === 'tabbed'}
               onClick={() => setViewMode('tabbed')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
+              className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
                 viewMode === 'tabbed'
                   ? 'bg-white text-slate-900 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Sliders className="h-3.5 w-3.5" />
+              <Sliders className="h-3.5 w-3.5" aria-hidden="true" />
               {isThai ? 'แบบแท็บ' : 'Tabbed'}
             </button>
             <button
               type="button"
+              aria-pressed={viewMode === 'hierarchy'}
               onClick={() => setViewMode('hierarchy')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
+              className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
                 viewMode === 'hierarchy'
                   ? 'bg-white text-slate-900 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Layers className="h-3.5 w-3.5" />
+              <Layers className="h-3.5 w-3.5" aria-hidden="true" />
               {isThai ? 'แผนผังลำดับชั้น' : 'Hierarchy Flow'}
             </button>
           </div>
@@ -931,13 +933,16 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
 
             {/* Universal Search Input */}
             <div className="relative w-full sm:w-72">
-              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
               <input
-                type="text"
+                id="org-mgmt-search-input"
+                name="orgMgmtSearch"
+                type="search"
+                aria-label={isThai ? 'ค้นหาองค์กร สาขา หรือเครื่องขายด้วยชื่อ รหัส หรือ ID' : 'Search organizations, branches, or terminals by name, code, or ID'}
                 placeholder={isThai ? 'ค้นหาชื่อ รหัส หรือ ID...' : 'Search by name, code, or ID...'}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-hidden focus:border-brand-primary text-slate-900"
+                className="w-full min-h-[44px] sm:min-h-[38px] pl-9 pr-3 py-2 text-base sm:text-xs bg-white border border-slate-200 rounded-xl focus:outline-hidden focus:border-brand-primary text-slate-900"
               />
             </div>
           </div>
@@ -945,7 +950,7 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
           {/* ================= TAB 1: ORGANIZATIONS ================= */}
           {activeTab === 'organizations' && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className="text-base font-black text-slate-900">
                     {isThai ? 'รายการโปรไฟล์องค์กร' : 'Organization Profiles'}
@@ -959,9 +964,9 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
                 <Button
                   size="sm"
                   onClick={openCreateOrgModal}
-                  className="flex items-center gap-1.5 font-bold"
+                  className="flex items-center justify-center gap-1.5 font-bold shrink-0 self-start sm:self-auto"
                 >
-                  <Plus className="h-4 w-4" />
+                  <Plus className="h-4 w-4" aria-hidden="true" />
                   {isThai ? 'สร้างองค์กรใหม่' : 'New Organization'}
                 </Button>
               </div>
@@ -983,15 +988,15 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
                       }`}
                     >
                       <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <div className="h-10 w-10 rounded-xl bg-brand-surface-selected text-brand-primary flex items-center justify-center font-black">
-                            <Building2 className="h-5 w-5" />
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="h-10 w-10 rounded-xl bg-brand-surface-selected text-brand-primary flex items-center justify-center font-black shrink-0">
+                            <Building2 className="h-5 w-5" aria-hidden="true" />
                           </div>
-                          <div>
-                            <h3 className="text-sm font-black text-slate-900 leading-snug">
+                          <div className="min-w-0">
+                            <h3 className="text-sm font-black text-slate-900 leading-snug truncate">
                               {org.name}
                             </h3>
-                            <div className="flex items-center gap-1.5 mt-0.5">
+                            <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                               <span className="font-mono text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-bold">
                                 {org.slug}
                               </span>
@@ -1008,30 +1013,32 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => openEditOrgModal(org)}
-                            className="h-8 w-8 p-0 text-slate-500 hover:text-slate-900"
+                            className="min-h-[40px] min-w-[40px] h-10 w-10 p-0 text-slate-500 hover:text-slate-900"
+                            aria-label={isThai ? `แก้ไขโปรไฟล์ ${org.name}` : `Edit ${org.name}`}
                             title={isThai ? 'แก้ไขโปรไฟล์' : 'Edit profile'}
                           >
-                            <Edit className="h-3.5 w-3.5" />
+                            <Edit className="h-4 w-4" aria-hidden="true" />
                           </Button>
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => void handleDeleteOrganization(org)}
-                            className="h-8 w-8 p-0 text-rose-500 hover:text-rose-700 hover:bg-rose-50"
+                            className="min-h-[40px] min-w-[40px] h-10 w-10 p-0 text-rose-500 hover:text-rose-700 hover:bg-rose-50"
+                            aria-label={isThai ? `ลบองค์กร ${org.name}` : `Delete ${org.name}`}
                             title={isThai ? 'ลบองค์กร' : 'Delete organization'}
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </Button>
                         </div>
                       </div>
 
                       <div className="bg-slate-50 rounded-xl p-3 text-xs space-y-1.5 text-slate-600 border border-slate-100">
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-2">
                           <span className="text-slate-400">ID:</span>
                           <span className="font-mono text-[11px] text-slate-800 flex items-center gap-1">
                             {org.id.slice(0, 16)}...
@@ -1041,9 +1048,11 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
                                 e.stopPropagation();
                                 copyToClipboard(org.id, 'Org ID');
                               }}
-                              className="text-slate-400 hover:text-slate-700"
+                              aria-label={isThai ? `คัดลอกรหัสองค์กร ${org.name}` : `Copy ${org.name} ID`}
+                              title={isThai ? 'คัดลอก ID' : 'Copy ID'}
+                              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 transition-colors cursor-pointer"
                             >
-                              <Copy className="h-2.5 w-2.5" />
+                              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
                           </span>
                         </div>
@@ -1113,15 +1122,21 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
                   </p>
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-500 whitespace-nowrap">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <label
+                      htmlFor="org-mgmt-branch-org-filter"
+                      className="text-xs font-bold text-slate-500 whitespace-nowrap cursor-pointer"
+                    >
                       {isThai ? 'กรองตามองค์กร:' : 'Filter Org:'}
-                    </span>
+                    </label>
                     <select
+                      id="org-mgmt-branch-org-filter"
+                      name="branchOrgFilter"
+                      aria-label={isThai ? 'กรองสาขาตามองค์กร' : 'Filter branches by organization'}
                       value={selectedOrgId}
                       onChange={(e) => setSelectedOrgId(e.target.value)}
-                      className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-hidden"
+                      className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-base sm:text-xs font-bold bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-hidden"
                     >
                       <option value="">{isThai ? '-- ทั้งหมดทุกองค์กร --' : '-- All Organizations --'}</option>
                       {organizations.map((o) => (
@@ -1137,7 +1152,7 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
                     onClick={() => openCreateBranchModal(selectedOrgId)}
                     className="flex items-center gap-1.5 font-bold"
                   >
-                    <Plus className="h-4 w-4" />
+                    <Plus className="h-4 w-4" aria-hidden="true" />
                     {isThai ? 'เพิ่มสาขาใหม่' : 'New Branch'}
                   </Button>
                 </div>
@@ -1160,45 +1175,47 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
                       }`}
                     >
                       <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <div className="h-10 w-10 rounded-xl bg-emerald-500/10 text-emerald-700 flex items-center justify-center font-black">
-                            <Store className="h-5 w-5" />
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="h-10 w-10 rounded-xl bg-emerald-500/10 text-emerald-700 flex items-center justify-center font-black shrink-0">
+                            <Store className="h-5 w-5" aria-hidden="true" />
                           </div>
-                          <div>
-                            <h3 className="text-sm font-black text-slate-900 leading-snug">
+                          <div className="min-w-0">
+                            <h3 className="text-sm font-black text-slate-900 leading-snug truncate">
                               {branch.name}
                             </h3>
-                            <div className="flex items-center gap-1.5 mt-0.5">
+                            <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                               {branch.code && (
                                 <span className="font-mono text-[10px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-bold">
                                   {branch.code}
                                 </span>
                               )}
-                              <span className="text-[10px] font-bold text-slate-500">
+                              <span className="text-[10px] font-bold text-slate-500 truncate">
                                 {parentOrg?.name || branch.orgId}
                               </span>
                             </div>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => openEditBranchModal(branch)}
-                            className="h-8 w-8 p-0 text-slate-500 hover:text-slate-900"
+                            className="min-h-[40px] min-w-[40px] h-10 w-10 p-0 text-slate-500 hover:text-slate-900"
+                            aria-label={isThai ? `แก้ไขสาขา ${branch.name}` : `Edit branch ${branch.name}`}
                             title={isThai ? 'แก้ไขสาขา' : 'Edit branch'}
                           >
-                            <Edit className="h-3.5 w-3.5" />
+                            <Edit className="h-4 w-4" aria-hidden="true" />
                           </Button>
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => void handleDeleteBranch(branch)}
-                            className="h-8 w-8 p-0 text-rose-500 hover:text-rose-700 hover:bg-rose-50"
+                            className="min-h-[40px] min-w-[40px] h-10 w-10 p-0 text-rose-500 hover:text-rose-700 hover:bg-rose-50"
+                            aria-label={isThai ? `ลบสาขา ${branch.name}` : `Delete branch ${branch.name}`}
                             title={isThai ? 'ลบสาขา' : 'Delete branch'}
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </Button>
                         </div>
                       </div>
@@ -1279,16 +1296,22 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
                 <div className="flex items-center gap-2 flex-wrap">
                   {/* Org Filter */}
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap">
+                    <label
+                      htmlFor="org-mgmt-terminal-org-filter"
+                      className="text-[11px] font-bold text-slate-500 whitespace-nowrap cursor-pointer"
+                    >
                       {isThai ? 'องค์กร:' : 'Org:'}
-                    </span>
+                    </label>
                     <select
+                      id="org-mgmt-terminal-org-filter"
+                      name="terminalOrgFilter"
+                      aria-label={isThai ? 'กรองเครื่องขายตามองค์กร' : 'Filter terminals by organization'}
                       value={selectedOrgId}
                       onChange={(e) => {
                         setSelectedOrgId(e.target.value);
                         setSelectedBranchId('');
                       }}
-                      className="px-2.5 py-1.5 text-xs font-bold bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-hidden"
+                      className="min-h-[44px] sm:min-h-[38px] px-2.5 py-1.5 text-base sm:text-xs font-bold bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-hidden"
                     >
                       <option value="">{isThai ? '-- ทุกองค์กร --' : '-- All Orgs --'}</option>
                       {organizations.map((o) => (
@@ -1301,13 +1324,19 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
 
                   {/* Branch Filter */}
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap">
+                    <label
+                      htmlFor="org-mgmt-terminal-branch-filter"
+                      className="text-[11px] font-bold text-slate-500 whitespace-nowrap cursor-pointer"
+                    >
                       {isThai ? 'สาขา:' : 'Branch:'}
-                    </span>
+                    </label>
                     <select
+                      id="org-mgmt-terminal-branch-filter"
+                      name="terminalBranchFilter"
+                      aria-label={isThai ? 'กรองเครื่องขายตามสาขา' : 'Filter terminals by branch'}
                       value={selectedBranchId}
                       onChange={(e) => setSelectedBranchId(e.target.value)}
-                      className="px-2.5 py-1.5 text-xs font-bold bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-hidden"
+                      className="min-h-[44px] sm:min-h-[38px] px-2.5 py-1.5 text-base sm:text-xs font-bold bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-hidden"
                     >
                       <option value="">{isThai ? '-- ทุกสาขา --' : '-- All Branches --'}</option>
                       {branches
@@ -1325,7 +1354,7 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
                     onClick={() => openCreateTerminalModal(selectedBranchId, selectedOrgId)}
                     className="flex items-center gap-1.5 font-bold"
                   >
-                    <Plus className="h-4 w-4" />
+                    <Plus className="h-4 w-4" aria-hidden="true" />
                     {isThai ? 'ลงทะเบียนเครื่องใหม่' : 'Register Terminal'}
                   </Button>
                 </div>
@@ -1345,15 +1374,15 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
                       className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-2xs hover:border-slate-300 transition-all"
                     >
                       <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <div className="h-10 w-10 rounded-xl bg-blue-500/10 text-blue-700 flex items-center justify-center font-black">
-                            <Monitor className="h-5 w-5" />
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="h-10 w-10 rounded-xl bg-blue-500/10 text-blue-700 flex items-center justify-center font-black shrink-0">
+                            <Monitor className="h-5 w-5" aria-hidden="true" />
                           </div>
-                          <div>
-                            <h3 className="text-sm font-black text-slate-900 leading-snug">
+                          <div className="min-w-0">
+                            <h3 className="text-sm font-black text-slate-900 leading-snug truncate">
                               {term.name}
                             </h3>
-                            <div className="flex items-center gap-1.5 mt-0.5">
+                            <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                               <span className="font-mono text-[10px] font-bold bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200/50">
                                 {term.code}
                               </span>
@@ -1372,24 +1401,26 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1 shrink-0">
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => openEditTerminalModal(term)}
-                            className="h-8 w-8 p-0 text-slate-500 hover:text-slate-900"
+                            className="min-h-[40px] min-w-[40px] h-10 w-10 p-0 text-slate-500 hover:text-slate-900"
+                            aria-label={isThai ? `แก้ไขข้อมูลเครื่อง ${term.name}` : `Edit terminal ${term.name}`}
                             title={isThai ? 'แก้ไขข้อมูลเครื่อง' : 'Edit terminal'}
                           >
-                            <Edit className="h-3.5 w-3.5" />
+                            <Edit className="h-4 w-4" aria-hidden="true" />
                           </Button>
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => void handleDeleteTerminal(term)}
-                            className="h-8 w-8 p-0 text-rose-500 hover:text-rose-700 hover:bg-rose-50"
+                            className="min-h-[40px] min-w-[40px] h-10 w-10 p-0 text-rose-500 hover:text-rose-700 hover:bg-rose-50"
+                            aria-label={isThai ? `ลบเครื่อง POS ${term.name}` : `Delete terminal ${term.name}`}
                             title={isThai ? 'ลบเครื่อง POS' : 'Delete terminal'}
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </Button>
                         </div>
                       </div>
@@ -1428,9 +1459,9 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
                         <button
                           type="button"
                           onClick={() => copyToClipboard(term.id, 'Terminal Registration Token')}
-                          className="text-brand-text-accent hover:underline flex items-center gap-1 font-sans font-bold cursor-pointer"
+                          className="min-h-[36px] px-2 rounded-lg text-brand-text-accent hover:underline flex items-center gap-1 font-sans font-bold cursor-pointer"
                         >
-                          <Copy className="h-3 w-3" />
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                           {isThai ? 'คัดลอก Token' : 'Copy ID'}
                         </button>
                       </div>

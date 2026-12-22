@@ -317,7 +317,7 @@ export const HourlyVelocityChart: React.FC<HourlyVelocityChartProps> = ({
                     type="button"
                     id="chart-mom-variance-badge"
                     onClick={() => setIsMomModalOpen(true)}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-xs font-bold border transition-all cursor-pointer shadow-xs active:scale-95 group ${
+                    className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer shadow-xs active:scale-95 group ${
                       isGrowth
                         ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20 hover:border-emerald-500/50'
                         : 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30 hover:bg-rose-500/20 hover:border-rose-500/50'
@@ -383,28 +383,30 @@ export const HourlyVelocityChart: React.FC<HourlyVelocityChartProps> = ({
                   <button
                     type="button"
                     id="chart-view-hourly"
+                    aria-pressed={chartViewMode === 'hourly'}
                     onClick={() => setChartViewMode('hourly')}
-                    className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                    className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                       chartViewMode === 'hourly'
                         ? 'bg-card text-primary shadow-2xs border border-border/50'
                         : 'text-text/70 hover:text-text'
                     }`}
                   >
-                    <Clock className="h-3 w-3" />
+                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{language === 'th' ? 'รายชั่วโมง' : 'Hourly'}</span>
                   </button>
 
                   <button
                     type="button"
                     id="chart-view-mom"
+                    aria-pressed={chartViewMode === 'mom_trend'}
                     onClick={() => setChartViewMode('mom_trend')}
-                    className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                    className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                       chartViewMode === 'mom_trend'
                         ? 'bg-card text-primary shadow-2xs border border-border/50'
                         : 'text-text/70 hover:text-text'
                     }`}
                   >
-                    <Calendar className="h-3 w-3" />
+                    <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{language === 'th' ? 'เทียบรายเดือน (MoM)' : 'MoM Trend'}</span>
                     <span
                       className={`w-1.5 h-1.5 rounded-full ${
@@ -423,8 +425,9 @@ export const HourlyVelocityChart: React.FC<HourlyVelocityChartProps> = ({
                       <button
                         type="button"
                         id="chart-toggle-sales"
+                        aria-pressed={activeMetric === 'sales'}
                         onClick={() => setActiveMetric('sales')}
-                        className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                           activeMetric === 'sales'
                             ? 'bg-card text-primary shadow-2xs border border-border/50'
                             : 'text-text/70 hover:text-text'
@@ -435,8 +438,9 @@ export const HourlyVelocityChart: React.FC<HourlyVelocityChartProps> = ({
                       <button
                         type="button"
                         id="chart-toggle-orders"
+                        aria-pressed={activeMetric === 'orders'}
                         onClick={() => setActiveMetric('orders')}
-                        className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                           activeMetric === 'orders'
                             ? 'bg-card text-primary shadow-2xs border border-border/50'
                             : 'text-text/70 hover:text-text'
@@ -450,8 +454,9 @@ export const HourlyVelocityChart: React.FC<HourlyVelocityChartProps> = ({
                       <button
                         type="button"
                         id="chart-toggle-orders-staff"
+                        aria-pressed={activeMetric === 'orders'}
                         onClick={() => setActiveMetric('orders')}
-                        className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                           activeMetric === 'orders'
                             ? 'bg-card text-primary shadow-2xs border border-border/50'
                             : 'text-text/70 hover:text-text'
@@ -462,8 +467,9 @@ export const HourlyVelocityChart: React.FC<HourlyVelocityChartProps> = ({
                       <button
                         type="button"
                         id="chart-toggle-units-staff"
+                        aria-pressed={activeMetric === 'units'}
                         onClick={() => setActiveMetric('units')}
-                        className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                           activeMetric === 'units'
                             ? 'bg-card text-primary shadow-2xs border border-border/50'
                             : 'text-text/70 hover:text-text'

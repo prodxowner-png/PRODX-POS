@@ -955,10 +955,11 @@ export const InventoryScreen: React.FC = () => {
                   e.stopPropagation();
                   setIsThresholdModalOpen(true);
                 }}
-                className="p-1 rounded-lg text-brand-text-secondary hover:text-amber-600 hover:bg-amber-500/10 transition-colors cursor-pointer"
+                aria-label={language === 'th' ? 'ตั้งค่าเกณฑ์แจ้งเตือนสต็อกต่ำ' : 'Configure Alert Threshold'}
+                className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-brand-text-secondary hover:text-amber-600 hover:bg-amber-500/10 transition-colors cursor-pointer"
                 title={language === 'th' ? 'ตั้งค่าเกณฑ์แจ้งเตือนสต็อกต่ำ' : 'Configure Alert Threshold'}
               >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
               </button>
               <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-500">
                 <AlertTriangle className="h-4 w-4" />
@@ -1036,10 +1037,10 @@ export const InventoryScreen: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setSelectedStockFilter(selectedStockFilter === 'low_stock' ? 'all' : 'low_stock')}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700/60 hover:bg-amber-200/80 dark:hover:bg-amber-800/60 transition-colors cursor-pointer shadow-2xs"
+                      className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700/60 hover:bg-amber-200/80 dark:hover:bg-amber-800/60 transition-colors cursor-pointer shadow-2xs"
                       title={language === 'th' ? 'คลิกเพื่อกรองเฉพาะสินค้าสต็อกต่ำ' : 'Click to filter low stock items'}
                     >
-                      <AlertTriangle className="h-3 w-3 text-amber-600 dark:text-amber-400 shrink-0" />
+                      <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
                       <span>{inventoryMetrics.lowStockCount} {language === 'th' ? 'รายการแตะเกณฑ์เตือน' : 'items at threshold'}</span>
                     </button>
                   )}
@@ -1058,8 +1059,9 @@ export const InventoryScreen: React.FC = () => {
                     <button
                       key={preset}
                       type="button"
+                      aria-pressed={lowStockThreshold === preset}
                       onClick={() => handleThresholdChange(preset)}
-                      className={`px-2 py-0.5 rounded-lg text-[10.5px] font-mono tabular-nums font-bold transition-all cursor-pointer ${
+                      className={`min-h-[36px] min-w-[36px] px-2.5 py-1 rounded-lg text-xs font-mono tabular-nums font-bold transition-all cursor-pointer ${
                         lowStockThreshold === preset
                           ? 'bg-warning-subtle text-warning-text border border-warning/30 shadow-2xs'
                           : 'bg-muted hover:bg-amber-500/10 text-text/70 hover:text-amber-600 border border-border border-crisp'
@@ -1073,19 +1075,20 @@ export const InventoryScreen: React.FC = () => {
             </div>
 
             {/* Threshold Adjuster & Visual Warning Badge Toggle */}
-            <div className="flex items-center gap-3 flex-wrap shrink-0 self-end lg:self-auto">
+            <div className="flex items-center gap-3 flex-wrap shrink-0 self-start sm:self-end lg:self-auto">
               {/* Highlight Toggle Button */}
               <button
                 type="button"
+                aria-pressed={isHighlightLowStockActive}
                 onClick={handleToggleHighlightLowStock}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${
                   isHighlightLowStockActive
                     ? 'bg-cta hover:bg-cta-hover text-cta-text border-cta/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta shadow-2xs'
                     : 'bg-muted border-border border-crisp text-text/70 hover:text-text'
                 }`}
                 title={language === 'th' ? 'เปิด/ปิดการไฮไลต์และป้ายเตือนสต็อกต่ำ' : 'Toggle visual warning badge and highlight'}
               >
-                <AlertTriangle className="h-3.5 w-3.5" />
+                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
                   {isHighlightLowStockActive
                     ? (language === 'th' ? 'เปิดไฮไลต์เตือนสต็อกต่ำ' : 'Warning Badges ON')
@@ -1093,33 +1096,43 @@ export const InventoryScreen: React.FC = () => {
                 </span>
               </button>
 
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-text/60 font-medium">{language === 'th' ? 'เกณฑ์แจ้งเตือน:' : 'Alert at:'}</span>
-                <div className="flex items-center gap-1 bg-background border border-border border-crisp rounded-xl p-1 h-9">
+              <div className="flex items-center gap-2 flex-wrap">
+                <label
+                  htmlFor="inventory-low-stock-threshold"
+                  className="text-xs text-text/60 font-medium cursor-pointer"
+                >
+                  {language === 'th' ? 'เกณฑ์แจ้งเตือน:' : 'Alert at:'}
+                </label>
+                <div className="flex items-center gap-1 bg-background border border-border border-crisp rounded-xl p-1 min-h-[44px]">
                   <button
                     type="button"
                     onClick={() => handleThresholdChange(Math.max(0, lowStockThreshold - 5))}
-                    className="px-2.5 h-full text-text/60 hover:text-primary hover:bg-muted transition-all font-black rounded-lg cursor-pointer text-xs"
+                    aria-label={language === 'th' ? 'ลดเกณฑ์แจ้งเตือน 5 ชิ้น' : 'Decrease threshold by 5 units'}
+                    className="min-h-[36px] min-w-[36px] px-2.5 text-text/60 hover:text-primary hover:bg-muted transition-all font-black rounded-lg cursor-pointer text-xs"
                     title="-5 units"
                   >
                     -5
                   </button>
                   <input
+                    id="inventory-low-stock-threshold"
+                    name="lowStockThreshold"
                     type="number"
                     inputMode="numeric"
                     min="0"
                     max="5000"
                     value={lowStockThreshold}
+                    aria-label={language === 'th' ? 'จำนวนสต็อกขั้นต่ำสำหรับแจ้งเตือน' : 'Low stock alert threshold units'}
                     onChange={(e) => {
                       const parsed = parseInt(e.target.value, 10);
                       handleThresholdChange(isNaN(parsed) ? 0 : parsed);
                     }}
-                    className="w-12 text-center font-mono tabular-nums font-black text-xs text-primary bg-transparent border-none focus:outline-none focus:ring-0 p-0"
+                    className="w-14 text-center font-mono tabular-nums font-black text-base sm:text-xs text-primary bg-transparent border-none focus:outline-none focus:ring-0 p-0"
                   />
                   <button
                     type="button"
                     onClick={() => handleThresholdChange(lowStockThreshold + 5)}
-                    className="px-2.5 h-full text-text/60 hover:text-primary hover:bg-muted transition-all font-black rounded-lg cursor-pointer text-xs"
+                    aria-label={language === 'th' ? 'เพิ่มเกณฑ์แจ้งเตือน 5 ชิ้น' : 'Increase threshold by 5 units'}
+                    className="min-h-[36px] min-w-[36px] px-2.5 text-text/60 hover:text-primary hover:bg-muted transition-all font-black rounded-lg cursor-pointer text-xs"
                     title="+5 units"
                   >
                     +5
@@ -1130,10 +1143,11 @@ export const InventoryScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsThresholdModalOpen(true)}
-                  className="p-2 rounded-xl bg-muted hover:bg-amber-500/10 text-text/60 hover:text-amber-600 transition-colors border border-border border-crisp cursor-pointer"
+                  aria-label={language === 'th' ? 'เปิดหน้าต่างตั้งค่าเกณฑ์แจ้งเตือนละเอียด' : 'Open advanced threshold settings'}
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-muted hover:bg-amber-500/10 text-text/60 hover:text-amber-600 transition-colors border border-border border-crisp cursor-pointer"
                   title={language === 'th' ? 'เปิดหน้าต่างตั้งค่าละเอียด' : 'Open advanced threshold settings'}
                 >
-                  <SlidersHorizontal className="h-4 w-4" />
+                  <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             </div>

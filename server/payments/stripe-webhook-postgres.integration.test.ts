@@ -286,7 +286,9 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
       totalItemsCount: 1,
     },
     payments: [{
-      id: paymentId, method: 'qr_digital', amount: { amountInCents: 1500, currency: 'THB' },
+      id: paymentId, method: 'cash', amount: { amountInCents: 1500, currency: 'THB' },
+      tenderedCash: { amountInCents: 1500, currency: 'THB' },
+      changeGiven: { amountInCents: 0, currency: 'THB' },
       timestamp: '2026-11-23T00:00:00.000Z',
     }],
   });
@@ -300,15 +302,15 @@ test('PostgreSQL Stripe webhook route verifies signatures, deduplicates concurre
   const piRef2 = `pi_test_wh_2_${suffix}`;
   const piRef3 = `pi_test_wh_3_${suffix}`;
   await pool.query(
-    "UPDATE prodx_payments SET status='authorized', provider='stripe', provider_reference=$1, captured_at=NULL WHERE id=$2 AND store_id=$3",
+    "UPDATE prodx_payments SET method='qr_digital', tendered_cash=NULL, change_given=NULL, status='authorized', provider='stripe', provider_reference=$1, captured_at=NULL WHERE id=$2 AND store_id=$3",
     [piRef1, id.payment1, id.store],
   );
   await pool.query(
-    "UPDATE prodx_payments SET status='pending', provider='stripe', provider_reference=$1, captured_at=NULL WHERE id=$2 AND store_id=$3",
+    "UPDATE prodx_payments SET method='qr_digital', tendered_cash=NULL, change_given=NULL, status='pending', provider='stripe', provider_reference=$1, captured_at=NULL WHERE id=$2 AND store_id=$3",
     [piRef2, id.payment2, id.store],
   );
   await pool.query(
-    "UPDATE prodx_payments SET status='pending', provider='stripe', provider_reference=$1, captured_at=NULL WHERE id=$2 AND store_id=$3",
+    "UPDATE prodx_payments SET method='qr_digital', tendered_cash=NULL, change_given=NULL, status='pending', provider='stripe', provider_reference=$1, captured_at=NULL WHERE id=$2 AND store_id=$3",
     [piRef3, id.payment3, id.store],
   );
 
