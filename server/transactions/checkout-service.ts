@@ -6,6 +6,13 @@ import { createSupervisorAuthorizationService, SupervisorAuthorizationError } fr
 
 export { CheckoutValidationError } from './checkout-validation';
 export class CheckoutConflictError extends Error { readonly code = 'CHECKOUT_CONFLICT'; }
+export class CheckoutPaymentProviderUnavailableError extends Error {
+  readonly code = 'PAYMENT_PROVIDER_NOT_CONFIGURED';
+  constructor() {
+    super('Card and QR checkout require a configured, verified payment provider.');
+    this.name = 'CheckoutPaymentProviderUnavailableError';
+  }
+}
 export class CheckoutAuthorizationError extends Error {
   readonly code: 'DISCOUNT_SUPERVISOR_APPROVAL_REQUIRED' | 'DISCOUNT_SUPERVISOR_AUTHORIZATION_INVALID';
   constructor(code: 'DISCOUNT_SUPERVISOR_APPROVAL_REQUIRED' | 'DISCOUNT_SUPERVISOR_AUTHORIZATION_INVALID') { super(code); this.code = code; }
@@ -169,6 +176,13 @@ export const createCheckoutService = (db: TransactionalSqlExecutor) => ({
           throw new CheckoutConflictError('Idempotency key was already used for a different checkout payload.');
         }
         return { kind: 'success', response: await orderFromDb(tx, existing, true) };
+      }
+
+      // The lifecycle endpoint intentionally rejects client-asserted provider status,
+      // and no server-side charge/authorization adapter is currently wired. Never
+      // mark card/QR payments captured or deduct inventory without verified settlement.
+      if (request.payments.some((payment) => payment.method !== 'cash')) {
+        throw new CheckoutPaymentProviderUnavailableError();
       }
 
       const shift = (await tx.query(`SELECT sh.id FROM prodx_shifts sh JOIN prodx_registers r ON r.id=sh.register_id AND r.store_id=sh.store_id WHERE sh.store_id=$1 AND sh.register_id=$2 AND sh.cashier_id=$3 AND sh.status='open' AND r.status='active' FOR UPDATE`, [request.storeId, request.registerId, request.cashierId])).rows[0];
