@@ -451,12 +451,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onOpenAdminLogin }) =>
   );
 
   return (
-    <main className="min-h-[100svh] w-full bg-brand-bg text-brand-text font-sans flex items-center justify-center p-3 sm:p-6 lg:p-10 pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <div className="w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
+    <main className="min-h-[100svh] w-full bg-brand-bg text-brand-text font-sans flex items-center justify-center p-2.5 sm:p-4 lg:p-6 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-10 items-center">
         {/* Desktop Retail Hero Illustration */}
         <section
           aria-label={isThai ? 'ภาพรวมระบบ PRODX POS' : 'PRODX POS overview'}
-          className="hidden lg:flex flex-col justify-center min-h-[600px] px-4"
+          className="hidden lg:flex flex-col justify-center min-h-[540px] px-4"
         >
           <PosTerminalIllustration isThai={isThai} />
         </section>
@@ -484,7 +484,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onOpenAdminLogin }) =>
             <path d="M135.7,25.8C171.9,44.1,196.1,87.2,190.4,127.8C184.7,168.4,149.1,206.5,107.8,210.8C66.5,215.1,19.6,185.6,8.4,145.5C-2.8,105.4,21.7,54.7,57.8,31.2C93.9,7.7,99.5,7.5,135.7,25.8Z" />
           </svg>
 
-          <div className="relative z-10 p-5 sm:p-7 space-y-5">
+          <div className="relative z-10 p-4 sm:p-5 space-y-3.5">
             {/* Top Utility Bar: Admin, Theme Toggle, Language */}
             <div className="flex items-center justify-between gap-2">
               <button

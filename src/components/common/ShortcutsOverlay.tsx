@@ -232,7 +232,7 @@ export const ShortcutsOverlay: React.FC<ShortcutsOverlayProps> = ({
 
       // Detect which shortcut was pressed for live visual feedback
       let matchId: string | null = null;
-      if (e.key.startsWith('F') && ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8'].includes(e.key)) {
+      if (e.key.startsWith('F') && ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F10'].includes(e.key)) {
         matchId = e.key;
       } else if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
         matchId = 'Ctrl+K';
@@ -329,7 +329,7 @@ export const ShortcutsOverlay: React.FC<ShortcutsOverlayProps> = ({
         <div className="flex items-center justify-between px-5 py-4 border-b border-border border-crisp bg-card shrink-0 gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-9 h-9 rounded-lg bg-primary/10 border border-primary/20 border-crisp flex items-center justify-center text-primary shrink-0">
-              <Keyboard className="w-5 h-5" />
+              <Keyboard className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -361,10 +361,10 @@ export const ShortcutsOverlay: React.FC<ShortcutsOverlayProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-brand-text-secondary hover:text-text hover:bg-background border border-transparent hover:border-border hover:border-crisp transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-brand-text-secondary hover:text-text hover:bg-background border border-transparent hover:border-border hover:border-crisp transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary"
               aria-label="Close shortcuts overlay"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -373,25 +373,29 @@ export const ShortcutsOverlay: React.FC<ShortcutsOverlayProps> = ({
         <div className="px-5 py-3 border-b border-border border-crisp bg-background/50 shrink-0 space-y-2.5">
           {/* Search Input */}
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-text-secondary" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-text-secondary" aria-hidden="true" />
             <input
-              type="text"
+              id="shortcuts-search-input"
+              name="shortcutsSearch"
+              type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label={language === 'th' ? 'ค้นหาทางลัดคีย์บอร์ด' : 'Search keyboard shortcuts'}
               placeholder={
                 language === 'th'
                   ? 'ค้นหาทางลัด (เช่น F1, คลังสินค้า, ESC, Enter)...'
                   : 'Search shortcuts (e.g., F1, Inventory, ESC, Enter)...'
               }
-              className="w-full h-9 pl-9 pr-8 rounded-lg bg-card text-text border border-border border-crisp text-xs placeholder:text-brand-text-secondary focus:outline-none focus:ring-2 focus:ring-primary transition-all"
+              className="w-full min-h-[44px] h-11 pl-9 pr-10 rounded-lg bg-card text-text border border-border border-crisp text-base sm:text-xs placeholder:text-brand-text-secondary focus:outline-none focus:ring-2 focus:ring-primary transition-all"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-brand-text-secondary hover:text-text p-0.5 cursor-pointer"
+                aria-label={language === 'th' ? 'ล้างคำค้นหา' : 'Clear search'}
+                className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center text-brand-text-secondary hover:text-text cursor-pointer rounded-lg"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             )}
           </div>

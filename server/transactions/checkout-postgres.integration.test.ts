@@ -5,7 +5,7 @@ import { createPostgresPool } from '../db/postgres';
 import { resolveDisposableTestDatabaseUrl } from '../db/test-database-guard';
 import { createTransactionalPostgresExecutor } from '../db/transaction';
 import type { CheckoutRequest } from '../../src/adapters/types';
-import { CheckoutAuthorizationError, CheckoutConflictError, checkoutAuthorizationFingerprint, createCheckoutService } from './checkout-service';
+import { CheckoutAuthorizationError, CheckoutConflictError, CheckoutPaymentProviderUnavailableError, checkoutAuthorizationFingerprint, createCheckoutService } from './checkout-service';
 import { runWithRequestContext } from '../http/request-context-storage';
 
 const url = resolveDisposableTestDatabaseUrl(process.env.DATABASE_URL, 'server/transactions/checkout-postgres.integration.test.ts');
@@ -107,6 +107,26 @@ test('PostgreSQL checkout proves atomicity, authoritative pricing, idempotency a
   assert.equal(first.order.totals.grandTotal.amountInCents, 2000);
   assert.equal((await pool.query('SELECT current_stock FROM prodx_products WHERE id=$1', [id.product])).rows[0].current_stock, 18);
   assert.match((await pool.query('SELECT idempotency_payload_hash FROM prodx_orders WHERE id=$1', [first.order.id])).rows[0].idempotency_payload_hash, /^[a-f0-9]{64}$/);
+
+  // Non-cash payments cannot create a captured order until a verified provider
+  // adapter exists. Assert the real PostgreSQL transaction leaves every financial
+  // and inventory boundary unchanged for both supported external methods.
+  const stockBeforeUnverified = Number((await pool.query('SELECT current_stock FROM prodx_products WHERE id=$1', [id.product])).rows[0].current_stock);
+  for (const method of ['card', 'qr_digital'] as const) {
+    const idempotencyKey = `unverified-${method}-${runSuffix}`;
+    const paymentId = randomUUID();
+    const basePayment = req(idempotencyKey).payments[0];
+    const unverifiedRequest = req(idempotencyKey, {
+      payments: [{ id: paymentId, method, amount: basePayment.amount, timestamp: basePayment.timestamp }],
+    });
+    await assert.rejects(
+      service.checkout(unverifiedRequest),
+      (error: unknown) => error instanceof CheckoutPaymentProviderUnavailableError && error.code === 'PAYMENT_PROVIDER_NOT_CONFIGURED',
+    );
+    assert.equal((await pool.query('SELECT count(*)::int n FROM prodx_orders WHERE idempotency_key=$1 AND store_id=$2', [idempotencyKey, id.store])).rows[0].n, 0);
+    assert.equal((await pool.query('SELECT count(*)::int n FROM prodx_payments WHERE id=$1 AND store_id=$2', [paymentId, id.store])).rows[0].n, 0);
+    assert.equal(Number((await pool.query('SELECT current_stock FROM prodx_products WHERE id=$1', [id.product])).rows[0].current_stock), stockBeforeUnverified);
+  }
 
   const cached = await service.checkout(req('success'));
   assert.equal(cached.idempotencyCached, true);

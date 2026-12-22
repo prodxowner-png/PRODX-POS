@@ -54,7 +54,9 @@ const checkoutRequest = (key: string): CheckoutRequest => ({
     totalItemsCount: 1,
   },
   payments: [{
-    id: id.payment, method: 'card', amount: { amountInCents: 1250, currency: 'THB' },
+    id: id.payment, method: 'cash', amount: { amountInCents: 1250, currency: 'THB' },
+    tenderedCash: { amountInCents: 1250, currency: 'THB' },
+    changeGiven: { amountInCents: 0, currency: 'THB' },
     timestamp: '2026-11-23T00:00:00.000Z',
   }],
 });
@@ -117,7 +119,7 @@ test('PostgreSQL payment lifecycle serializes duplicate provider events and isol
     statusProbe.release();
   }
 
-  await pool.query("UPDATE prodx_payments SET status='authorized' WHERE id=$1 AND store_id=$2", [id.payment, id.store]);
+  await pool.query("UPDATE prodx_payments SET method='card', tendered_cash=NULL, change_given=NULL, status='authorized', provider='stripe', provider_reference=$1 WHERE id=$2 AND store_id=$3", ['pi_test_promptpay_123', id.payment, id.store]);
   const lifecycle = createPaymentLifecycleService(db);
   const command = {
     storeId: id.store,

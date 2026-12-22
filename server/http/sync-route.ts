@@ -7,7 +7,7 @@ import {
   isSupportedOfflineCommandType,
 } from '../../src/domain/sync-outbox-policy';
 import { createShiftService, ShiftConflictError, ShiftValidationError } from '../shift/shift-service';
-import { createCheckoutService, CheckoutConflictError, CheckoutAuthorizationError } from '../transactions/checkout-service';
+import { createCheckoutService, CheckoutConflictError, CheckoutAuthorizationError, CheckoutPaymentProviderUnavailableError } from '../transactions/checkout-service';
 import { CheckoutValidationError, hasCheckoutDiscount, isCheckoutRequest } from '../transactions/checkout-validation';
 import {
   createInventoryAdjustmentService,
@@ -271,6 +271,10 @@ export const registerSyncRoute = (
       }
       if (error instanceof CheckoutConflictError) {
         response.status(409).json({ error: { code: error.code, message: error.message, requestId: request.id } });
+        return;
+      }
+      if (error instanceof CheckoutPaymentProviderUnavailableError) {
+        response.status(503).json({ error: { code: error.code, message: error.message, requestId: request.id } });
         return;
       }
       if (error instanceof ShiftValidationError) {
