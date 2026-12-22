@@ -99,40 +99,79 @@ jobs:
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          SELECT 1 FROM prodx_schema_migrations WHERE version = '0001_m0_foundation';
-          SELECT 1 FROM prodx_schema_migrations WHERE version = '0002_m1_organization_store_foundation';
-          SELECT 1 FROM prodx_schema_migrations WHERE version = '0003_m1_1_auth_identity';
-          SELECT 1 FROM prodx_schema_migrations WHERE version = '0004_m1_2_rbac';
-          SELECT 1 FROM prodx_schema_migrations WHERE version = '0025_m4_ai_rbac_provisioning';
-          SELECT 1 FROM prodx_schema_migrations WHERE version = '0030_m5_audit_log_immutability';
-          SELECT 1 FROM prodx_schema_migrations WHERE version = '0031_security_revoke_public_rls_auto_enable';
-          SELECT 1 FROM prodx_schema_migrations WHERE version = '0032_security_harden_function_search_path';
-          SELECT 1 FROM prodx_schema_migrations WHERE version = '0033_security_prodx_app_role';
           DO $$
+          DECLARE
+            v_required_migrations TEXT[] := ARRAY[
+              '0001_m0_foundation',
+              '0002_m1_organization_store_foundation',
+              '0003_m1_1_auth_identity',
+              '0004_m1_2_rbac',
+              '0025_m4_ai_rbac_provisioning',
+              '0030_m5_audit_log_immutability',
+              '0031_security_revoke_public_rls_auto_enable',
+              '0032_security_harden_function_search_path',
+              '0033_security_prodx_app_role'
+            ];
+            v_required_constraints TEXT[] := ARRAY[
+              'prodx_stores_org_code_unique',
+              'prodx_stores_timezone_not_blank',
+              'prodx_users_org_username_unique',
+              'prodx_user_credentials_hash_not_blank',
+              'prodx_roles_id_organization_unique',
+              'prodx_store_memberships_store_org_fk',
+              'prodx_user_roles_store_membership_fk'
+            ];
+            v_required_permissions TEXT[] := ARRAY[
+              'ai:use',
+              'cash.shift.movement',
+              'audit.read'
+            ];
+            v_item TEXT;
+            v_permission_count INTEGER;
           BEGIN
+            FOREACH v_item IN ARRAY v_required_migrations LOOP
+              IF NOT EXISTS (SELECT 1 FROM prodx_schema_migrations WHERE version = v_item) THEN
+                RAISE EXCEPTION 'Missing required migration version: %', v_item;
+              END IF;
+            END LOOP;
+
             IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'prodx_app' AND rolsuper = false AND rolbypassrls = false) THEN
               RAISE EXCEPTION 'prodx_app must not be superuser or bypass RLS';
             END IF;
             IF NOT has_database_privilege('prodx_app', current_database(), 'CONNECT') THEN
               RAISE EXCEPTION 'prodx_app cannot connect to the current database';
             END IF;
+
+            IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'prodx_audit_log_immutable_guard' AND NOT tgisinternal) THEN
+              RAISE EXCEPTION 'Missing trigger prodx_audit_log_immutable_guard';
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM prodx_migration_lock WHERE lock_id = 1) THEN
+              RAISE EXCEPTION 'Missing prodx_migration_lock seed row (lock_id = 1)';
+            END IF;
+            IF NOT ((TIMESTAMPTZ '2026-01-01 00:00:00+00' AT TIME ZONE 'UTC') = TIMESTAMP '2026-01-01 00:00:00') THEN
+              RAISE EXCEPTION 'UTC timestamp conversion invariant failed';
+            END IF;
+            IF NOT (CAST(1234.56 AS NUMERIC(12,2)) = 1234.56) THEN
+              RAISE EXCEPTION 'NUMERIC(12,2) fixed-point precision invariant failed';
+            END IF;
+
+            FOREACH v_item IN ARRAY v_required_constraints LOOP
+              IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = v_item) THEN
+                RAISE EXCEPTION 'Missing required constraint: %', v_item;
+              END IF;
+            END LOOP;
+
+            SELECT count(*) INTO v_permission_count FROM prodx_permissions;
+            IF v_permission_count <> 31 THEN
+              RAISE EXCEPTION 'Expected 31 rows in prodx_permissions, found %', v_permission_count;
+            END IF;
+
+            FOREACH v_item IN ARRAY v_required_permissions LOOP
+              IF NOT EXISTS (SELECT 1 FROM prodx_permissions WHERE permission_key = v_item) THEN
+                RAISE EXCEPTION 'Missing required permission key: %', v_item;
+              END IF;
+            END LOOP;
           END $$;
-          SELECT tgname FROM pg_trigger WHERE tgname = 'prodx_audit_log_immutable_guard' AND NOT tgisinternal;
-          SELECT 1 FROM prodx_migration_lock WHERE lock_id = 1;
-          SELECT current_setting('TimeZone') AS session_timezone;
-          SELECT (TIMESTAMPTZ '2026-01-01 00:00:00+00' AT TIME ZONE 'UTC') = TIMESTAMP '2026-01-01 00:00:00';
-          SELECT (CAST(1234.56 AS NUMERIC(12,2)) = 1234.56);
-          SELECT conname FROM pg_constraint WHERE conname = 'prodx_stores_org_code_unique';
-          SELECT conname FROM pg_constraint WHERE conname = 'prodx_stores_timezone_not_blank';
-          SELECT conname FROM pg_constraint WHERE conname = 'prodx_users_org_username_unique';
-          SELECT conname FROM pg_constraint WHERE conname = 'prodx_user_credentials_hash_not_blank';
-          SELECT conname FROM pg_constraint WHERE conname = 'prodx_roles_id_organization_unique';
-          SELECT conname FROM pg_constraint WHERE conname = 'prodx_store_memberships_store_org_fk';
-          SELECT conname FROM pg_constraint WHERE conname = 'prodx_user_roles_store_membership_fk';
-          SELECT count(*) = 20 FROM prodx_permissions;
-          SELECT 1 FROM prodx_permissions WHERE permission_key = 'ai:use';
-          SELECT 1 FROM prodx_permissions WHERE permission_key = 'cash.shift.movement';
-          SELECT 1 FROM prodx_permissions WHERE permission_key = 'audit.read';
           SQL
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
           INSERT INTO prodx_organizations (id, code, name)
@@ -165,42 +204,54 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0021_m4_sensitive_role_permissions.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0025_m4_ai_rbac_provisioning.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          SELECT (
-            SELECT count(*)
+          DO $$
+          DECLARE
+            v_count INTEGER;
+          BEGIN
+            SELECT count(*) INTO v_count
             FROM prodx_role_permissions rp
             JOIN prodx_roles r ON r.id = rp.role_id AND r.organization_id = rp.organization_id
             JOIN prodx_permissions p ON p.id = rp.permission_id
             WHERE r.organization_id = '00000000-0000-0000-0000-000000000001'
               AND r.role_key IN ('admin', 'manager')
-              AND p.permission_key IN ('cash.shift.movement', 'audit.read')
-          ) = 4;
-          SELECT (
-            SELECT count(*)
+              AND p.permission_key IN ('cash.shift.movement', 'audit.read');
+            IF v_count <> 4 THEN
+              RAISE EXCEPTION 'Expected 4 sensitive role permissions for admin/manager, found %', v_count;
+            END IF;
+
+            SELECT count(*) INTO v_count
             FROM prodx_role_permissions rp
             JOIN prodx_roles r ON r.id = rp.role_id AND r.organization_id = rp.organization_id
             JOIN prodx_permissions p ON p.id = rp.permission_id
             WHERE r.organization_id = '00000000-0000-0000-0000-000000000001'
               AND r.role_key = 'cashier'
-              AND p.permission_key IN ('cash.shift.movement', 'audit.read')
-          ) = 0;
-          SELECT (
-            SELECT count(*)
+              AND p.permission_key IN ('cash.shift.movement', 'audit.read');
+            IF v_count <> 0 THEN
+              RAISE EXCEPTION 'Cashier must not have cash.shift.movement or audit.read, found %', v_count;
+            END IF;
+
+            SELECT count(*) INTO v_count
             FROM prodx_role_permissions rp
             JOIN prodx_roles r ON r.id = rp.role_id AND r.organization_id = rp.organization_id
             JOIN prodx_permissions p ON p.id = rp.permission_id
             WHERE r.organization_id = '00000000-0000-0000-0000-000000000001'
               AND r.role_key IN ('admin', 'manager')
-              AND p.permission_key = 'ai:use'
-          ) = 2;
-          SELECT (
-            SELECT count(*)
+              AND p.permission_key = 'ai:use';
+            IF v_count <> 2 THEN
+              RAISE EXCEPTION 'Expected 2 ai:use grants for admin/manager, found %', v_count;
+            END IF;
+
+            SELECT count(*) INTO v_count
             FROM prodx_role_permissions rp
             JOIN prodx_roles r ON r.id = rp.role_id AND r.organization_id = rp.organization_id
             JOIN prodx_permissions p ON p.id = rp.permission_id
             WHERE r.organization_id = '00000000-0000-0000-0000-000000000001'
               AND r.role_key = 'cashier'
-              AND p.permission_key = 'ai:use'
-          ) = 0;
+              AND p.permission_key = 'ai:use';
+            IF v_count <> 0 THEN
+              RAISE EXCEPTION 'Cashier must not have ai:use permission, found %', v_count;
+            END IF;
+          END $$;
           SQL
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
           DO $$

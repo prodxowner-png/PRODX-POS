@@ -45,12 +45,27 @@ jobs:
         run: |
           set -euo pipefail
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          SELECT 1 FROM prodx_schema_migrations WHERE version = '0005_m1_3_device_session';
-          SELECT conname FROM pg_constraint WHERE conname = 'prodx_devices_store_org_fk';
-          SELECT conname FROM pg_constraint WHERE conname = 'prodx_sessions_user_org_fk';
-          SELECT conname FROM pg_constraint WHERE conname = 'prodx_sessions_device_org_fk';
-          SELECT conname FROM pg_constraint WHERE conname = 'prodx_sessions_expiry_after_issue';
-          SELECT indexname FROM pg_indexes WHERE indexname = 'prodx_sessions_token_hash_unique';
+          DO $$
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM prodx_schema_migrations WHERE version = '0005_m1_3_device_session') THEN
+              RAISE EXCEPTION 'Missing migration 0005_m1_3_device_session';
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'prodx_devices_store_org_fk') THEN
+              RAISE EXCEPTION 'Missing constraint prodx_devices_store_org_fk';
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'prodx_sessions_user_org_fk') THEN
+              RAISE EXCEPTION 'Missing constraint prodx_sessions_user_org_fk';
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'prodx_sessions_device_org_fk') THEN
+              RAISE EXCEPTION 'Missing constraint prodx_sessions_device_org_fk';
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'prodx_sessions_expiry_after_issue') THEN
+              RAISE EXCEPTION 'Missing constraint prodx_sessions_expiry_after_issue';
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'prodx_sessions_token_hash_unique') THEN
+              RAISE EXCEPTION 'Missing unique index prodx_sessions_token_hash_unique';
+            END IF;
+          END $$;
           INSERT INTO prodx_organizations (id, code, name) VALUES
             ('00000000-0000-0000-0000-000000000101', 'm13-a', 'M13 A'),
             ('00000000-0000-0000-0000-000000000102', 'm13-b', 'M13 B');
