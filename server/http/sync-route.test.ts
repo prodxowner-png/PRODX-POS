@@ -7,7 +7,7 @@ import { createTransactionalPostgresExecutor } from '../db/transaction';
 import { createApp } from './createApp';
 import { registerSyncRoute } from './sync-route';
 import type { CheckoutRequest } from '../../src/adapters/types';
-import type { TransactionalSqlExecutor } from '../db/transaction';
+import type { SqlQueryExecutor, TransactionalSqlExecutor } from '../db/transaction';
 
 const url = resolveDisposableTestDatabaseUrl(process.env.DATABASE_URL, 'server/http/sync-route.test.ts');
 const pool = url ? createPostgresPool({ connectionString: url, max: 8 }) : null;
@@ -615,6 +615,47 @@ test('sync route rejects malformed checkout payloads before database or idempote
     });
     assert.equal(malformedMetadata.status, 400);
     assert.equal(databaseCalls, 0, 'invalid outbox commands must not start a query or transaction');
+  } finally {
+    await server.close();
+  }
+});
+
+test('offline sync returns retryable 503 for unverified QR payments without confirming or committing the command', async () => {
+  const queries: string[] = [];
+  const tx: SqlQueryExecutor = {
+    query: async <T extends Record<string, unknown>>(sql: string) => {
+      queries.push(sql);
+      if (sql.includes('FROM prodx_orders')) return { rows: [] as T[] };
+      throw new Error(`Unexpected query after provider gate: ${sql}`);
+    },
+  };
+  const scopedDb: TransactionalSqlExecutor = {
+    query: tx.query,
+    transaction: async <T>(work: (executor: SqlQueryExecutor) => Promise<T>) => work(tx),
+  };
+  const testPrincipal = { userId: ids.user, organizationId: ids.org, storeId: ids.store, sessionId: 'session-1' };
+  const app = createApp({
+    authenticateRequest: () => testPrincipal,
+    authorizeRequest: (_context, permission) => permission === 'pos.sell',
+    configureRoutes: (configuredApp) => registerSyncRoute(configuredApp, scopedDb),
+  });
+  const server = await start(app);
+  try {
+    const base = request('sync-provider-not-configured');
+    const payment = base.payments[0];
+    const payload: CheckoutRequest = {
+      ...base,
+      payments: [{ id: payment.id, method: 'qr_digital', amount: payment.amount, timestamp: payment.timestamp }],
+    };
+    const response = await fetch(`${server.baseUrl}/api/v1/sync/commands`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ item: { id: 'outbox-provider-not-configured', type: 'order_transaction', idempotencyKey: payload.idempotencyKey, payload, createdAt: '2026-12-14T00:00:00.000Z', attempts: 0, syncState: 'queued' } }),
+    });
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).error.code, 'PAYMENT_PROVIDER_NOT_CONFIGURED');
+    assert.equal(queries.length, 1);
+    assert.equal(queries.some((sql) => /^(INSERT|UPDATE|DELETE)/i.test(sql.trimStart())), false);
   } finally {
     await server.close();
   }

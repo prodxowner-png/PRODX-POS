@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createApp } from './createApp';
 import { registerCheckoutRoute } from './checkout-route';
-import type { TransactionalSqlExecutor } from '../db/transaction';
+import type { SqlQueryExecutor, TransactionalSqlExecutor } from '../db/transaction';
 
 test('checkout rejects discounts when the authenticated principal lacks pos.discount', async (t) => {
   const db = {
@@ -32,6 +32,41 @@ test('checkout rejects discounts when the authenticated principal lacks pos.disc
   assert.equal(body.error.code, 'DISCOUNT_NOT_AUTHORIZED');
 });
 
+
+test('checkout returns 503 for unverified card payments without committing an order', async (t) => {
+  const queries: string[] = [];
+  const tx: SqlQueryExecutor = {
+    query: async <T extends Record<string, unknown>>(sql: string) => {
+      queries.push(sql);
+      if (sql.includes('FROM prodx_orders')) return { rows: [] as T[] };
+      throw new Error(`Unexpected query after provider gate: ${sql}`);
+    },
+  };
+  const db: TransactionalSqlExecutor = {
+    query: tx.query,
+    transaction: async <T>(work: (executor: SqlQueryExecutor) => Promise<T>) => work(tx),
+  };
+  const app = createApp({
+    authenticateRequest: () => ({ userId: 'cashier-1', organizationId: 'org-1', storeId: 'store-1' }),
+    authorizeRequest: (_context, permission) => permission === 'pos.sell',
+    configureRoutes: (configuredApp) => registerCheckoutRoute(configuredApp, db),
+  });
+  const server = app.listen(0);
+  t.after(() => new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve())));
+  const address = server.address();
+  assert.ok(address && typeof address === 'object');
+  const valid = validCheckoutBody();
+  const payment = valid.payments[0];
+  const response = await fetch(`http://127.0.0.1:${address.port}/api/v1/orders/checkout`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-session' },
+    body: JSON.stringify({ ...valid, payments: [{ id: payment.id, method: 'card', amount: payment.amount, timestamp: payment.timestamp }] }),
+  });
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error.code, 'PAYMENT_PROVIDER_NOT_CONFIGURED');
+  assert.equal(queries.filter((sql) => /^(INSERT|UPDATE|DELETE)/i.test(sql.trimStart())).length, 0);
+  assert.equal(queries.length, 1);
+});
 
 const validCheckoutBody = () => {
   const zero = { amountInCents: 0, currency: 'THB' };
