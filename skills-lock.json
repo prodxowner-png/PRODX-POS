@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "workflow-init": {
+      "commit": "b3443bbd38a2c7de5b40baded0a4361e6a7a1097",
+      "computedHash": "e21b7fe0aeab17c7ea1762b6fa51c855ee13b8c3990588ecea5c693271406b06",
+      "skillPath": "skills/workflow-init/SKILL.md",
+      "source": "vercel/workflow",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
