@@ -33,6 +33,7 @@ interface WriteCteResult {
   prior_sequence_failure_sale_id: string | null;
   prior_sequence_failure_receipt_id: string | null;
   prior_sequence_failure_store_id: string | null;
+  prior_sequence_failure_has_sale_snapshot: boolean | null;
   prior_sequence_resolution_id: string | null;
   prior_sequence_resolution_disposition: string | null;
   prior_sequence_resolution_idempotency_key: string | null;
@@ -196,6 +197,7 @@ WITH
           f.sale_id::text AS sale_id,
           f.receipt_id::text AS receipt_id,
           f.store_id::text AS store_id,
+          (f.sale_snapshot IS NOT NULL) AS has_sale_snapshot,
           r.resolution_id::text AS resolution_id,
           r.disposition
      FROM terminal_sequence_failures f
@@ -229,6 +231,7 @@ WITH
              AND f.sale_id=$6::uuid::text
              AND f.receipt_id=$4::uuid::text
              AND f.store_id=(SELECT store_id::text FROM terminal_store_guard)
+             AND f.has_sale_snapshot
         )
       )
  ),
@@ -362,6 +365,7 @@ SELECT
   (SELECT sale_id FROM prior_sequence_failure LIMIT 1) AS prior_sequence_failure_sale_id,
   (SELECT receipt_id FROM prior_sequence_failure LIMIT 1) AS prior_sequence_failure_receipt_id,
   (SELECT store_id FROM prior_sequence_failure LIMIT 1) AS prior_sequence_failure_store_id,
+  (SELECT has_sale_snapshot FROM prior_sequence_failure LIMIT 1) AS prior_sequence_failure_has_sale_snapshot,
   (SELECT resolution_id FROM prior_sequence_resolution LIMIT 1) AS prior_sequence_resolution_id,
   (SELECT disposition FROM prior_sequence_resolution LIMIT 1) AS prior_sequence_resolution_disposition,
   (SELECT idempotency_key FROM prior_sequence_resolution LIMIT 1) AS prior_sequence_resolution_idempotency_key,
@@ -521,7 +525,8 @@ export async function commitSale(env: Env, message: QueueSale): Promise<"committ
           row.prior_sequence_failure_payload_hash?.trim() === message.payload_hash &&
           row.prior_sequence_failure_sale_id === message.sale.sale_id &&
           row.prior_sequence_failure_receipt_id === message.receipt_id &&
-          row.prior_sequence_failure_store_id === row.resolved_store_id;
+          row.prior_sequence_failure_store_id === row.resolved_store_id &&
+          row.prior_sequence_failure_has_sale_snapshot === true;
         if (!authorizedRetry) {
           // The latest origin resolution may have superseded this Queue delivery. Route
           // it through recordFailedSequence(), which compares immutable failure
