@@ -37,10 +37,11 @@ export const Tabs: React.FC<TabsProps> = ({
           return (
             <button
               key={tab.id}
+              type="button"
               role="tab"
               aria-selected={isActive}
               onClick={() => onChange(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-all duration-150 active:scale-95 whitespace-nowrap cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[40px] flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-all duration-150 active:scale-95 whitespace-nowrap cursor-pointer ${
                 isActive
                   ? 'border-primary text-primary font-bold'
                   : 'border-transparent text-text/60 hover:text-text'
@@ -66,10 +67,11 @@ export const Tabs: React.FC<TabsProps> = ({
         return (
           <button
             key={tab.id}
+            type="button"
             role="tab"
             aria-selected={isActive}
             onClick={() => onChange(tab.id)}
-            className={`flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium rounded-md transition-all duration-150 active:scale-95 whitespace-nowrap cursor-pointer ${
+            className={`min-h-[44px] sm:min-h-[38px] flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-md transition-all duration-150 active:scale-95 whitespace-nowrap cursor-pointer ${
               isActive
                 ? 'bg-card text-text font-bold shadow-xs border-crisp border border-border'
                 : 'text-text/70 hover:text-text hover:bg-card/50'

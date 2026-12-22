@@ -119,3 +119,38 @@ test('SearchInput & LanguageSwitcher: accessible attributes, no Ctrl+K hijacking
   assert.doesNotMatch(faviconSource, /stopColor=/);
   assert.match(faviconSource, /stop-color=/);
 });
+
+test('ReceiptValidationPortal: avoids Invalid option timeStyle crash and ensures accessible high-contrast feedback controls', () => {
+  const source = readSource('../receipt/ReceiptValidationPortal.tsx');
+
+  // Must use toLocaleString with dateStyle+timeStyle (toLocaleDateString throws TypeError with timeStyle)
+  assert.doesNotMatch(source, /toLocaleDateString\([\s\S]*?timeStyle/);
+  assert.match(source, /toLocaleString\(/);
+
+  // High-contrast submit button using semantic primary tokens
+  assert.match(source, /bg-primary hover:bg-primary-dark text-primary-foreground/);
+
+  // Accessible star rating buttons and textarea attributes
+  assert.match(source, /aria-pressed=\{rating === star\}/);
+  assert.match(source, /id="receipt-feedback-textarea"/);
+  assert.match(source, /name="feedback"/);
+});
+
+test('StartShiftModal, Tabs & OrganizationAuditLogTab: accessible labels, explicit button types, and mobile touch targets', () => {
+  const shiftModalSource = readSource('../shift/StartShiftModal.tsx');
+  const tabsSource = readSource('../common/Tabs.tsx');
+  const orgAuditSource = readSource('../../modules/admin/OrganizationAuditLogTab.tsx');
+
+  assert.match(shiftModalSource, /htmlFor="start-shift-opening-float"/);
+  assert.match(shiftModalSource, /id="start-shift-opening-float"/);
+  assert.match(shiftModalSource, /name="openingFloat"/);
+  assert.match(shiftModalSource, /min-h-\[44px\]/);
+
+  assert.match(tabsSource, /type="button"/);
+  assert.match(tabsSource, /min-h-\[44px\]/);
+
+  assert.match(orgAuditSource, /id="org-audit-search-input"/);
+  assert.match(orgAuditSource, /type="search"/);
+  assert.match(orgAuditSource, /aria-label=/);
+});
+

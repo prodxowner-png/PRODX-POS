@@ -244,32 +244,37 @@ export const OrganizationAuditLogTab: React.FC<OrganizationAuditLogTabProps> = (
       </div>
 
       {/* Controls & Filter Strip */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-3">
+      <div className="bg-card border border-border rounded-2xl p-4 shadow-2xs space-y-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           {/* Universal Search */}
           <div className="relative w-full md:w-80">
-            <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="h-4 w-4 text-text/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
             <input
-              type="text"
+              id="org-audit-search-input"
+              name="orgAuditSearch"
+              type="search"
+              aria-label={isThai ? 'ค้นหาประวัติองค์กร สาขา หรือเครื่องขาย' : 'Search organization audit log'}
               placeholder={isThai ? 'ค้นหาชื่อ ID ผู้ทำรายการ หรือ JSON...' : 'Search name, ID, actor, or details...'}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:border-purple-600 text-slate-900"
+              autoComplete="off"
+              spellCheck={false}
+              className="w-full min-h-[44px] pl-9 pr-3 py-2 text-base sm:text-xs bg-background border border-border rounded-xl focus:outline-hidden focus:ring-2 focus:ring-primary/30 focus:border-primary text-text"
             />
           </div>
 
           {/* Entity Filters */}
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[11px] font-black uppercase text-slate-400 mr-1">
+            <span className="text-[11px] font-black uppercase text-text/60 mr-1">
               {isThai ? 'ประเภท:' : 'Entity:'}
             </span>
             <button
               type="button"
               onClick={() => setEntityFilter('all')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+              className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                 entityFilter === 'all'
-                  ? 'bg-purple-600 text-white shadow-2xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  ? 'bg-primary text-primary-foreground shadow-2xs'
+                  : 'bg-background border border-border text-text/70 hover:text-text'
               }`}
             >
               {isThai ? 'ทั้งหมด' : 'All'}
@@ -277,37 +282,37 @@ export const OrganizationAuditLogTab: React.FC<OrganizationAuditLogTabProps> = (
             <button
               type="button"
               onClick={() => setEntityFilter('organization')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
+              className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
                 entityFilter === 'organization'
                   ? 'bg-brand-primary text-brand-primary-text shadow-2xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  : 'bg-background border border-border text-text/70 hover:text-text'
               }`}
             >
-              <Building2 className="h-3 w-3" />
+              <Building2 className="h-3 w-3" aria-hidden="true" />
               {isThai ? 'องค์กร' : 'Org'}
             </button>
             <button
               type="button"
               onClick={() => setEntityFilter('branch')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
+              className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
                 entityFilter === 'branch'
                   ? 'bg-emerald-600 text-white shadow-2xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  : 'bg-background border border-border text-text/70 hover:text-text'
               }`}
             >
-              <Store className="h-3 w-3" />
+              <Store className="h-3 w-3" aria-hidden="true" />
               {isThai ? 'สาขา' : 'Branch'}
             </button>
             <button
               type="button"
               onClick={() => setEntityFilter('terminal')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
+              className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
                 entityFilter === 'terminal'
                   ? 'bg-blue-600 text-white shadow-2xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  : 'bg-background border border-border text-text/70 hover:text-text'
               }`}
             >
-              <Monitor className="h-3 w-3" />
+              <Monitor className="h-3 w-3" aria-hidden="true" />
               {isThai ? 'เครื่องขาย' : 'Terminal'}
             </button>
           </div>
