@@ -20,6 +20,7 @@ These agent skills turn PRODX-POS production principles into repeatable review p
 - [ui-ux-pro-max](ui-ux-pro-max/SKILL.md) — searchable UI/UX design systems, accessibility, responsive layout, interaction, typography, and stack-specific frontend guidance; follow its PRODX guardrails.
 - [prodx-code-review](prodx-code-review/SKILL.md) — adversarial pull-request review contract already present in this repository.
 - [prodx-ai-tooling](prodx-ai-tooling/SKILL.md) — safe AI tool-calling, permission boundaries, prompt injection, idempotency, and auditable execution.
+- [workflow-init](workflow-init/SKILL.md) — Vercel Workflow SDK setup guidance; use only after checking the existing server/build architecture and its production wiring.
 
 - [modern-web-guidance](modern-web-guidance/SKILL.md) — modern HTML/CSS/DOM/browser APIs, accessibility, responsive UI, performance, security, and evidence-based implementation guidance.
 - [frontend-design](frontend-design/SKILL.md) — production-grade frontend design guidance, design tokens, typography, palettes, component generation, and accessibility analysis; obeys PRODX integration guardrails.

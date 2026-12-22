@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash, randomUUID } from 'node:crypto';
-import { createPostgresPool, resolveConfiguredDatabaseUrl } from '../db/postgres';
+import { createPostgresPool } from '../db/postgres';
 import { createTransactionalPostgresExecutor } from '../db/transaction';
-import { assertDisposableTestDatabaseUrl } from '../db/test-database-guard';
+import { resolveDisposableTestDatabaseUrl } from '../db/test-database-guard';
 import { createCheckoutService } from './checkout-service';
 import {
   createVoidService,
@@ -15,10 +15,7 @@ import { registerVoidRoute } from '../http/void-route';
 import { runWithRequestContext } from '../http/request-context-storage';
 import type { CheckoutRequest } from '../../src/adapters/types';
 
-const url = resolveConfiguredDatabaseUrl(process.env.DATABASE_URL);
-if (url) {
-  assertDisposableTestDatabaseUrl(url);
-}
+const url = resolveDisposableTestDatabaseUrl(process.env.DATABASE_URL);
 const pool = url ? createPostgresPool({ connectionString: url, max: 8 }) : null;
 const db = pool ? createTransactionalPostgresExecutor(pool) : null;
 

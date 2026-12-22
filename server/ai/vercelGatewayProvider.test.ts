@@ -37,7 +37,14 @@ test('Vercel Gateway provider aborts stalled upstream requests within the config
     fetch: async (_input, init) => {
       observedSignal = init?.signal as AbortSignal | undefined;
       return await new Promise<Response>((_resolve, reject) => {
-        observedSignal?.addEventListener('abort', () => reject(observedSignal?.reason), { once: true });
+        // AbortSignal.timeout() intentionally does not keep Node's event loop alive.
+        // A real fetch owns a live socket; keep the mocked fetch pending until abort
+        // so node:test can observe the production timeout behavior deterministically.
+        const keepAlive = setTimeout(() => reject(new Error('Mock fetch did not observe abort.')), 5_000);
+        observedSignal?.addEventListener('abort', () => {
+          clearTimeout(keepAlive);
+          reject(observedSignal?.reason);
+        }, { once: true });
       });
     },
   });
