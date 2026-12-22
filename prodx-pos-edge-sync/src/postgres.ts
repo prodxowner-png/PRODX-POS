@@ -446,7 +446,9 @@ export async function commitSale(env: Env, message: QueueSale): Promise<"committ
     // ledger writes, inventory trigger, immutable audit, and checkpoint advance.
     // Error classification policy (explicit sequenceFailureEligible):
     // - Recovery-eligible terminal failures (true): INSUFFICIENT_STOCK (23514 / PZ001),
-    //   PRODUCT_NOT_FOUND_IN_TENANT (23503 sale_lines_tenant_id_product_id_fkey / PZ002).
+    //   PRODUCT_NOT_FOUND_IN_TENANT (23503 sale_lines_tenant_id_product_id_fkey / PZ002),
+    //   and RETRY-generation mismatches, which must be reconciled against the latest
+    //   origin resolution so stale at-least-once deliveries are ACKed, never quarantined.
     // - Non-eligible integrity/configuration conflicts (false):
     //   TERMINAL_STORE_MAPPING_MISMATCH, STORE_INVENTORY_POLICY_MISSING.
     // - All other DB errors remain transient and propagate for retry.
@@ -526,7 +528,10 @@ export async function commitSale(env: Env, message: QueueSale): Promise<"committ
           row.prior_sequence_failure_store_id === row.resolved_store_id &&
           row.prior_sequence_failure_has_sale_snapshot === true;
         if (!authorizedRetry) {
-          throw new PermanentDataError("TERMINAL_SEQUENCE_RETRY_AUTHORIZATION_REQUIRED", false);
+          // The latest origin resolution may have superseded this Queue delivery. Route
+          // it through recordFailedSequence(), which compares immutable failure
+          // identity and generation and ACKs stale deliveries without quarantine.
+          throw new PermanentDataError("TERMINAL_SEQUENCE_RETRY_AUTHORIZATION_REQUIRED", true);
         }
       } else if (message.recovery_resolution_id) {
         throw new PermanentDataError("TERMINAL_SEQUENCE_RECOVERY_AUTHORIZATION_MISMATCH", false);

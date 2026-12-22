@@ -11,6 +11,12 @@ ALTER ROLE prodx_inventory_admin LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS;
 ALTER ROLE prodx_rls_auditor LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS;
 ALTER ROLE prodx_reconciliation_admin LOGIN NOINHERIT NOSUPERUSER BYPASSRLS;
 
+-- Internal migration attestation metadata is not part of any runtime contract.
+-- Keep it inaccessible even if default privileges or earlier grants are broadened.
+REVOKE ALL ON TABLE public.terminal_sequence_resolution_order_validation
+  FROM PUBLIC,prodx_pos_worker,prodx_pos_recovery,prodx_catalog_writer,prodx_device_admin,
+       prodx_inventory_admin,prodx_rls_auditor,prodx_reconciliation_admin;
+
 SELECT format('GRANT CONNECT ON DATABASE %I TO prodx_pos_worker',current_database()) \gexec
 SELECT format('GRANT CONNECT ON DATABASE %I TO prodx_pos_recovery',current_database()) \gexec
 SELECT format('GRANT CONNECT ON DATABASE %I TO prodx_catalog_writer',current_database()) \gexec
@@ -94,6 +100,12 @@ GRANT SELECT,INSERT ON inventory_ledger TO prodx_inventory_admin;
 GRANT SELECT ON inventory_balances TO prodx_inventory_admin;
 GRANT INSERT ON audit_logs TO prodx_inventory_admin;
 GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO prodx_inventory_admin;
+
+-- The resolution generation counter is a Recovery-only capability. Broad
+-- all-sequence grants above must never leak it to other runtime roles.
+REVOKE ALL ON SEQUENCE public.terminal_sequence_resolution_generation_seq
+  FROM PUBLIC,prodx_pos_worker,prodx_catalog_writer,prodx_device_admin,
+       prodx_inventory_admin,prodx_rls_auditor,prodx_reconciliation_admin;
 
 -- Read-only tenant-scoped role for RLS smoke tests; never use it as the Worker role.
 GRANT SELECT ON products,sales,sale_lines,pos_idempotency,inventory_ledger,

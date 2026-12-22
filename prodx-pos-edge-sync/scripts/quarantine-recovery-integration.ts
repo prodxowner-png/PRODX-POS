@@ -2,7 +2,9 @@ import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import { assertDisposableCiDatabaseTriple } from "./test-database-guard.js";
 import { resolveQuarantinedSequence } from "../src/quarantine-recovery.js";
-import { recordQuarantinedFailure, resolveFailedSequence } from "../src/terminal-recovery.js";
+import { canonicalize, sha256Hex } from "../src/canonical.js";
+import type { QueueSale } from "../src/contracts.js";
+import { recordFailedSequence, recordQuarantinedFailure, resolveFailedSequence } from "../src/terminal-recovery.js";
 
 const {adminUrl,runtimeUrl,recoveryUrl}=assertDisposableCiDatabaseTriple(
   process.env.ADMIN_DATABASE_URL ?? process.env.DATABASE_URL,
@@ -486,7 +488,87 @@ try{
   }catch{workerInsertDenied=true;}
   if(!workerInsertDenied) throw new Error("WORKER_DIRECT_QUARANTINE_RESOLUTION_INSERT_ALLOWED");
 
-  console.log("PASS: PostgreSQL 16; audited VOID; idempotent replay; concurrent VOID; commit-vs-VOID race; quarantine-vs-sale insert race; tenant RLS; append-only ledger; RETRY prohibition; Worker least privilege.");
+  // A delayed Queue delivery from RETRY generation A must not create poison
+  // quarantine after a later operator request has authorized generation B.
+  const staleRetryTerminalId=randomUUID();
+  const staleRetrySaleId=randomUUID();
+  const staleRetryReceiptId=randomUUID();
+  const staleRetryProductId=randomUUID();
+  const staleRetryKey=`ci-stale-retry-${randomUUID()}`;
+  const staleRetryEdgeAt=new Date().toISOString();
+  const staleRetrySaleWithoutHash={
+    idempotency_key:staleRetryKey,sale_id:staleRetrySaleId,terminal_seq_no:1,
+    hlc:{physical_ms:1700000005000,logical:0},catalog_version:1,
+    signed_price_proofs:[{
+      algorithm:"HMAC-SHA256" as const,catalog_version:1,issued_at:staleRetryEdgeAt,
+      expires_at:new Date(Date.parse(staleRetryEdgeAt)+86400_000).toISOString(),
+      product_id:staleRetryProductId,unit_price_minor:100,tax_bps:0,signature:"a".repeat(64)
+    }],
+    client_recorded_at:staleRetryEdgeAt,currency:"THB",
+    lines:[{product_id:staleRetryProductId,quantity:1,unit_price_minor:100,tax_bps:0}]
+  };
+  const staleRetryHash=await sha256Hex(canonicalize({
+    tenant_id:tenantId,terminal_id:staleRetryTerminalId,sale:staleRetrySaleWithoutHash
+  }));
+  const staleRetrySale={...staleRetrySaleWithoutHash,payload_hash:staleRetryHash};
+  const staleRetryDoName=`${tenantId}:${staleRetryTerminalId}`;
+  await admin.query("BEGIN");
+  await admin.query("SELECT set_config('app.current_tenant_id',$1,true)",[tenantId]);
+  await admin.query(`INSERT INTO terminal_devices
+    (tenant_id,terminal_id,store_id,cert_fingerprint_sha256,active)
+    VALUES($1,$2,$3,$4,true)`,
+    [tenantId,staleRetryTerminalId,storeId,randomUUID().replace(/-/g,"").padEnd(64,"0")]);
+  await admin.query(`INSERT INTO terminal_sync_state(tenant_id,terminal_id,store_id)
+    VALUES($1,$2,$3)`,[tenantId,staleRetryTerminalId,storeId]);
+  await admin.query(`INSERT INTO terminal_sequence_failures
+    (tenant_id,terminal_id,store_id,terminal_seq_no,sale_id,idempotency_key,receipt_id,
+     payload_hash,hlc_physical_ms,hlc_logical,failure_code,sale_snapshot,failure_metadata,failed_at)
+    VALUES($1,$2,$3,1,$4,$5,$6,$7,$8,0,'CI_ORIGINAL_RETRY_FAILURE',$9::jsonb,$10::jsonb,now())`,
+    [tenantId,staleRetryTerminalId,storeId,staleRetrySaleId,staleRetryKey,staleRetryReceiptId,
+      staleRetryHash,staleRetrySale.hlc.physical_ms,JSON.stringify(staleRetrySale),JSON.stringify({
+        edge_received_at:staleRetryEdgeAt,do_name:staleRetryDoName,store_id:storeId
+      })]);
+  await admin.query("COMMIT");
+
+  const retryGenerationA=await resolveFailedSequence(env,{
+    tenantId,terminalId:staleRetryTerminalId,terminalSeqNo:1,requestId:randomUUID(),
+    disposition:"RETRY",actorSubject,reason:"Authorize original retry generation A"
+  });
+  const retryGenerationB=await resolveFailedSequence(env,{
+    tenantId,terminalId:staleRetryTerminalId,terminalSeqNo:1,requestId:randomUUID(),
+    disposition:"RETRY",actorSubject,reason:"Supersede with retry generation B"
+  });
+  if(retryGenerationA.outcome!=="RETRY"||!retryGenerationA.resolution_id||
+     retryGenerationB.outcome!=="RETRY"||!retryGenerationB.resolution_id||
+     retryGenerationA.resolution_id===retryGenerationB.resolution_id)
+    throw new Error("STALE_RETRY_GENERATION_FIXTURE_NOT_CREATED");
+  const staleRetryMessage:QueueSale={
+    tenant_id:tenantId,terminal_id:staleRetryTerminalId,store_id:storeId,
+    idempotency_key:staleRetryKey,payload_hash:staleRetryHash,do_name:staleRetryDoName,
+    edge_received_at:staleRetryEdgeAt,receipt_id:staleRetryReceiptId,
+    sale:staleRetrySale,recovery_resolution_id:retryGenerationA.resolution_id
+  };
+  const staleRetryOutcome=await recordFailedSequence(env,staleRetryMessage,"LATE_OLD_RETRY_GENERATION_DELIVERY");
+  if(staleRetryOutcome!=="retry")
+    throw new Error("STALE_RETRY_GENERATION_WAS_NOT_ACK_SAFE");
+  const staleRetryEvidence=await admin.query<{quarantines:number;retry_failures:number;latestResolutionId:string}>(
+    `SELECT
+       (SELECT count(*)::int FROM terminal_sequence_quarantines
+         WHERE tenant_id=$1 AND terminal_id=$2 AND idempotency_key=$3) AS quarantines,
+       (SELECT count(*)::int FROM terminal_sequence_retry_failures rf
+         JOIN terminal_sequence_failures f ON f.id=rf.failure_id
+        WHERE f.tenant_id=$1 AND f.terminal_id=$2 AND f.idempotency_key=$3) AS retry_failures,
+       (SELECT r.resolution_id::text FROM terminal_sequence_resolutions r
+         JOIN terminal_sequence_resolution_order o ON o.resolution_id=r.resolution_id
+        WHERE r.tenant_id=$1 AND r.terminal_id=$2 AND r.terminal_seq_no=1
+        ORDER BY o.generation DESC LIMIT 1) AS "latestResolutionId"`,
+    [tenantId,staleRetryTerminalId,staleRetryKey]);
+  if(Number(staleRetryEvidence.rows[0]?.quarantines)!==0||
+     Number(staleRetryEvidence.rows[0]?.retry_failures)!==0||
+     staleRetryEvidence.rows[0]?.latestResolutionId!==retryGenerationB.resolution_id)
+    throw new Error("STALE_RETRY_GENERATION_CREATED_POISON_OR_RETRY_FAILURE_EVIDENCE");
+
+  console.log("PASS: PostgreSQL 16; audited VOID; idempotent replay; concurrent VOID; commit-vs-VOID race; quarantine-vs-sale insert race; tenant RLS; append-only ledger; RETRY prohibition; Worker least privilege; stale RETRY generation safely ACKed without quarantine.");
 }catch(error){
   console.error("quarantine_recovery_integration_failed",{
     error_name:error instanceof Error?error.name:"UNKNOWN",

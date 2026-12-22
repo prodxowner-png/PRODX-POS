@@ -161,6 +161,27 @@ describe("Worker Queue, Native DLQ & Recovery Error Sanitization", () => {
     expect(message.ack).toHaveBeenCalledTimes(1);
   });
 
+  it("routes superseded RETRY-generation deliveries through origin reconciliation instead of poison quarantine", async () => {
+    const stub=makeStub();
+    const env=makeEnv(stub);
+    const stale=makeQueueSale(2);
+    stale.recovery_resolution_id="77777777-7777-4777-8777-777777777777";
+    commitSaleMock.mockRejectedValueOnce(
+      new PermanentDataError("TERMINAL_SEQUENCE_RETRY_AUTHORIZATION_REQUIRED",true)
+    );
+    recordFailedSequenceMock.mockResolvedValue("retry");
+
+    const mainMessage=makeMessage(stale,1);
+    await worker.queue({queue:"prodx-pos-ingest",messages:[mainMessage]} as unknown as MessageBatch<unknown>,env);
+    expect(recordFailedSequenceMock).toHaveBeenCalledWith(
+      env,stale,"TERMINAL_SEQUENCE_RETRY_AUTHORIZATION_REQUIRED"
+    );
+    expect((env.POS_INGEST_DLQ as unknown as {send:ReturnType<typeof vi.fn>}).send).not.toHaveBeenCalled();
+    expect(recordQuarantinedFailureMock).not.toHaveBeenCalled();
+    expect(stub.markFailed).not.toHaveBeenCalled();
+    expect(mainMessage.ack).toHaveBeenCalledOnce();
+  });
+
   it("native DLQ routes through recordFailedSequence, preserves NOT_NEXT without markFailed, and handles duplicate deliveries idempotently (HIGH #4)", async () => {
     const stub = makeStub();
     const env = makeEnv(stub);

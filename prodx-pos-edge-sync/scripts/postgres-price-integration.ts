@@ -516,14 +516,27 @@ try{
     commitSale(runtimeEnv,commitVoidMessage),
     resolveFailedSequence(runtimeEnv,commitVoidInput)
   ]);
-  if (commitVoidSettled.status==="rejected") {
-    throw new Error(`COMMIT_VS_VOID_COMMIT_FAILED:${commitVoidSettled.reason instanceof Error?commitVoidSettled.reason.message:"unknown"}`);
-  }
   if (voidRaceSettled.status==="rejected") {
     throw new Error(`COMMIT_VS_VOID_RESOLUTION_FAILED:${voidRaceSettled.reason instanceof Error?voidRaceSettled.reason.message:"unknown"}`);
   }
-  const commitVoidResult=commitVoidSettled.value;
   const voidRaceResult=voidRaceSettled.value;
+  let commitVoidResult:"committed"|"duplicate"|"voided";
+  if (commitVoidSettled.status==="fulfilled") {
+    commitVoidResult=commitVoidSettled.value;
+  } else if (
+    commitVoidSettled.reason instanceof PermanentDataError &&
+    commitVoidSettled.reason.message==="TERMINAL_SEQUENCE_RETRY_AUTHORIZATION_REQUIRED" &&
+    voidRaceResult.outcome==="VOIDED"
+  ) {
+    // If the commit obtains terminal_sync_state FOR UPDATE before the VOID,
+    // it must fail closed because the sequence already has an unresolved failure.
+    // Once the competing VOID commits, that rejected sale is the same final VOIDED
+    // outcome as the opposite lock order; do not treat the expected denial as a
+    // race failure or weaken the assertion to accept arbitrary commit errors.
+    commitVoidResult="voided";
+  } else {
+    throw new Error(`COMMIT_VS_VOID_COMMIT_FAILED:${commitVoidSettled.reason instanceof Error?commitVoidSettled.reason.message:"unknown"}`);
+  }
   if ((commitVoidResult!=="committed" && commitVoidResult!=="voided") ||
       (voidRaceResult.outcome!=="COMMITTED" && voidRaceResult.outcome!=="VOIDED") ||
       (commitVoidResult==="committed" && voidRaceResult.outcome!=="COMMITTED") ||

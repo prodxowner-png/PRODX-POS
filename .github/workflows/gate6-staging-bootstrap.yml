@@ -3,18 +3,18 @@ name: PRODX POS — Gate 6 Cloudflare Staging Bootstrap (PR SHA)
 on:
   workflow_dispatch:
     inputs:
-      target_ref:
-        description: "Exact PR branch to verify"
+      pr_number:
+        description: "Open same-repository PRODX-POS PR number to verify"
         required: true
-        type: string
-        default: "fix/edge-sync-p1-integrity-remediation"
+        type: number
       expected_head_sha:
-        description: "Expected 40-character commit SHA for the target branch"
+        description: "Expected 40-character owner-signed PR head SHA"
         required: true
         type: string
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: prodx-pos-gate6-staging
@@ -46,15 +46,16 @@ jobs:
             exit 1
           }
 
-      - name: Validate requested target
+      - name: Validate requested PR and exact owner-controlled target
         working-directory: .
         env:
-          TARGET_REF: ${{ inputs.target_ref }}
+          PR_NUMBER: ${{ inputs.pr_number }}
           EXPECTED_HEAD_SHA: ${{ inputs.expected_head_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          [[ "$TARGET_REF" == "fix/edge-sync-p1-integrity-remediation" ]] || {
-            echo "::error::Only the reviewed Edge Sync integrity-remediation branch is permitted."
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]{0,5}$ ]] || {
+            echo "::error::pr_number must be a positive GitHub pull request number."
             exit 1
           }
           [[ "$EXPECTED_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || {
@@ -62,10 +63,34 @@ jobs:
             exit 1
           }
 
-      - name: Checkout exact reviewed PR head
+          pr_json="$(mktemp)"
+          trap 'rm -f "$pr_json"' EXIT
+          curl --fail --silent --show-error \
+            --header "Authorization: Bearer $GITHUB_TOKEN" \
+            --header "Accept: application/vnd.github+json" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" > "$pr_json"
+
+          jq -e --arg repository "$GITHUB_REPOSITORY" --arg sha "$EXPECTED_HEAD_SHA" '
+            .state == "open" and
+            .head.sha == $sha and
+            .head.repo.full_name == $repository and
+            .base.repo.full_name == $repository and
+            .user.login == "prodxowner-png" and
+            .head.user.login == "prodxowner-png" and
+            (.head.ref | startswith("fix/")) and
+            (.base.ref == "main" or (.base.ref | startswith("fix/")))
+          ' "$pr_json" >/dev/null || {
+            echo "::error::PR must be open, same-repository, owner-controlled, fix/* to fix/* (or main), and match expected_head_sha exactly."
+            exit 1
+          }
+          echo "Validated PR #$PR_NUMBER at exact owner-controlled head $EXPECTED_HEAD_SHA."
+
+      - name: Checkout exact reviewed PR head by immutable SHA
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ inputs.target_ref }}
+          ref: ${{ inputs.expected_head_sha }}
+          persist-credentials: false
 
       - name: Verify exact checked-out commit
         env:
@@ -142,9 +167,12 @@ jobs:
             'prodx-pos-edge-sync/migrations/003_failed_sequence_recovery.sql',
             'prodx-pos-edge-sync/migrations/004_terminal_retry_attempt_audit.sql',
             'prodx-pos-edge-sync/migrations/005_terminal_failure_sale_snapshot.sql',
+            'prodx-pos-edge-sync/migrations/006_terminal_recovery_role_separation.sql',
+            'prodx-pos-edge-sync/migrations/007_terminal_quarantine_and_retry_fk.sql',
             'prodx-pos-edge-sync/migrations/008_quarantine_void_disposition.sql',
             'prodx-pos-edge-sync/migrations/009_quarantine_sale_insert_serialization.sql',
             'prodx-pos-edge-sync/migrations/010_terminal_sequence_resolution_generation.sql',
+            'prodx-pos-edge-sync/migrations/011_terminal_sequence_resolution_legacy_order_guard.sql',
             'prodx-pos-edge-sync/scripts/grant-runtime-role.sql',
             'prodx-pos-edge-sync/scripts/verify-runtime-role-privileges.sql',
             'prodx-pos-edge-sync/scripts/rls-smoke.sql',
@@ -262,6 +290,12 @@ jobs:
           DO $rolepreflight$
           DECLARE missing_roles text[]; unsafe_roles text[];
           BEGIN
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_roles
+               WHERE rolname=current_user AND (rolsuper OR rolbypassrls)
+            ) THEN
+              RAISE EXCEPTION 'STAGING_MIGRATION_ROLE_MUST_BYPASS_RLS_FOR_GLOBAL_MIGRATIONS';
+            END IF;
             SELECT array_agg(required.rolename)
               INTO missing_roles
               FROM unnest(ARRAY[
@@ -323,13 +357,14 @@ jobs:
             migrations/007_terminal_quarantine_and_retry_fk.sql \
             migrations/008_quarantine_void_disposition.sql \
             migrations/009_quarantine_sale_insert_serialization.sql \
-            migrations/010_terminal_sequence_resolution_generation.sql; do
+            migrations/010_terminal_sequence_resolution_generation.sql \
+            migrations/011_terminal_sequence_resolution_legacy_order_guard.sql; do
             psql "$STAGING_MIGRATION_DATABASE_URL" --set=ON_ERROR_STOP=1 --file "$migration" \
               2>&1 | tee "artifacts/logs/$(basename "$migration" .sql).log"
           done
           psql "$STAGING_MIGRATION_DATABASE_URL" --set=ON_ERROR_STOP=1 --file scripts/grant-runtime-role.sql \
             2>&1 | tee artifacts/logs/grant-runtime-role.log
-          # Verify table-level permissions only after migrations created all 15 tables
+          # Verify table-level permissions only after migrations created all required tables
           # and grant-runtime-role.sql applied the intended role grants.
           psql "$STAGING_MIGRATION_DATABASE_URL" --set=ON_ERROR_STOP=1 \
             --file scripts/verify-runtime-role-privileges.sql \
