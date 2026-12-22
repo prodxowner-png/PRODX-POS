@@ -92,3 +92,30 @@ test('OfflineBanner: status announcement and distinct states for disconnected vs
   assert.match(source, /pendingCount > 0/);
   assert.match(source, /Pending Synchronization:/);
 });
+
+test('App & Sidebar: lazy InfrastructureDashboard is wrapped in Suspense and F4/F5 shortcuts align', () => {
+  const appSource = readSource('../../App.tsx');
+  const sidebarSource = readSource('./Sidebar.tsx');
+
+  // InfrastructureDashboard must be inside React.Suspense
+  assert.match(appSource, /currentRoute === 'infrastructure'[\s\S]*?<React\.Suspense[\s\S]*?<InfrastructureDashboard \/>[\s\S]*?<\/React\.Suspense>/);
+
+  // App.tsx maps F4 -> shift and F5 -> inventory; Sidebar must match
+  assert.match(appSource, /e\.key === 'F4'[\s\S]*?setCurrentRoute\('shift'\)/);
+  assert.match(appSource, /e\.key === 'F5'[\s\S]*?setCurrentRoute\('inventory'\)/);
+  assert.match(sidebarSource, /id: 'inventory'[\s\S]*?shortcut: 'F5'/);
+  assert.match(sidebarSource, /id: 'shift'[\s\S]*?shortcut: 'F4'/);
+});
+
+test('SearchInput & LanguageSwitcher: accessible attributes, no Ctrl+K hijacking, and touch-safe dismiss', () => {
+  const searchSource = readSource('../common/SearchInput.tsx');
+  const langSource = readSource('../common/LanguageSwitcher.tsx');
+  const faviconSource = readSource('../../../public/favicon.svg');
+
+  assert.doesNotMatch(searchSource, /ctrlKey && e\.key === 'k'/);
+  assert.match(searchSource, /aria-label=\{ariaLabel \?\? placeholder\}/);
+  assert.match(langSource, /aria-expanded=\{isOpen\}/);
+  assert.match(langSource, /e\.key === 'Escape'/);
+  assert.doesNotMatch(faviconSource, /stopColor=/);
+  assert.match(faviconSource, /stop-color=/);
+});

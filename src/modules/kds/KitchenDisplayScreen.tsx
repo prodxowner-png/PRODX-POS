@@ -267,13 +267,16 @@ export const KitchenDisplayScreen: React.FC = () => {
 
         {/* Ticket Search */}
         <div className="relative w-full md:w-64">
-          <Search className="h-4 w-4 text-brand-text-secondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="h-4 w-4 text-brand-text-secondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
           <input
-            type="text"
+            id="kds-ticket-search"
+            name="kdsSearch"
+            type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label={language === 'th' ? 'ค้นหาเลขบิลหรือเมนูในครัว' : 'Filter kitchen ticket or item'}
             placeholder={language === 'th' ? 'ค้นหาเลขบิล หรือเมนู...' : 'Filter ticket or item...'}
-            className="w-full h-10 pl-9 pr-3 rounded-xl border border-border bg-card text-xs text-text placeholder-text/40 focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full min-h-[44px] h-11 pl-9 pr-3 rounded-xl border border-border bg-card text-base sm:text-xs text-text placeholder-text/40 focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
       </div>

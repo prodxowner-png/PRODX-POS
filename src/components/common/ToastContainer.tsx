@@ -29,7 +29,7 @@ export const ToastContainer: React.FC = () => {
       role="region"
       aria-label="System Notifications"
       aria-live="polite"
-      className="fixed bottom-4 right-4 z-[90] flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] sm:w-full pointer-events-none"
+      className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:bottom-11 right-3 sm:right-4 z-[90] flex flex-col gap-2.5 max-w-sm w-[calc(100vw-1.5rem)] sm:w-full pointer-events-none"
     >
       {toasts.map((toast) => {
         const isConnectivityToast = toast.id === CONNECTIVITY_TOAST_ID;
@@ -109,13 +109,13 @@ export const ToastContainer: React.FC = () => {
                 type="button"
                 aria-label="Dismiss notification"
                 onClick={() => removeToast(toast.id)}
-                className={`p-1 rounded transition-colors cursor-pointer shrink-0 ${
+                className={`min-h-[36px] min-w-[36px] -mr-1.5 -mt-1.5 flex items-center justify-center rounded-lg transition-colors cursor-pointer shrink-0 ${
                   isOfflineToast || isOnlineToast
                     ? 'text-slate-400 hover:text-white hover:bg-white/10'
                     : 'text-brand-text-secondary hover:text-text/80 dark:hover:text-zinc-200'
                 }`}
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
 

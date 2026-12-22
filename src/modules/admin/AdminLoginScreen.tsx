@@ -200,7 +200,7 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({
           <ProdxVectorMark size={48} className="rounded-2xl shadow-xl" />
           <div>
             <div className="text-2xl font-black tracking-tight">
-              PRODX<span className="font-light text-cta">ADMIN</span>
+              PRODX <span className="font-light text-cta">ADMIN</span>
             </div>
             <div className="text-xs font-bold uppercase tracking-[0.26em] text-brand-gold-500">
               Enterprise Control Plane
@@ -267,7 +267,7 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({
       </section>
 
       {/* Right Authentication Workspace (Responsive across Mobile, Tablet, POS & Desktop) */}
-      <section className="relative flex-1 flex flex-col justify-between overflow-y-auto overflow-x-hidden p-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 md:p-8 lg:p-10">
+      <section className="relative flex-1 flex flex-col justify-between overflow-y-auto overflow-x-hidden p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-5 md:p-6 lg:p-8">
         {/* Subtle Forest × Orange Top Corner Ribbon Accent */}
         <div
           aria-hidden="true"
@@ -279,25 +279,25 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({
         />
 
         {/* Top Utility Bar */}
-        <header className="relative z-10 w-full max-w-xl mx-auto flex items-center justify-between gap-2 pb-4">
-          <div className="flex items-center gap-2.5 lg:hidden">
-            <ProdxVectorMark size={36} className="rounded-xl shadow-xs" />
-            <div>
-              <div className="text-sm font-black tracking-tight text-brand-text">
+        <header className="relative z-10 w-full max-w-xl mx-auto flex items-center justify-between gap-2 pb-3">
+          <div className="flex items-center gap-2 lg:hidden min-w-0">
+            <ProdxVectorMark size={34} className="rounded-xl shadow-xs shrink-0" />
+            <div className="min-w-0">
+              <div className="text-sm font-black tracking-tight text-brand-text whitespace-nowrap">
                 PRODX <span className="text-brand-text-accent dark:text-cta">ADMIN</span>
               </div>
-              <div className="text-xs text-brand-text-secondary font-mono">/admin/login</div>
+              <div className="text-[11px] text-brand-text-secondary font-mono truncate">/admin/login</div>
             </div>
           </div>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
             {onBackToPos && (
               <button
                 type="button"
                 onClick={onBackToPos}
-                className="min-h-[44px] px-3 py-1.5 rounded-xl border border-brand-border-strong bg-brand-surface hover:bg-brand-surface-hover text-xs font-bold text-brand-text flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta focus-visible:ring-offset-2"
+                className="min-h-[44px] px-2.5 sm:px-3 py-1.5 rounded-xl border border-brand-border-strong bg-brand-surface hover:bg-brand-surface-hover text-xs font-bold text-brand-text flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta focus-visible:ring-offset-2"
               >
-                <ArrowLeft className="h-3.5 w-3.5 text-brand-text-accent dark:text-cta" />
+                <ArrowLeft className="h-3.5 w-3.5 text-brand-text-accent dark:text-cta shrink-0" aria-hidden="true" />
                 <span>{isThai ? 'หน้า POS' : 'POS Login'}</span>
               </button>
             )}
@@ -314,43 +314,43 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({
                     ? 'สลับเป็นโหมดมืด'
                     : 'Switch to dark mode'
               }
-              className="min-h-[44px] min-w-[44px] px-2.5 py-1.5 rounded-xl border border-brand-border-strong bg-brand-surface hover:bg-brand-surface-hover text-brand-text flex items-center justify-center transition-all active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta focus-visible:ring-offset-2"
+              className="min-h-[44px] min-w-[44px] px-2.5 py-1.5 rounded-xl border border-brand-border-strong bg-brand-surface hover:bg-brand-surface-hover text-brand-text flex items-center justify-center transition-all active:scale-[0.98] cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta focus-visible:ring-offset-2"
             >
               {isDark ? (
-                <Sun className="h-4 w-4 text-cta" />
+                <Sun className="h-4 w-4 text-cta" aria-hidden="true" />
               ) : (
-                <Moon className="h-4 w-4 text-brand-text" />
+                <Moon className="h-4 w-4 text-brand-text" aria-hidden="true" />
               )}
             </button>
             <button
               type="button"
               onClick={() => setLanguage(isThai ? 'en' : 'th')}
-              className="min-h-[44px] px-3 py-1.5 rounded-xl border border-brand-border-strong bg-brand-surface hover:bg-brand-surface-hover text-xs font-bold text-brand-text flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta focus-visible:ring-offset-2"
+              className="min-h-[44px] px-2.5 sm:px-3 py-1.5 rounded-xl border border-brand-border-strong bg-brand-surface hover:bg-brand-surface-hover text-xs font-bold text-brand-text flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta focus-visible:ring-offset-2"
             >
-              <Globe2 className="h-3.5 w-3.5 text-brand-text-secondary" />
-              <span>{isThai ? 'English' : 'ไทย'}</span>
+              <Globe2 className="h-3.5 w-3.5 text-brand-text-secondary shrink-0" aria-hidden="true" />
+              <span>{isThai ? 'EN' : 'ไทย'}</span>
             </button>
           </div>
         </header>
 
         {/* Main Card Container */}
-        <div className="relative z-10 w-full max-w-xl mx-auto my-auto rounded-2xl sm:rounded-3xl border border-brand-border bg-brand-surface p-4 sm:p-7 md:p-8 shadow-2xl space-y-5 overflow-hidden">
+        <div className="relative z-10 w-full max-w-xl mx-auto my-auto rounded-2xl sm:rounded-3xl border border-brand-border bg-brand-surface p-4 sm:p-6 shadow-2xl space-y-4 overflow-hidden">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-brand-primary via-cta to-brand-gold-500 opacity-80"
+            className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand-primary via-cta to-brand-gold-500 opacity-85"
           />
 
           {/* Header */}
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="h-11 w-11 sm:h-12 sm:w-12 rounded-2xl bg-cta-subtle border border-cta/30 flex items-center justify-center shrink-0">
-                <ShieldCheck className="h-5 w-5 sm:h-6 sm:w-6 text-brand-text-accent dark:text-cta" />
+              <div className="h-11 w-11 rounded-2xl bg-cta-subtle border border-cta/30 flex items-center justify-center shrink-0">
+                <ShieldCheck className="h-5 w-5 text-brand-text-accent dark:text-cta" aria-hidden="true" />
               </div>
               <div>
-                <div className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.16em] text-brand-text-accent dark:text-cta">
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.16em] text-brand-text-accent dark:text-cta">
                   <span>PRODX ENTERPRISE · /ADMIN/LOGIN</span>
                 </div>
-                <h1 className="text-xl sm:text-2xl font-black tracking-tight text-brand-text leading-snug">
+                <h1 className="text-lg sm:text-xl font-black tracking-tight text-brand-text leading-snug">
                   {isThai ? 'เข้าสู่ระบบผู้ดูแลระบบ' : 'Administrator Console Login'}
                 </h1>
                 <p className="text-xs text-brand-text-secondary mt-0.5 leading-relaxed">
@@ -363,9 +363,9 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({
           </div>
 
           {/* Compact RBAC Enforcement Notice */}
-          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 sm:p-3.5 flex items-center justify-between gap-2 text-xs">
+          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5 sm:p-3 flex items-center justify-between gap-2 text-xs">
             <span className="flex items-center gap-2 font-bold text-emerald-800 dark:text-emerald-300 leading-snug">
-              <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+              <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
               <span>
                 {isThai
                   ? 'ตรวจสอบสิทธิ์ผู้ดูแลระบบ (Admin Role Gate)'
@@ -383,7 +383,7 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({
               role="alert"
               className="rounded-xl border border-danger/40 bg-danger-subtle p-3.5 flex items-start gap-3 text-danger-text"
             >
-              <ShieldAlert className="h-5 w-5 text-danger shrink-0 mt-0.5" />
+              <ShieldAlert className="h-5 w-5 text-danger shrink-0 mt-0.5" aria-hidden="true" />
               <div className="text-xs space-y-1">
                 <div className="font-black uppercase tracking-wider text-danger-text">
                   {isThai ? 'ปฏิเสธการเข้าถึงตามนโยบาย RBAC' : 'RBAC Authorization Denied'}
@@ -407,14 +407,14 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({
                 setAuthMode('credentials');
                 setRbacError(null);
               }}
-              className={`min-h-[44px] py-2 rounded-lg text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
+              className={`min-h-[44px] py-2 px-2 rounded-lg text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                 authMode === 'credentials'
-                  ? 'bg-brand-primary text-brand-primary-text shadow'
+                  ? 'bg-brand-primary text-brand-primary-text dark:bg-cta dark:text-cta-text shadow-sm'
                   : 'text-brand-text-secondary hover:text-brand-text'
               }`}
             >
-              <Mail className="h-3.5 w-3.5" />
-              <span>{isThai ? 'อีเมลผู้ดูแลระบบ' : 'Admin Email & Key'}</span>
+              <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{isThai ? 'อีเมลผู้ดูแลระบบ' : 'Admin Email & Key'}</span>
             </button>
             <button
               type="button"
@@ -424,22 +424,22 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({
                 setAuthMode('pin');
                 setRbacError(null);
               }}
-              className={`min-h-[44px] py-2 rounded-lg text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
+              className={`min-h-[44px] py-2 px-2 rounded-lg text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                 authMode === 'pin'
-                  ? 'bg-brand-primary text-brand-primary-text shadow'
+                  ? 'bg-brand-primary text-brand-primary-text dark:bg-cta dark:text-cta-text shadow-sm'
                   : 'text-brand-text-secondary hover:text-brand-text'
               }`}
             >
-              <KeyRound className="h-3.5 w-3.5" />
-              <span>{isThai ? 'รหัส PIN ผู้ดูแลระบบ' : 'Admin Master PIN'}</span>
+              <KeyRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{isThai ? 'รหัส PIN ผู้ดูแลระบบ' : 'Admin Master PIN'}</span>
             </button>
           </div>
 
-          <form onSubmit={handleAdminLogin} className="space-y-4">
+          <form onSubmit={handleAdminLogin} className="space-y-3.5">
             {/* Organization Scope Selector */}
             <label htmlFor="admin-org-scope" className="block">
               <span className="text-xs font-bold text-brand-text flex items-center gap-1.5">
-                <Building2 className="h-3.5 w-3.5 text-brand-text-accent dark:text-cta" />
+                <Building2 className="h-3.5 w-3.5 text-brand-text-accent dark:text-cta" aria-hidden="true" />
                 {isThai ? 'องค์กรหลักที่ต้องการจัดการ' : 'Primary Organization Scope'}
               </span>
               <select
@@ -447,7 +447,7 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({
                 name="organization"
                 value={selectedOrgSlug}
                 onChange={(e) => setSelectedOrgSlug(e.target.value)}
-                className="w-full min-h-[44px] h-11 sm:h-12 mt-1.5 rounded-xl bg-brand-surface border border-brand-border-strong px-3.5 text-base sm:text-sm font-bold text-brand-text focus:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta outline-none"
+                className="w-full min-h-[44px] h-11 mt-1.5 rounded-xl bg-brand-surface border border-brand-border-strong px-3.5 text-base sm:text-sm font-bold text-brand-text focus:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta outline-none"
               >
                 {orgs.length === 0 ? (
                   <option value="prodx">PRODX Retail Group (prodx)</option>
@@ -465,7 +465,7 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({
               <div className="space-y-3.5">
                 <label htmlFor="admin-email" className="block">
                   <span className="text-xs font-bold text-brand-text flex items-center gap-1.5">
-                    <Mail className="h-3.5 w-3.5" />
+                    <Mail className="h-3.5 w-3.5" aria-hidden="true" />
                     {isThai ? 'อีเมลผู้ดูแลระบบ (Admin Email)' : 'Administrator Email'}
                   </span>
                   <input
@@ -480,12 +480,12 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({
                     autoCorrect="off"
                     spellCheck={false}
                     enterKeyHint="next"
-                    className="w-full min-h-[44px] h-11 sm:h-12 mt-1.5 rounded-xl bg-brand-surface border border-brand-border-strong px-4 text-base sm:text-sm font-bold text-brand-text placeholder:text-brand-text-muted focus:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta outline-none"
+                    className="w-full min-h-[44px] h-11 mt-1.5 rounded-xl bg-brand-surface border border-brand-border-strong px-4 text-base sm:text-sm font-bold text-brand-text placeholder:text-brand-text-muted focus:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta outline-none"
                   />
                 </label>
                 <label htmlFor="admin-password" className="block">
                   <span className="text-xs font-bold text-brand-text flex items-center gap-1.5">
-                    <Lock className="h-3.5 w-3.5" />
+                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                     {isThai ? 'รหัสผ่าน / รหัส PIN ผู้ดูแลระบบ' : 'Admin Password / Security PIN'}
                   </span>
                   <div className="relative mt-1.5">
@@ -498,7 +498,7 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({
                       placeholder={isThai ? 'กรอกรหัสผ่านหรือ PIN ผู้ดูแลระบบ' : 'Enter admin password or PIN'}
                       autoComplete="current-password"
                       enterKeyHint="done"
-                      className="w-full min-h-[44px] h-11 sm:h-12 rounded-xl bg-brand-surface border border-brand-border-strong pl-4 pr-12 text-base sm:text-sm font-bold text-brand-text placeholder:text-brand-text-muted focus:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta outline-none"
+                      className="w-full min-h-[44px] h-11 rounded-xl bg-brand-surface border border-brand-border-strong pl-4 pr-12 text-base sm:text-sm font-bold text-brand-text placeholder:text-brand-text-muted focus:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta outline-none"
                     />
                     <button
                       type="button"
@@ -521,10 +521,10 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({
                 </label>
               </div>
             ) : (
-              <div className="space-y-3.5">
+              <div className="space-y-2.5">
                 <label htmlFor="admin-pin" className="block">
                   <span className="text-xs font-bold text-brand-text flex items-center gap-1.5">
-                    <KeyRound className="h-3.5 w-3.5" />
+                    <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
                     {isThai
                       ? 'รหัส PIN สำหรับผู้ดูแลระบบ (รองรับหน้าจอสัมผัส POS)'
                       : 'Administrator Security PIN (Touch POS Ready)'}
@@ -541,45 +541,24 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({
                     onChange={(e) => setAdminPin(e.target.value)}
                     placeholder="••••••"
                     maxLength={8}
-                    className="w-full min-h-[48px] h-12 mt-1.5 rounded-xl bg-brand-surface border border-brand-border-strong px-4 text-center tracking-[0.4em] text-lg sm:text-lg font-mono font-black tabular-nums text-brand-text focus:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta outline-none"
+                    className="w-full min-h-[44px] h-11 mt-1.5 rounded-xl bg-brand-surface border border-brand-border-strong px-4 text-center tracking-[0.4em] text-lg font-mono font-black tabular-nums text-brand-text focus:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta outline-none"
                   />
                 </label>
 
-                {/* Tactile PIN Progress Dots */}
-                <div
-                  className="flex items-center justify-center gap-2.5 py-0.5"
-                  role="status"
-                  aria-live="polite"
-                  aria-label={
-                    isThai
-                      ? `กรอกรหัส PIN ผู้ดูแลระบบแล้ว ${adminPin.length} หลัก`
-                      : `Admin PIN ${adminPin.length} digits entered`
-                  }
-                >
-                  {Array.from({ length: Math.max(6, adminPin.length) }).map((_, idx) => {
-                    const filled = idx < adminPin.length;
-                    return (
-                      <span
-                        key={idx}
-                        aria-hidden="true"
-                        className={`h-2.5 w-2.5 rounded-full transition-all duration-150 ${
-                          filled
-                            ? 'bg-cta motion-safe:scale-110 shadow-xs'
-                            : 'bg-brand-border-strong/50'
-                        }`}
-                      />
-                    );
-                  })}
+                <div className="sr-only" role="status" aria-live="polite">
+                  {isThai
+                    ? `กรอกรหัส PIN ผู้ดูแลระบบแล้ว ${adminPin.length} หลัก`
+                    : `Admin PIN ${adminPin.length} digits entered`}
                 </div>
 
                 {/* Touch-friendly Numpad for POS Screens & Tablets */}
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-3 gap-1.5">
                   {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
                     <button
                       key={digit}
                       type="button"
                       onClick={() => handlePinDigit(digit)}
-                      className="min-h-[48px] h-12 sm:h-13 rounded-xl border border-brand-border-strong bg-brand-surface hover:border-cta hover:bg-cta-subtle text-base font-mono font-black tabular-nums text-brand-text transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta cursor-pointer"
+                      className="min-h-[44px] h-11 rounded-xl border border-brand-border-strong bg-brand-surface hover:border-cta hover:bg-cta-subtle text-base font-mono font-black tabular-nums text-brand-text transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta cursor-pointer"
                     >
                       {digit}
                     </button>
@@ -587,14 +566,14 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => setAdminPin('')}
-                    className="min-h-[48px] h-12 sm:h-13 rounded-xl border border-brand-border-strong bg-brand-surface-muted hover:bg-danger-subtle hover:text-danger-text text-xs font-black uppercase text-brand-text-secondary transition-all active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
+                    className="min-h-[44px] h-11 rounded-xl border border-brand-border-strong bg-brand-surface-muted hover:bg-danger-subtle hover:text-danger-text text-xs font-black uppercase text-brand-text-secondary transition-all active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
                   >
                     {isThai ? 'ล้าง' : 'Clear'}
                   </button>
                   <button
                     type="button"
                     onClick={() => handlePinDigit('0')}
-                    className="min-h-[48px] h-12 sm:h-13 rounded-xl border border-brand-border-strong bg-brand-surface hover:border-cta hover:bg-cta-subtle text-base font-mono font-black tabular-nums text-brand-text transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta cursor-pointer"
+                    className="min-h-[44px] h-11 rounded-xl border border-brand-border-strong bg-brand-surface hover:border-cta hover:bg-cta-subtle text-base font-mono font-black tabular-nums text-brand-text transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta cursor-pointer"
                   >
                     0
                   </button>
@@ -602,9 +581,9 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({
                     type="button"
                     onClick={() => setAdminPin((prev) => prev.slice(0, -1))}
                     aria-label={isThai ? 'ลบตัวเลขล่าสุด' : 'Delete last digit'}
-                    className="min-h-[48px] h-12 sm:h-13 rounded-xl border border-brand-border-strong bg-brand-surface hover:bg-brand-surface-hover text-brand-text flex items-center justify-center transition-all active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+                    className="min-h-[44px] h-11 rounded-xl border border-brand-border-strong bg-brand-surface hover:bg-brand-surface-hover text-brand-text flex items-center justify-center transition-all active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
                   >
-                    <Delete className="h-4 w-4" />
+                    <Delete className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -613,20 +592,20 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({
             <button
               disabled={isLoading}
               type="submit"
-              className={`w-full min-h-[48px] h-12 mt-2 rounded-xl font-black text-sm flex items-center justify-center gap-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta focus-visible:ring-offset-2 ${
+              className={`w-full min-h-[46px] h-11 mt-1 rounded-xl font-black text-sm flex items-center justify-center gap-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta focus-visible:ring-offset-2 ${
                 isLoading
                   ? 'bg-brand-surface-muted border border-brand-border text-brand-text-muted shadow-none cursor-not-allowed'
                   : 'bg-cta text-cta-text hover:bg-cta-hover active:bg-cta-pressed shadow-lg shadow-cta/25 cursor-pointer active:scale-[0.98]'
               }`}
             >
               {isLoading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : isThai ? (
                 'ยืนยันสิทธิ์และเข้าสู่ Admin Console'
               ) : (
                 'Authenticate & Open Admin Console'
               )}
-              {!isLoading && <ArrowRight className="h-4 w-4" />}
+              {!isLoading && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
             </button>
           </form>
 
@@ -636,7 +615,7 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({
               onClick={onBackToPos}
               className="w-full min-h-[44px] rounded-xl border border-brand-border-strong bg-brand-surface hover:bg-brand-surface-hover text-xs font-bold text-brand-text flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
             >
-              <Monitor className="h-3.5 w-3.5 text-brand-text-secondary" />
+              <Monitor className="h-3.5 w-3.5 text-brand-text-secondary" aria-hidden="true" />
               <span>
                 {isThai
                   ? 'กลับสู่หน้าเข้าสู่ระบบพนักงานขาย POS'
