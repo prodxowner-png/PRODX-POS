@@ -154,3 +154,32 @@ test('StartShiftModal, Tabs & OrganizationAuditLogTab: accessible labels, explic
   assert.match(orgAuditSource, /aria-label=/);
 });
 
+test('Dashboard, KDS, Inventory & Admin Org Management: mobile touch targets, iOS zoom prevention, and accessible labels', () => {
+  const velocitySource = readSource('../../modules/dashboard/components/HourlyVelocityChart.tsx');
+  const kdsSource = readSource('../../modules/kds/KitchenDisplayScreen.tsx');
+  const inventorySource = readSource('../../modules/inventory/InventoryScreen.tsx');
+  const orgMgmtSource = readSource('../../modules/admin/OrganizationManagementModule.tsx');
+
+  // HourlyVelocityChart toggles have comfortable touch heights and pressed semantics
+  assert.match(velocitySource, /id="chart-view-hourly"[\s\S]*?aria-pressed=/);
+  assert.match(velocitySource, /min-h-\[40px\]/);
+
+  // KDS mobile icon buttons have aria-labels and status pills wrap cleanly without right-edge clipping
+  assert.match(kdsSource, /aria-label=\{isMuted \?/);
+  assert.match(kdsSource, /aria-label=\{language === 'th' \? 'รีเฟรชรายการออเดอร์ในครัว'/);
+  assert.match(kdsSource, /flex flex-wrap items-center gap-1\.5/);
+
+  // Inventory threshold input has id/name/label and 16px mobile font-size
+  assert.match(inventorySource, /htmlFor="inventory-low-stock-threshold"/);
+  assert.match(inventorySource, /id="inventory-low-stock-threshold"/);
+  assert.match(inventorySource, /name="lowStockThreshold"/);
+  assert.match(inventorySource, /text-base sm:text-xs/);
+
+  // Admin OrganizationManagement search/selects have accessible attributes and 40px action buttons
+  assert.match(orgMgmtSource, /id="org-mgmt-search-input"/);
+  assert.match(orgMgmtSource, /type="search"/);
+  assert.match(orgMgmtSource, /id="org-mgmt-branch-org-filter"/);
+  assert.match(orgMgmtSource, /min-h-\[40px\] min-w-\[40px\]/);
+});
+
+
