@@ -117,7 +117,9 @@ Persist public key and metadata only: key ID, tenant/terminal binding, public ke
 
 A client-provided `issued_at` is signed but is not a trusted timestamp and cannot prove the sale predates revocation. No trusted timestamp/attestation grace path is assumed.
 
-**Still required before Runtime implementation:** define quarantine record retention, maximum quarantine age, reviewer role/permission, dual-control requirement for high-risk reconciliation, escalation/expiry behavior, and final disposition semantics (commit/reject/manual correction). These must be reviewed and append-only audited.
+**Owner-approved Staging policy (2026-11-11):** dual control is mandatory for every reconciliation that can result in a financial commit; manual correction is disabled in Staging v1; evidence is never automatically deleted; reviewer and approver are distinct human identities using existing PRODX authentication and explicit tenant/store scope; auditors have read-only integrity-checked views; raw evidence export is Security-only, reasoned, and append-only audited; and review escalation targets are 1/3/10 business days. The normative approval is recorded in docs/cf01-quarantine-operational-policy-approval.md.
+
+**Still required before Runtime implementation:** approve the authoritative post-disposition retention schedule and maximum pending-age escalation policy; map exact reviewer/approver/auditor/Security permission identifiers and role bindings to existing PRODX RBAC; and implement/test the approved workflow and final disposition semantics. The approval above is Staging policy/design only and does not authorize Runtime implementation.
 
 ## 6. Access Service Token identity mapping
 
@@ -190,7 +192,7 @@ Review stolen device, compromised terminal OS, private-key extraction, malicious
 
 Runtime implementation requires:
 1. Independent security review accepts threat model and protocol.
-2. Quarantine retention, reviewer permission, dual-control, maximum age/escalation, and final disposition contracts are specified and reviewed.
+2. The approved Quarantine policy is preserved; the authoritative post-disposition retention schedule, maximum pending-age escalation, exact reviewer/approver/auditor/Security permission identifiers and role bindings, and final disposition implementation contract are specified and reviewed.
 3. RFC 8785 and ECDSA known-answer vectors pass in every target runtime.
 4. Enrollment/rotation/revocation/recovery and append-only audit contracts are reviewed.
 5. Access `common_name` mapping to server-owned Staging integration-client record is specified and tested.

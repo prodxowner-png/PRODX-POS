@@ -140,7 +140,7 @@ export const ConnectivityStatusIndicator: React.FC<ConnectivityStatusIndicatorPr
         aria-live="polite"
         aria-label={getStatusAriaLabel()}
         title={getStatusAriaLabel()}
-        className={`group relative flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[38px] sm:min-h-[44px] rounded-xl border text-xs font-semibold transition-all duration-200 ease-out cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+        className={`group relative flex items-center justify-center gap-1.5 px-2.5 xl:px-3 py-1.5 min-h-[44px] min-w-[44px] rounded-xl border text-xs font-semibold transition-all duration-200 ease-out cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
           !isOnline
             ? 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/15'
             : isSyncing
@@ -156,7 +156,7 @@ export const ConnectivityStatusIndicator: React.FC<ConnectivityStatusIndicatorPr
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" />
               </span>
-              <WifiOff className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+              <WifiOff className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
             </span>
           ) : isSyncing ? (
             <span className="flex items-center gap-1">
@@ -164,21 +164,21 @@ export const ConnectivityStatusIndicator: React.FC<ConnectivityStatusIndicatorPr
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500" />
               </span>
-              <RefreshCw className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 animate-spin shrink-0" />
+              <RefreshCw className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 animate-spin shrink-0" aria-hidden="true" />
             </span>
           ) : (
             <span className="flex items-center gap-1">
               <span className="relative flex h-2 w-2">
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
               </span>
-              <Wifi className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <Wifi className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
             </span>
           )}
         </span>
 
-        {/* Text Label: Subtle unboxed typography */}
+        {/* Text Label: Shown on xl+ desktop to prevent crowding on mobile/tablet headers */}
         {!compact && (
-          <span className="text-xs font-semibold leading-none hidden min-[400px]:inline">
+          <span className="text-xs font-semibold leading-none hidden xl:inline whitespace-nowrap">
             {getStatusText()}
           </span>
         )}
@@ -200,9 +200,10 @@ export const ConnectivityStatusIndicator: React.FC<ConnectivityStatusIndicatorPr
         {/* Subtle drop chevron when interactive */}
         {interactive && (
           <ChevronDown
-            className={`h-3 w-3 text-brand-text-secondary transition-transform duration-150 shrink-0 hidden sm:inline-block ${
+            className={`h-3 w-3 text-brand-text-secondary transition-transform duration-150 shrink-0 hidden xl:inline-block ${
               isOpen ? 'rotate-180' : ''
             }`}
+            aria-hidden="true"
           />
         )}
       </button>
@@ -212,7 +213,7 @@ export const ConnectivityStatusIndicator: React.FC<ConnectivityStatusIndicatorPr
         <div
           role="dialog"
           aria-label="Real-time connectivity details"
-          className={`${getZIndexClass('dropdown')} absolute right-0 top-full mt-2 w-72 sm:w-80 rounded-2xl border border-border bg-card shadow-2xl p-3 animate-in fade-in zoom-in-95 duration-100 text-xs`}
+          className={`${getZIndexClass('dropdown')} absolute right-0 top-full mt-2 w-72 sm:w-80 max-w-[calc(100vw-1rem)] rounded-2xl border border-border bg-card shadow-2xl p-3 animate-in fade-in zoom-in-95 duration-100 text-xs`}
         >
           {/* Header */}
           <div className="flex items-center justify-between pb-2 mb-2 border-b border-border">

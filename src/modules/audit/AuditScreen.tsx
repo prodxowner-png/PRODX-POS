@@ -102,15 +102,15 @@ export const AuditScreen: React.FC = () => {
         <button
           type="button"
           onClick={() => setAuditSourceView('organization_crud')}
-          className={`px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-2 ${
+          className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer ${
             auditSourceView === 'organization_crud'
               ? 'bg-primary text-primary-foreground shadow-xs'
               : 'bg-card border border-border text-text/70 hover:bg-card/80'
           }`}
         >
-          <Building2 className="h-4 w-4" />
+          <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{language === 'th' ? 'ประวัติ CRUD องค์กร/สาขา/เครื่องขาย (Firestore)' : 'Organization & Multi-Store CRUD'}</span>
-          <span className="flex h-2 w-2 relative">
+          <span className="flex h-2 w-2 relative shrink-0">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
           </span>
@@ -119,13 +119,13 @@ export const AuditScreen: React.FC = () => {
         <button
           type="button"
           onClick={() => setAuditSourceView('store_operations')}
-          className={`px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-2 ${
+          className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer ${
             auditSourceView === 'store_operations'
               ? 'bg-primary text-primary-foreground shadow-xs'
               : 'bg-card border border-border text-text/70 hover:bg-card/80'
           }`}
         >
-          <Shield className="h-4 w-4" />
+          <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{language === 'th' ? 'ประวัติความปลอดภัยและการขายหน้าร้าน (Store Ops)' : 'Store Operations & Security'}</span>
         </button>
       </div>
