@@ -1,8 +1,10 @@
 name: PRODX POS — Verify Delivery Gates
 
 "on":
+  # The expensive chaos/reconciliation suite runs once per PR, and on mainline
+  # pushes. Running on every feature-branch push duplicated the PR run.
   push:
-    branches: ["**"]
+    branches: [main, master]
   pull_request:
   workflow_dispatch:
 
@@ -59,21 +61,8 @@ jobs:
           npm install --global npm@11.21.2
           npm --version
 
-      - name: Provide PostgreSQL 16 client without host apt dependencies
-        run: |
-          set -euo pipefail
-          docker pull postgres:16-alpine
-          mkdir -p "$HOME/bin"
-          cat > "$HOME/bin/psql" <<'EOF'
-          #!/usr/bin/env bash
-          set -euo pipefail
-          exec docker run --rm --network host \
-            -v "${GITHUB_WORKSPACE}:/workspace" \
-            -w "/workspace/prodx-pos-edge-sync" \
-            postgres:16-alpine psql "$@"
-          EOF
-          chmod +x "$HOME/bin/psql"
-          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
 
       - name: Prepare verification logs
         run: mkdir -p artifacts/logs
