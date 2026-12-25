@@ -202,13 +202,14 @@ export const AdminConsoleLayout: React.FC<AdminConsoleLayoutProps> = ({
   return (
     <div className="min-h-[100svh] bg-brand-bg text-brand-text flex flex-col font-sans">
       {/* Top Executive Admin Header */}
-      <header className="sticky top-0 z-30 h-14 sm:h-16 bg-brand-primary text-brand-primary-text border-b border-brand-border/60 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
-          <ProdxVectorMark size={36} className="shadow-lg shadow-cta/15 rounded-xl shrink-0" />
+      <header className="sticky top-0 z-30 h-14 sm:h-16 bg-brand-primary text-brand-primary-text border-b border-brand-border/60 px-2.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 sm:gap-3.5 min-w-0 overflow-hidden">
+          <ProdxVectorMark size={34} className="shadow-lg shadow-cta/15 rounded-xl shrink-0" />
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="font-black tracking-tight text-sm sm:text-base lg:text-lg truncate text-brand-primary-text">
-                PRODX <span className="text-cta">ADMIN CONSOLE</span>
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <span className="font-black tracking-tight text-sm sm:text-base lg:text-lg whitespace-nowrap text-brand-primary-text">
+                PRODX <span className="hidden sm:inline text-cta">ADMIN CONSOLE</span>
+                <span className="sm:hidden text-cta text-xs">ADMIN</span>
               </span>
               <span className="hidden md:inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-300 shrink-0">
                 <ShieldCheck className="h-3 w-3" />
@@ -224,8 +225,10 @@ export const AdminConsoleLayout: React.FC<AdminConsoleLayoutProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          {/* Live Firestore Write Queue & Synchronization Conflict Indicator */}
-          <AdminSyncStatusIndicator variant="header" />
+          {/* Live Firestore Write Queue & Synchronization Conflict Indicator (full card already shown in body on mobile) */}
+          <div className="hidden sm:flex">
+            <AdminSyncStatusIndicator variant="header" />
+          </div>
 
           {/* Active Admin Identity Badge */}
           <div className="hidden xl:flex items-center gap-2.5 rounded-xl bg-white/10 border border-white/20 px-3 py-1.5">
@@ -242,7 +245,7 @@ export const AdminConsoleLayout: React.FC<AdminConsoleLayoutProps> = ({
           <button
             type="button"
             onClick={() => setLanguage(isThai ? 'en' : 'th')}
-            className="min-h-[44px] px-3 rounded-xl border border-white/20 bg-white/10 hover:bg-white/20 text-xs font-bold text-brand-primary-text flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-cta focus-visible:ring-offset-2 focus-visible:ring-offset-brand-primary transition-colors cursor-pointer"
+            className="min-h-[44px] px-2.5 sm:px-3 rounded-xl border border-white/20 bg-white/10 hover:bg-white/20 text-xs font-bold text-brand-primary-text flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-cta focus-visible:ring-offset-2 focus-visible:ring-offset-brand-primary transition-colors cursor-pointer"
           >
             <Globe2 className="h-4 w-4 text-brand-primary-text/80" />
             <span>{isThai ? 'EN' : 'ไทย'}</span>
@@ -252,11 +255,11 @@ export const AdminConsoleLayout: React.FC<AdminConsoleLayoutProps> = ({
           <button
             type="button"
             onClick={handleReturnToPos}
-            className="min-h-[44px] px-3.5 rounded-xl border border-white/20 bg-white/10 hover:bg-white/20 text-xs font-black text-brand-primary-text flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-cta focus-visible:ring-offset-2 focus-visible:ring-offset-brand-primary transition-colors cursor-pointer"
+            className="min-h-[44px] px-2.5 sm:px-3.5 rounded-xl border border-white/20 bg-white/10 hover:bg-white/20 text-xs font-black text-brand-primary-text flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-cta focus-visible:ring-offset-2 focus-visible:ring-offset-brand-primary transition-colors cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4 text-cta" />
-            <span className="hidden min-[420px]:inline">{isThai ? 'สลับไปหน้า POS' : 'POS Terminal'}</span>
-            <span className="min-[420px]:hidden">POS</span>
+            <span className="hidden min-[460px]:inline">{isThai ? 'สลับไปหน้า POS' : 'POS Terminal'}</span>
+            <span className="min-[460px]:hidden">POS</span>
           </button>
 
           {/* Sign Out */}

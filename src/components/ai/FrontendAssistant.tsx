@@ -42,10 +42,10 @@ export function FrontendAssistant({ currentRoute }: FrontendAssistantProps = {})
   };
 
   const isPosRoute = currentRoute === 'pos';
-  // On POS route, avoid covering the right-hand desktop Cart checkout CTA and the mobile swipe cart bar.
+  // On POS route, avoid covering the right-hand desktop Cart checkout CTA and mobile right-column "+" buttons.
   const positionClass = isPosRoute
-    ? 'bottom-[calc(8.25rem+env(safe-area-inset-bottom,0px))] right-3 tablet-landscape:bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:bottom-10 lg:left-[252px] xl:left-[296px] lg:right-auto [@media(max-height:460px)]:hidden'
-    : 'bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] right-3 lg:bottom-10 lg:right-5 [@media(max-height:460px)]:bottom-3';
+    ? 'bottom-[calc(8.75rem+env(safe-area-inset-bottom,0px))] left-3 right-auto tablet-landscape:bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:bottom-10 lg:left-[248px] xl:left-[292px] [@media(max-height:460px)]:hidden'
+    : 'bottom-[calc(6.25rem+env(safe-area-inset-bottom,0px))] right-3 lg:bottom-10 lg:right-4 [@media(max-height:460px)]:bottom-3';
 
   return (
     <div className={`fixed z-40 ${positionClass}`}>
@@ -54,11 +54,11 @@ export function FrontendAssistant({ currentRoute }: FrontendAssistantProps = {})
           type="button"
           onClick={() => setIsOpen(true)}
           aria-label="เปิด Gemini AI Assistant"
-          className="flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-primary-foreground min-h-[44px] min-w-[44px] px-3 sm:px-4 py-2.5 rounded-full shadow-lg border border-border/40 transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+          className="flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-primary-foreground min-h-[44px] min-w-[44px] px-2.5 xl:px-3.5 py-2 rounded-full shadow-lg border border-border/40 transition-transform hover:scale-105 active:scale-95 cursor-pointer"
           title="เปิด Gemini AI Assistant"
         >
           <Sparkles className="w-4 h-4 text-cta shrink-0" aria-hidden="true" />
-          <span className="hidden sm:inline font-bold text-xs whitespace-nowrap">AI Assistant</span>
+          <span className="hidden xl:inline font-bold text-xs whitespace-nowrap">AI Assistant</span>
         </button>
       ) : (
         <div

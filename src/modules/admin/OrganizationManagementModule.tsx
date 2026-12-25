@@ -864,11 +864,11 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
         <div className="space-y-6">
           {/* Section Navigation Tabs & Search */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-3">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
                 onClick={() => setActiveTab('organizations')}
-                className={`px-4 py-2 text-xs font-black rounded-xl transition-all flex items-center gap-2 ${
+                className={`min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-black rounded-xl transition-all flex items-center gap-2 cursor-pointer ${
                   activeTab === 'organizations'
                     ? 'bg-brand-primary text-brand-primary-text shadow-xs'
                     : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
@@ -884,7 +884,7 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
               <button
                 type="button"
                 onClick={() => setActiveTab('branches')}
-                className={`px-4 py-2 text-xs font-black rounded-xl transition-all flex items-center gap-2 ${
+                className={`min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-black rounded-xl transition-all flex items-center gap-2 cursor-pointer ${
                   activeTab === 'branches'
                     ? 'bg-emerald-600 text-white shadow-xs'
                     : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
@@ -900,7 +900,7 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
               <button
                 type="button"
                 onClick={() => setActiveTab('terminals')}
-                className={`px-4 py-2 text-xs font-black rounded-xl transition-all flex items-center gap-2 ${
+                className={`min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-black rounded-xl transition-all flex items-center gap-2 cursor-pointer ${
                   activeTab === 'terminals'
                     ? 'bg-blue-600 text-white shadow-xs'
                     : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
@@ -916,7 +916,7 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
               <button
                 type="button"
                 onClick={() => setActiveTab('audit')}
-                className={`px-4 py-2 text-xs font-black rounded-xl transition-all flex items-center gap-2 ${
+                className={`min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-black rounded-xl transition-all flex items-center gap-2 cursor-pointer ${
                   activeTab === 'audit'
                     ? 'bg-purple-600 text-white shadow-xs'
                     : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'

@@ -151,18 +151,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <aside className="w-full min-w-0 h-full min-h-full bg-card border-r border-border text-text flex flex-col justify-between shrink-0 select-none">
         {/* ส่วนบน: โลโก้ และ รายการเมนู */}
         <div className="flex flex-col min-h-0 flex-1">
-          <div className="h-16 px-4 flex items-center justify-between border-b border-border shrink-0">
-            <ProdxLogo variant="horizontal" size="sm" showTagline={true} />
-            {currentRole && (
-              <Badge
-                variant={currentRole === 'admin' ? 'primary' : currentRole === 'manager' ? 'warning' : 'neutral'}
-                size="sm"
-                className="font-mono tabular-nums uppercase text-[9px] font-black px-2 py-0.5 tracking-wider"
-              >
-                {currentRole === 'cashier' ? 'POS ONLY' : currentRole}
-              </Badge>
-            )}
-          </div>
+          {!onCloseMobile && (
+            <div className="h-16 px-3.5 flex items-center justify-between gap-2 border-b border-border shrink-0 min-w-0">
+              <ProdxLogo variant="horizontal" size="sm" showTagline={true} />
+              {currentRole && (
+                <Badge
+                  variant={currentRole === 'admin' ? 'primary' : currentRole === 'manager' ? 'warning' : 'neutral'}
+                  size="sm"
+                  className="font-mono tabular-nums uppercase text-[9px] font-black px-2 py-0.5 tracking-wider shrink-0"
+                >
+                  {currentRole === 'cashier' ? 'POS ONLY' : currentRole}
+                </Badge>
+              )}
+            </div>
+          )}
 
           {/* RBAC Policy Tier Banner */}
           <div className="px-3 pt-2.5 pb-1 shrink-0">
@@ -198,7 +200,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             ) : null}
           </div>
 
-          <nav className="p-3 space-y-1.5 overflow-y-auto overflow-x-hidden min-h-0 flex-1 w-full max-w-full no-scrollbar">
+          <nav className="p-3 space-y-1.5 overflow-y-auto overflow-x-hidden min-h-0 flex-1 w-full max-w-full overscroll-contain">
             {navItems
               .filter((item) => (isGeneralUser ? item.id === 'pos' : true))
               .map((item) => {
@@ -233,7 +235,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       )}
                     </span>
                   </div>
-                  {item.shortcut && (
+                  {!onCloseMobile && item.shortcut && (
                     <kbd
                       className={`text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded shrink-0 ml-2 ${
                         isActive
@@ -290,7 +292,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </RbacGuard>
 
           {/* ปุ่มสลับภาษา, ตั้งค่า และ ออกจากระบบ */}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => {

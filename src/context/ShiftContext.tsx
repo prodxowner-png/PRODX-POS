@@ -4,7 +4,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { Shift, CashMovement, CashMovementType } from '../domain/shift';
-import { Money, createMoney } from '../domain/money';
+import { Money, createMoney, formatMoney } from '../domain/money';
 import { createShiftApi } from '../adapters/productionShiftApiFactory';
 import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
@@ -150,7 +150,7 @@ export const ShiftProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       notifyShiftStateChanged(shiftScopeKey);
       addToast({
         title: 'Shift Opened',
-        message: `Register ${session.registerId} active with opening float of $${(openingFloat.amountInCents / 100).toFixed(2)}`,
+        message: `Register ${session.registerId} active with opening float of ${formatMoney(openingFloat)}`,
         type: 'success',
       });
       return shift;

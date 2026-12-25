@@ -336,9 +336,9 @@ export const ProdxLogo: React.FC<ProdxLogoProps> = ({
   }
 
   return (
-    <div className={`flex items-center gap-2.5 select-none ${className}`}>
+    <div className={`flex items-center gap-2.5 min-w-0 flex-1 select-none ${className}`}>
       {renderMark(currentSize.icon)}
-      <div className="flex flex-col justify-center min-w-0">
+      <div className="flex flex-col justify-center min-w-0 flex-1">
         <div className="flex items-center gap-1.5 leading-none">
           <span
             className={`${currentSize.title} text-text uppercase font-black tracking-tight leading-tight whitespace-nowrap`}

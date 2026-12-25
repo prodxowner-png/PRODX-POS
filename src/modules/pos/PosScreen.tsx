@@ -422,8 +422,8 @@ export const PosScreen: React.FC = () => {
         aria-label="POS Controls and Category Filters"
         className="col-start-1 row-start-1 h-auto flex flex-col shrink-0 border-b border-crisp border-border bg-card shadow-2xs z-20 min-w-0"
       >
-        {/* Portrait & Short-Landscape Mode Switcher (Catalog vs Cart) - 44px+ touch targets */}
-        <div className="tablet-landscape:hidden lg:hidden px-3 pt-2.5 pb-2 bg-card border-b border-border/60 grid grid-cols-2 gap-2 shrink-0">
+        {/* Short-Landscape Mode Switcher (Catalog vs Cart) — portrait uses PosMobileSwipeDrawer bottom tabs */}
+        <div className="hidden [@media(max-height:460px)]:grid lg:hidden px-3 pt-2 pb-1.5 bg-card border-b border-border/60 grid-cols-2 gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setMobileTab('catalog')}
