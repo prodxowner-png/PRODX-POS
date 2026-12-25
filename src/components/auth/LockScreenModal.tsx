@@ -81,7 +81,7 @@ export const LockScreenModal: React.FC = () => {
         aria-labelledby="lock-screen-title"
         className="relative z-10 flex w-full max-w-md max-h-[92vh] max-h-[92dvh] overflow-y-auto flex-col items-center rounded-xl border border-border bg-card p-5 text-center shadow-xl sm:p-7"
       >
-        <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-lg border border-blue-200/60 bg-blue-50 text-blue-600 dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-400">
+        <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 text-primary">
           <Lock className="h-6 w-6" aria-hidden="true" />
         </div>
 
@@ -95,8 +95,8 @@ export const LockScreenModal: React.FC = () => {
             : 'Enter the current account password or use biometrics to reauthenticate.'}
         </p>
 
-        <div className="my-4 flex w-full items-center gap-3 rounded-lg border border-border bg-slate-50/80 p-3 dark:bg-slate-900/60">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-blue-200/50 bg-blue-100/60 text-sm font-bold text-blue-600 dark:border-blue-800/50 dark:bg-blue-950/80 dark:text-blue-400">
+        <div className="my-4 flex w-full items-center gap-3 rounded-lg border border-border bg-background/80 p-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 text-sm font-bold text-primary">
             {session.currentUser.name.charAt(0)}
           </div>
           <div className="min-w-0 flex-1 text-left">
@@ -123,7 +123,7 @@ export const LockScreenModal: React.FC = () => {
                 autoComplete="current-password"
                 maxLength={256}
                 autoFocus
-                className="min-h-[48px] h-12 w-full rounded-lg border border-border bg-background px-3 pr-12 text-base sm:text-sm text-text outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20"
+                className="min-h-[48px] h-12 w-full rounded-lg border border-border bg-background px-3 pr-12 text-base sm:text-sm text-text focus:outline-none focus-visible:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
               />
               <button
                 type="button"
@@ -147,7 +147,7 @@ export const LockScreenModal: React.FC = () => {
           <button
             type="submit"
             disabled={isUnlocking || !password}
-            className="mt-4 flex min-h-[44px] h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:pointer-events-none disabled:opacity-50 cursor-pointer"
+            className="mt-4 flex min-h-[44px] h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-dark disabled:pointer-events-none disabled:opacity-50 cursor-pointer"
           >
             <span>{isUnlocking ? (language === 'th' ? 'กำลังตรวจสอบ…' : 'Verifying…') : (language === 'th' ? 'ปลดล็อกหน้าจอ' : 'Unlock terminal')}</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />

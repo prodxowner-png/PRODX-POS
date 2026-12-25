@@ -85,12 +85,12 @@ export const AppShell: React.FC<AppShellProps> = ({
   }, [toggleSyncActivity]);
 
   return (
-    <div className="relative flex h-[100dvh] w-screen overflow-hidden bg-background text-text font-sans select-none">
+    <div className="relative flex h-[100dvh] w-full overflow-hidden bg-background text-text font-sans select-none">
       {/* High-Tech Enterprise Persistent Background Mesh */}
       <BackgroundLayer />
 
-      {/* Desktop Persistent Sidebar */}
-      <div className="hidden lg:block h-full shrink-0 relative z-10 w-[280px] border-r border-border bg-card">
+      {/* Desktop Persistent Sidebar (compact 236px at 1024px POS screens, 280px at xl+) */}
+      <div className="hidden lg:block h-full shrink-0 relative z-10 lg:w-[236px] xl:w-[280px] border-r border-border bg-card">
         <Sidebar
           currentRoute={currentRoute}
           onNavigate={onNavigate}
@@ -129,8 +129,10 @@ export const AppShell: React.FC<AppShellProps> = ({
           onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
         />
 
-        {/* Global Navigation Breadcrumb Bar */}
-        <GlobalBreadcrumb currentRoute={currentRoute} onNavigate={onNavigate} />
+        {/* Global Navigation Breadcrumb Bar (hidden on ultra-short mobile landscape viewports) */}
+        <div className="[@media(max-height:460px)]:hidden shrink-0">
+          <GlobalBreadcrumb currentRoute={currentRoute} onNavigate={onNavigate} />
+        </div>
 
         {/* Offline & Outbox Notice Banner */}
         <OfflineBanner />
@@ -166,11 +168,11 @@ export const AppShell: React.FC<AppShellProps> = ({
           )}
         </main>
 
-        {/* Mobile & Tablet Touch Quick Navigation Bar (< lg, hidden on POS portrait where PosMobileSwipeDrawer is active) */}
+        {/* Mobile & Tablet Touch Quick Navigation Bar (< lg; on POS shown only on tablet-landscape so it never overrides lg:hidden or crowds mobile portrait/short landscape) */}
         <nav
           aria-label="Mobile Quick Navigation"
           className={`${
-            currentRoute === 'pos' ? 'hidden md:landscape:flex lg:hidden' : 'flex lg:hidden'
+            currentRoute === 'pos' ? 'hidden tablet-landscape:flex' : 'flex lg:hidden [@media(max-height:460px)]:hidden'
           } min-h-14 pb-[env(safe-area-inset-bottom,0px)] bg-card/95 backdrop-blur-md border-t border-border px-2 items-center justify-around shrink-0 z-20`}
         >
           {(

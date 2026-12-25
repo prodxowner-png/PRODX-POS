@@ -271,7 +271,7 @@ export const OrganizationAuditLogTab: React.FC<OrganizationAuditLogTabProps> = (
             <button
               type="button"
               onClick={() => setEntityFilter('all')}
-              className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[38px] px-3 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                 entityFilter === 'all'
                   ? 'bg-primary text-primary-foreground shadow-2xs'
                   : 'bg-background border border-border text-text/70 hover:text-text'
@@ -282,7 +282,7 @@ export const OrganizationAuditLogTab: React.FC<OrganizationAuditLogTabProps> = (
             <button
               type="button"
               onClick={() => setEntityFilter('organization')}
-              className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[38px] px-3 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
                 entityFilter === 'organization'
                   ? 'bg-brand-primary text-brand-primary-text shadow-2xs'
                   : 'bg-background border border-border text-text/70 hover:text-text'
@@ -294,7 +294,7 @@ export const OrganizationAuditLogTab: React.FC<OrganizationAuditLogTabProps> = (
             <button
               type="button"
               onClick={() => setEntityFilter('branch')}
-              className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[38px] px-3 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
                 entityFilter === 'branch'
                   ? 'bg-emerald-600 text-white shadow-2xs'
                   : 'bg-background border border-border text-text/70 hover:text-text'
@@ -306,7 +306,7 @@ export const OrganizationAuditLogTab: React.FC<OrganizationAuditLogTabProps> = (
             <button
               type="button"
               onClick={() => setEntityFilter('terminal')}
-              className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[38px] px-3 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
                 entityFilter === 'terminal'
                   ? 'bg-blue-600 text-white shadow-2xs'
                   : 'bg-background border border-border text-text/70 hover:text-text'
@@ -319,16 +319,16 @@ export const OrganizationAuditLogTab: React.FC<OrganizationAuditLogTabProps> = (
 
           {/* Action Filters */}
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[11px] font-black uppercase text-slate-400 mr-1">
+            <span className="text-[11px] font-black uppercase text-text/60 mr-1">
               {isThai ? 'คำสั่ง:' : 'Action:'}
             </span>
             <button
               type="button"
               onClick={() => setActionFilter('all')}
-              className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
+              className={`min-h-[44px] sm:min-h-[38px] px-3 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                 actionFilter === 'all'
-                  ? 'bg-slate-800 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  ? 'bg-primary text-primary-foreground shadow-2xs'
+                  : 'bg-background border border-border text-text/70 hover:text-text'
               }`}
             >
               {isThai ? 'ทั้งหมด' : 'All'}
@@ -336,10 +336,10 @@ export const OrganizationAuditLogTab: React.FC<OrganizationAuditLogTabProps> = (
             <button
               type="button"
               onClick={() => setActionFilter('create')}
-              className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
+              className={`min-h-[44px] sm:min-h-[38px] px-3 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                 actionFilter === 'create'
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  ? 'bg-emerald-600 text-white shadow-2xs'
+                  : 'bg-background border border-border text-text/70 hover:text-text'
               }`}
             >
               CREATE
@@ -347,10 +347,10 @@ export const OrganizationAuditLogTab: React.FC<OrganizationAuditLogTabProps> = (
             <button
               type="button"
               onClick={() => setActionFilter('update')}
-              className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
+              className={`min-h-[44px] sm:min-h-[38px] px-3 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                 actionFilter === 'update'
-                  ? 'bg-amber-600 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  ? 'bg-amber-600 text-white shadow-2xs'
+                  : 'bg-background border border-border text-text/70 hover:text-text'
               }`}
             >
               UPDATE
@@ -358,10 +358,10 @@ export const OrganizationAuditLogTab: React.FC<OrganizationAuditLogTabProps> = (
             <button
               type="button"
               onClick={() => setActionFilter('delete')}
-              className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
+              className={`min-h-[44px] sm:min-h-[38px] px-3 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                 actionFilter === 'delete'
-                  ? 'bg-rose-600 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  ? 'bg-rose-600 text-white shadow-2xs'
+                  : 'bg-background border border-border text-text/70 hover:text-text'
               }`}
             >
               DELETE

@@ -532,9 +532,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onOpenAdminLogin }) =>
               </div>
             </div>
 
-            {/* Brand Mark & Card Heading */}
+            {/* Brand Mark & Card Heading (brand mark hidden on lg+ since Desktop Hero displays it) */}
             <header className="text-center space-y-2.5">
-              <div className="inline-flex items-center justify-center gap-2.5">
+              <div className="inline-flex lg:hidden items-center justify-center gap-2.5">
                 <div
                   aria-hidden="true"
                   className="w-10 h-10 rounded-2xl bg-cta text-cta-text flex items-center justify-center font-black text-xl shadow-sm"

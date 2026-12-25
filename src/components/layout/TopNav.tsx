@@ -167,7 +167,7 @@ export const TopNav: React.FC<TopNavProps> = ({
 
             {isStoreMenuOpen && (
               <div
-                className={`${getZIndexClass('dropdown')} absolute left-0 mt-2 w-72 sm:w-80 max-w-[calc(100vw-1rem)] rounded-2xl border border-border border-crisp bg-card shadow-2xl py-2 animate-in fade-in zoom-in-95 duration-100`}
+                className={`${getZIndexClass('dropdown')} absolute left-0 mt-2 w-72 sm:w-80 max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-border border-crisp bg-card shadow-2xl py-2 animate-in fade-in zoom-in-95 duration-100`}
               >
                 <div className="px-3 py-1.5 text-[10px] font-bold text-brand-text-secondary uppercase tracking-wider">
                   {t.topNav.selectStore}
@@ -302,7 +302,7 @@ export const TopNav: React.FC<TopNavProps> = ({
 
             {isCurrencyMenuOpen && (
               <div
-                className={`${getZIndexClass('dropdown')} absolute right-0 mt-2 w-48 max-w-[calc(100vw-1rem)] overflow-x-hidden rounded-2xl border border-border border-crisp bg-card shadow-2xl py-2 animate-in fade-in zoom-in-95 duration-100`}
+                className={`${getZIndexClass('dropdown')} absolute right-0 mt-2 w-48 max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-4.5rem)] overflow-y-auto overflow-x-hidden overscroll-contain rounded-2xl border border-border border-crisp bg-card shadow-2xl py-2 animate-in fade-in zoom-in-95 duration-100`}
               >
                 <div className="px-3 py-1.5 text-[10px] font-bold text-brand-text-secondary uppercase tracking-wider">
                   {language === 'th' ? 'สกุลเงินหลัก' : 'Base Currency'}
@@ -387,7 +387,7 @@ export const TopNav: React.FC<TopNavProps> = ({
 
             {isUserMenuOpen && (
               <div
-                className={`${getZIndexClass('dropdown')} absolute right-0 mt-2 w-64 max-w-[calc(100vw-1rem)] overflow-x-hidden rounded-2xl border border-border border-crisp bg-card shadow-2xl py-2 animate-in fade-in zoom-in-95 duration-100`}
+                className={`${getZIndexClass('dropdown')} absolute right-0 mt-2 w-64 max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-4.5rem)] overflow-y-auto overflow-x-hidden overscroll-contain rounded-2xl border border-border border-crisp bg-card shadow-2xl py-2 animate-in fade-in zoom-in-95 duration-100`}
               >
                 {/* User Details */}
                 <div className="px-4 pb-3 border-b border-border border-crisp">

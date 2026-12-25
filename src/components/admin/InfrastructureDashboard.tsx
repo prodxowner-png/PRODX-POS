@@ -1588,42 +1588,43 @@ export function InfrastructureDashboard() {
   }, [filteredPeripherals, groupingMode]);
 
   return (
+    <div className="h-full w-full overflow-y-auto overflow-x-hidden">
     <DndContext collisionDetection={closestCenter} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-      <div className="space-y-6 max-w-7xl mx-auto p-4 sm:p-6">
+      <div className="space-y-6 max-w-7xl mx-auto p-4 sm:p-6 pb-20 min-w-0 w-full">
         {/* Header & Antigravity Banner */}
-        <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-indigo-900/50 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div>
+        <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-5 sm:p-8 shadow-xl border border-indigo-900/50 flex flex-col xl:flex-row items-start xl:items-center justify-between gap-6 min-w-0 overflow-hidden">
+          <div className="min-w-0 w-full xl:w-auto">
             <div className="flex items-center gap-2 text-indigo-400 font-semibold text-xs uppercase tracking-wider mb-2">
-              <Zap className="w-4 h-4 text-amber-400 animate-bounce" />
-              Antigravity AI™ Infrastructure Supervisor (24/7 Active Autonomous)
+              <Zap className="w-4 h-4 text-amber-400 animate-bounce shrink-0" />
+              <span className="truncate">Antigravity AI™ Infrastructure Supervisor (24/7 Active Autonomous)</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Backend Infrastructure & Plug & Play Center</h1>
+            <h1 className="text-xl sm:text-3xl font-bold tracking-tight">Backend Infrastructure & Plug & Play Center</h1>
             <p className="text-slate-300 text-sm mt-1">
               ระบบดูแลโครงสร้างพื้นฐาน เซิร์ฟเวอร์ ฐานข้อมูล และตรวจจับอุปกรณ์ฮาร์ดแวร์ต่อพ่วงแบบอัตโนมัติเรียลไทม์
             </p>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4 min-w-0 w-full xl:w-auto">
             <NetworkHealthGauge 
               active={peripherals.filter(p => p.connectivity.state === 'online' || p.connectivity.state === 'connected').length}
               total={peripherals.length}
               size={64}
             />
             <HardwareHealthChart data={pulseCounts} theme={theme} />
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-3 min-w-0">
               <button
                 onClick={() => setIsNewDeviceSetupOpen(true)}
-                className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-4 py-2.5 rounded-xl shadow-lg transition-all active:scale-95 cursor-pointer"
+                className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-4 py-2.5 min-h-[44px] rounded-xl shadow-lg transition-all active:scale-95 cursor-pointer"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4 shrink-0" />
                 <span>ติดตั้งอุปกรณ์ใหม่ (New Device Setup)</span>
               </button>
               <button
                 onClick={handleSelfHeal}
                 disabled={healing}
-                className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-medium px-4 py-2.5 rounded-xl shadow-lg transition-all"
+                className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-medium px-4 py-2.5 min-h-[44px] rounded-xl shadow-lg transition-all"
               >
-                <RefreshCw className={`w-4 h-4 ${healing ? 'animate-spin' : ''}`} />
-                {healing ? 'Antigravity กำลังซ่อมแซม...' : 'สั่งการ Antigravity Self-Heal'}
+                <RefreshCw className={`w-4 h-4 shrink-0 ${healing ? 'animate-spin' : ''}`} />
+                <span>{healing ? 'Antigravity กำลังซ่อมแซม...' : 'สั่งการ Antigravity Self-Heal'}</span>
               </button>
             </div>
           </div>
@@ -3950,6 +3951,7 @@ export function InfrastructureDashboard() {
       )}
       </div>
     </DndContext>
+    </div>
   );
 }
 

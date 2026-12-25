@@ -107,11 +107,74 @@ const DAY_FALLBACK_SURFACES = {
   cardHover: '#F1F5F9',
 };
 
+const DARK_MODE_PRIMARY_OVERRIDES: Record<
+  string,
+  { primary: string; hover: string; pressed: string; text: string; light: string; glow: string }
+> = {
+  prodx_signature: {
+    primary: '#38b889',
+    hover: '#4ec89b',
+    pressed: '#2da176',
+    text: '#0f2a22',
+    light: 'rgba(56, 184, 137, 0.16)',
+    glow: 'rgba(56, 184, 137, 0.28)',
+  },
+  forest_luxury: {
+    primary: '#38b889',
+    hover: '#4ec89b',
+    pressed: '#2da176',
+    text: '#0f2a22',
+    light: 'rgba(56, 184, 137, 0.16)',
+    glow: 'rgba(56, 184, 137, 0.28)',
+  },
+  nordic_slate: {
+    primary: '#60a5fa',
+    hover: '#93c5fd',
+    pressed: '#3b82f6',
+    text: '#0f172a',
+    light: 'rgba(96, 165, 250, 0.16)',
+    glow: 'rgba(96, 165, 250, 0.28)',
+  },
+  royal_emerald: {
+    primary: '#34d399',
+    hover: '#6ee7b7',
+    pressed: '#10b981',
+    text: '#022c22',
+    light: 'rgba(52, 211, 153, 0.16)',
+    glow: 'rgba(52, 211, 153, 0.28)',
+  },
+  sunset_terracotta: {
+    primary: '#fb923c',
+    hover: '#fdba74',
+    pressed: '#f97316',
+    text: '#431407',
+    light: 'rgba(251, 146, 60, 0.16)',
+    glow: 'rgba(251, 146, 60, 0.28)',
+  },
+  rose_luxury: {
+    primary: '#f472b6',
+    hover: '#f9a8d4',
+    pressed: '#ec4899',
+    text: '#4c0519',
+    light: 'rgba(244, 114, 182, 0.16)',
+    glow: 'rgba(244, 114, 182, 0.28)',
+  },
+  classic_light: {
+    primary: '#e4e4e7',
+    hover: '#f4f4f5',
+    pressed: '#d4d4d8',
+    text: '#18181b',
+    light: 'rgba(228, 228, 231, 0.16)',
+    glow: 'rgba(228, 228, 231, 0.24)',
+  },
+};
+
 export function buildThemeVariables(
   preset: ThemePreset,
   mode: 'light' | 'dark',
   customAccent: string | null,
 ): Record<string, string> {
+  const isDarkMode = mode === 'dark';
   const validatedAccent = validateCustomAccent(customAccent);
   const resolvedCustomForeground = validatedAccent
     ? resolveAccessibleAccentForeground(validatedAccent, preset.semanticTokens.primaryText)
@@ -120,18 +183,29 @@ export function buildThemeVariables(
     validatedAccent && resolvedCustomForeground
       ? { primary: validatedAccent, text: resolvedCustomForeground }
       : null;
-  const activePrimary = customAccentPair ? customAccentPair.primary : preset.primary;
-  const activePrimaryText = customAccentPair
+
+  // Brand primary tokens stay faithful to the preset/custom accent (used on executive brand headers & preset previews).
+  const brandPrimary = customAccentPair ? customAccentPair.primary : preset.primary;
+  const brandPrimaryText = customAccentPair
     ? customAccentPair.text
     : preset.semanticTokens.primaryText;
-  const activePrimaryHover = customAccentPair
+  const brandPrimaryHover = customAccentPair
     ? customAccentPair.primary
     : preset.semanticTokens.primaryHover;
-  const activePrimaryPressed = customAccentPair
+  const brandPrimaryPressed = customAccentPair
     ? customAccentPair.primary
     : preset.semanticTokens.primaryPressed;
 
-  const isDarkMode = mode === 'dark';
+  // Interactive UI primary tokens (--primary-color / --primary-text) lift light-preset dark primaries in dark mode
+  // so text-primary on dark cards and bg-primary + text-primary-foreground both satisfy WCAG AA >= 4.5:1.
+  const darkPrimaryOverride =
+    isDarkMode && !customAccentPair && !preset.isDark
+      ? DARK_MODE_PRIMARY_OVERRIDES[preset.id] ?? DARK_MODE_PRIMARY_OVERRIDES.prodx_signature
+      : null;
+
+  const activePrimary = darkPrimaryOverride ? darkPrimaryOverride.primary : brandPrimary;
+  const activePrimaryText = darkPrimaryOverride ? darkPrimaryOverride.text : brandPrimaryText;
+  const activePrimaryHover = darkPrimaryOverride ? darkPrimaryOverride.hover : brandPrimaryHover;
 
   let bgColor = preset.background;
   let cardColor = preset.card;
@@ -141,8 +215,8 @@ export function buildThemeVariables(
   let borderColor = preset.border;
   let borderHoverColor = preset.borderHover;
   const primaryDarkColor = activePrimaryHover;
-  const primaryLightColor = preset.primaryLight;
-  const primaryGlow = preset.primaryGlow;
+  const primaryLightColor = darkPrimaryOverride ? darkPrimaryOverride.light : preset.primaryLight;
+  const primaryGlow = darkPrimaryOverride ? darkPrimaryOverride.glow : preset.primaryGlow;
 
   let brandBg = preset.semanticTokens.bg;
   let brandSurface = preset.semanticTokens.surface;
@@ -272,10 +346,10 @@ export function buildThemeVariables(
     '--brand-text-muted': brandTextMuted,
     '--brand-border': brandBorder,
     '--brand-border-strong': brandBorderStrong,
-    '--brand-primary': activePrimary,
-    '--brand-primary-hover': activePrimaryHover,
-    '--brand-primary-pressed': activePrimaryPressed,
-    '--brand-primary-text': activePrimaryText,
+    '--brand-primary': brandPrimary,
+    '--brand-primary-hover': brandPrimaryHover,
+    '--brand-primary-pressed': brandPrimaryPressed,
+    '--brand-primary-text': brandPrimaryText,
 
     // Status and CTA tokens (preserved across all presets; dark mode uses readable night status text/subtle)
     '--brand-cta': preset.semanticTokens.cta,

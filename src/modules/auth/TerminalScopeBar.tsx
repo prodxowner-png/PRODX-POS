@@ -51,6 +51,13 @@ export const TerminalScopeBar: React.FC<TerminalScopeBarProps> = ({
   onToggleExpand,
 }) => {
   const showDrawer = isExpanded || !terminalReady;
+  const drawerRef = React.useRef<HTMLDivElement | null>(null);
+
+  React.useEffect(() => {
+    if (isExpanded && drawerRef.current) {
+      drawerRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [isExpanded]);
 
   const branchLabel =
     organizationContext?.branchName ||
@@ -128,6 +135,7 @@ export const TerminalScopeBar: React.FC<TerminalScopeBarProps> = ({
       {/* Expandable Operational Scope Drawer (always open when !terminalReady) */}
       {showDrawer && (
         <div
+          ref={drawerRef}
           id={DRAWER_ID}
           className="rounded-2xl border border-brand-border bg-brand-surface-muted p-3.5 space-y-3 shadow-2xs"
         >

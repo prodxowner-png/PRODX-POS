@@ -7,7 +7,7 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --color-primary: var(--primary-color);
-  --color-primary-foreground: var(--brand-primary-text);
+  --color-primary-foreground: var(--primary-text, var(--brand-primary-text));
   --color-primary-dark: var(--primary-dark);
   --color-primary-light: var(--primary-light);
   --color-primary-glow: var(--primary-glow);
@@ -74,6 +74,26 @@
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant tablet-landscape (@media (min-width: 768px) and (max-width: 1023.98px) and (orientation: landscape) and (min-height: 500px));
+
+/* Preserve true white for text-white utilities across Light & Dark modes
+   while keeping --color-white mapped to --card-color for legacy bg-white surfaces. */
+@layer utilities {
+  .text-white,
+  .hover\:text-white:hover,
+  .focus\:text-white:focus,
+  .dark\:text-white:where(.dark, .dark *) {
+    color: #ffffff;
+  }
+  .text-white\/95 { color: rgb(255 255 255 / 0.95); }
+  .text-white\/90 { color: rgb(255 255 255 / 0.9); }
+  .text-white\/80 { color: rgb(255 255 255 / 0.8); }
+  .text-white\/70 { color: rgb(255 255 255 / 0.7); }
+  .text-white\/60 { color: rgb(255 255 255 / 0.6); }
+  .text-white\/50 { color: rgb(255 255 255 / 0.5); }
+  .text-white\/40 { color: rgb(255 255 255 / 0.4); }
+  .text-white\/30 { color: rgb(255 255 255 / 0.3); }
+}
 
 @layer base {
   :root {
@@ -632,7 +652,7 @@
 
 /* Premium Glow & Extra Utilities */
 .shadow-glow {
-  box-shadow: 0 0 15px var(--color-primary-glow), 0 0 30px rgba(var(--primary-color), 0.1);
+  box-shadow: 0 0 15px var(--color-primary-glow), 0 0 30px color-mix(in oklab, var(--primary-color) 16%, transparent);
 }
 
 @keyframes spin-slow {

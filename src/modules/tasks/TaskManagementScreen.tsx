@@ -121,7 +121,8 @@ export default function TaskManagementScreen() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8 space-y-8">
+    <div className="h-full w-full overflow-y-auto overflow-x-hidden">
+      <div className="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8 pb-20 space-y-8 min-w-0">
       {/* Header section */}
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pb-6 border-b border-border border-crisp">
         <div className="flex items-center gap-4">
@@ -354,6 +355,7 @@ export default function TaskManagementScreen() {
             )}
           </div>
         </main>
+      </div>
       </div>
     </div>
   );

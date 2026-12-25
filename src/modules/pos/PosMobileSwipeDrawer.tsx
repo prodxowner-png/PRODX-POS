@@ -201,7 +201,7 @@ export const PosMobileSwipeDrawer: React.FC<PosMobileSwipeDrawerProps> = ({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={() => setIsExpanded(false)}
-            className="md:landscape:hidden lg:hidden fixed inset-0 bg-black/50 backdrop-blur-xs z-40"
+            className="tablet-landscape:hidden lg:hidden [@media(max-height:460px)]:hidden fixed inset-0 bg-black/50 backdrop-blur-xs z-40"
             aria-hidden="true"
           />
         )}
@@ -215,7 +215,7 @@ export const PosMobileSwipeDrawer: React.FC<PosMobileSwipeDrawerProps> = ({
         dragConstraints={{ top: 0, bottom: 0 }}
         dragElastic={0.12}
         onDragEnd={handleVerticalDragEnd}
-        className="md:landscape:hidden lg:hidden fixed bottom-0 left-0 right-0 z-50 flex flex-col bg-card/98 backdrop-blur-xl border-t border-border shadow-[0_-10px_30px_rgba(0,0,0,0.18)] rounded-t-2xl select-none touch-pan-x"
+        className="tablet-landscape:hidden lg:hidden [@media(max-height:460px)]:hidden fixed bottom-0 left-0 right-0 z-50 flex flex-col bg-card/98 backdrop-blur-xl border-t border-border shadow-[0_-10px_30px_rgba(0,0,0,0.18)] rounded-t-2xl select-none touch-pan-x"
       >
         {/* Swipe Handle & Live Order / Shift Summary Strip */}
         <div

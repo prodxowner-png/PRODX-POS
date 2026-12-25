@@ -178,15 +178,16 @@ export function SystemHealthCheckCard() {
           </div>
 
           {/* Auto-ping selector */}
-          <div className="flex items-center gap-1 bg-background border border-border border-crisp rounded-xl p-1 text-xs">
+          <div className="flex items-center flex-wrap gap-1 bg-background border border-border border-crisp rounded-xl p-1 text-xs">
             <span className="text-text/60 px-2 font-medium flex items-center gap-1">
               <Clock className="w-3 h-3" /> Auto:
             </span>
             {[0, 15, 30, 60].map((sec) => (
               <button
                 key={sec}
+                type="button"
                 onClick={() => handleAutoIntervalChange(sec)}
-                className={`px-2 py-1 rounded-lg font-medium transition-all cursor-pointer ${
+                className={`min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2.5 py-1.5 rounded-lg font-medium transition-all cursor-pointer flex items-center justify-center ${
                   autoInterval === sec
                     ? 'bg-indigo-600 text-white shadow-xs'
                     : 'text-text/70 hover:text-text hover:bg-card'
@@ -199,9 +200,10 @@ export function SystemHealthCheckCard() {
 
           {/* Ping Button */}
           <button
+            type="button"
             onClick={runPing}
             disabled={loading}
-            className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold px-4 py-2 rounded-xl text-xs shadow-sm transition-all active:scale-95 cursor-pointer"
+            className="min-h-[44px] sm:min-h-[40px] flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold px-4 py-2 rounded-xl text-xs shadow-sm transition-all active:scale-95 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>{loading ? 'กำลัง Ping...' : 'Ping End-to-End'}</span>

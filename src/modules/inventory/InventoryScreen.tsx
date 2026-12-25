@@ -1292,11 +1292,11 @@ export const InventoryScreen: React.FC = () => {
             </div>
 
             {/* Stock Status Filter Buttons */}
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
               <button
                 type="button"
                 onClick={() => setSelectedStockFilter('all')}
-                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                className={`min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                   selectedStockFilter === 'all'
                     ? 'bg-primary text-primary-foreground shadow-2xs'
                     : 'bg-card border border-border border-crisp text-text/70 hover:text-text'
@@ -1308,7 +1308,7 @@ export const InventoryScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedStockFilter('in_stock')}
-                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                className={`min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                   selectedStockFilter === 'in_stock'
                     ? 'bg-emerald-600 text-white shadow-2xs'
                     : 'bg-card border border-border border-crisp text-text/70 hover:text-text'
@@ -1320,7 +1320,7 @@ export const InventoryScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedStockFilter('low_stock')}
-                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                className={`min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                   selectedStockFilter === 'low_stock'
                     ? 'bg-warning-subtle text-warning-text border border-warning/30 shadow-2xs'
                     : 'bg-card border border-border border-crisp text-text/70 hover:text-text'
@@ -1332,7 +1332,7 @@ export const InventoryScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedStockFilter('out_of_stock')}
-                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                className={`min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                   selectedStockFilter === 'out_of_stock'
                     ? 'bg-rose-600 text-white shadow-2xs'
                     : 'bg-card border border-border border-crisp text-text/70 hover:text-text'
@@ -1344,7 +1344,7 @@ export const InventoryScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedStockFilter('velocity_risk')}
-                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                className={`min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                   selectedStockFilter === 'velocity_risk'
                     ? 'bg-warning-subtle text-warning-text border border-warning/30 shadow-2xs'
                     : 'bg-card border border-border border-crisp text-amber-600 dark:text-amber-400 hover:text-text'
@@ -1360,7 +1360,7 @@ export const InventoryScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setViewMode('grid')}
-                className={`p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                className={`min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 p-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                   viewMode === 'grid'
                     ? 'bg-primary text-primary-foreground shadow-2xs'
                     : 'text-text/60 hover:text-text'
@@ -1374,7 +1374,7 @@ export const InventoryScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setViewMode('table')}
-                className={`p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                className={`min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 p-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                   viewMode === 'table'
                     ? 'bg-primary text-primary-foreground shadow-2xs'
                     : 'text-text/60 hover:text-text'
@@ -1392,7 +1392,7 @@ export const InventoryScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => setSelectedCategory('all')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+              className={`min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                 selectedCategory === 'all'
                   ? 'bg-primary text-primary-foreground shadow-2xs'
                   : 'bg-card/80 border border-border border-crisp text-text/70 hover:bg-background'
@@ -1408,7 +1408,7 @@ export const InventoryScreen: React.FC = () => {
                   key={cat.id}
                   type="button"
                   onClick={() => setSelectedCategory(cat.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                  className={`min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                     isSelected
                       ? 'bg-primary text-primary-foreground shadow-2xs'
                       : 'bg-card/80 border border-border border-crisp text-text/70 hover:bg-background'
