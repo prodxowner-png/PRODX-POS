@@ -99,9 +99,11 @@ describe("CSP-compatible application markup", () => {
 
 describe("Vercel build parity with CI", () => {
   it("pins npm and verifies the lifecycle-script policy before npm ci", () => {
+    assert.match(vercel.installCommand, /^unset npm_config_cache_dir NPM_CONFIG_CACHE_DIR && /);
     assert.match(vercel.installCommand, /npm@11\.21\.2/);
     assert.match(vercel.installCommand, /strict-allow-scripts/);
     assert.match(vercel.installCommand, /npm ci/);
+    assert.match(vercel.buildCommand, /^unset npm_config_cache_dir NPM_CONFIG_CACHE_DIR && npm run build$/);
   });
 });
 
