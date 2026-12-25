@@ -412,7 +412,7 @@ export const PosScreen: React.FC = () => {
   return (
     <div
       data-layout-mode="pos-adaptive-grid"
-      className="flex-1 grid grid-cols-1 grid-rows-[auto_minmax(0,1fr)] md:landscape:grid-cols-[minmax(0,1fr)_340px] lg:grid-cols-[minmax(0,60%)_minmax(360px,40%)] xl:grid-cols-[minmax(0,62%)_minmax(380px,38%)] h-full w-full min-h-0 min-w-0 overflow-hidden bg-background"
+      className="flex-1 grid grid-cols-1 grid-rows-[auto_minmax(0,1fr)] tablet-landscape:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_330px] xl:grid-cols-[minmax(0,62%)_minmax(380px,38%)] h-full w-full min-h-0 min-w-0 overflow-hidden [@media(max-height:460px)]:flex [@media(max-height:460px)]:flex-col [@media(max-height:460px)]:overflow-y-auto bg-background"
     >
       {/* ========================================================================= */}
       {/* GRID AREA 1: POS Controls, Barcode Scanner & Category Toolbar             */}
@@ -420,10 +420,10 @@ export const PosScreen: React.FC = () => {
       {/* ========================================================================= */}
       <section
         aria-label="POS Controls and Category Filters"
-        className="col-start-1 row-start-1 h-auto flex flex-col shrink-0 border-b border-crisp border-border bg-card shadow-2xs z-20 overflow-hidden min-w-0"
+        className="col-start-1 row-start-1 h-auto flex flex-col shrink-0 border-b border-crisp border-border bg-card shadow-2xs z-20 min-w-0"
       >
-        {/* Portrait Mode Switcher (Catalog vs Cart) - 44px+ touch targets */}
-        <div className="md:landscape:hidden lg:hidden px-3 pt-2.5 pb-2 bg-card border-b border-border/60 grid grid-cols-2 gap-2 shrink-0">
+        {/* Portrait & Short-Landscape Mode Switcher (Catalog vs Cart) - 44px+ touch targets */}
+        <div className="tablet-landscape:hidden lg:hidden px-3 pt-2.5 pb-2 bg-card border-b border-border/60 grid grid-cols-2 gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setMobileTab('catalog')}
@@ -455,14 +455,14 @@ export const PosScreen: React.FC = () => {
           </button>
         </div>
 
-        {/* Search, Hardware Scanner & Category Controls (Collapsed only when viewing Cart tab in Portrait) */}
+        {/* Search, Hardware Scanner & Category Controls (Collapsed only when viewing Cart tab in Portrait/Short Landscape) */}
         <div
-          className={`flex-col shrink-0 overflow-hidden ${
-            mobileTab === 'cart' ? 'hidden md:landscape:flex lg:flex' : 'flex'
+          className={`flex-col shrink-0 min-w-0 ${
+            mobileTab === 'cart' ? 'hidden tablet-landscape:flex lg:flex' : 'flex'
           }`}
         >
           {/* Unified Search & Barcode Quick Actions Row */}
-          <div className="p-2.5 sm:p-3 pb-2 grid grid-cols-1 gap-2 shrink-0 overflow-hidden">
+          <div className="p-2.5 sm:p-3 pb-2 grid grid-cols-1 gap-2 shrink-0 min-w-0">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
               <div className="flex-1 min-w-[180px]">
                 <SearchInput
@@ -475,7 +475,7 @@ export const PosScreen: React.FC = () => {
                 />
               </div>
 
-              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
               {/* AI Cashier Assistant Button (44px+ touch target) */}
               <button
                 type="button"
@@ -685,8 +685,8 @@ export const PosScreen: React.FC = () => {
             </form>
           </div>
 
-          {/* Categories Carousel Bar (44px+ touch targets) */}
-          <div className="px-2.5 sm:px-3 py-2 border-t border-border/70 bg-card/90 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+          {/* Categories Carousel Bar (44px+ touch targets; shrink-0 prevents horizontal pill collisions) */}
+          <div className="px-2.5 sm:px-3 py-2 border-t border-border/70 bg-card/90 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0 min-w-0">
             {categories.map((cat) => {
               const isSelected = selectedCategory === cat.id;
               const categoryLabel = cat.id === 'cat-all' ? t.pos.allCategories : cat.name;
@@ -698,7 +698,7 @@ export const PosScreen: React.FC = () => {
                     playScannerSound('click');
                     setSelectedCategory(cat.id);
                   }}
-                  className={`min-h-[44px] min-w-[44px] flex items-center justify-center gap-1.5 px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  className={`shrink-0 min-h-[44px] min-w-[44px] flex items-center justify-center gap-1.5 px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     isSelected
                       ? 'bg-primary text-primary-foreground border-crisp border border-primary'
                       : 'bg-card text-text/70 border-crisp border border-border hover:text-text hover:bg-background active:scale-[0.98]'
@@ -724,14 +724,14 @@ export const PosScreen: React.FC = () => {
       {/* ========================================================================= */}
       <section
         aria-label="Product Catalog"
-        className={`col-start-1 row-start-2 min-h-0 min-w-0 flex-col relative bg-background overflow-hidden ${
-          mobileTab === 'cart' ? 'hidden md:landscape:flex lg:flex' : 'flex'
+        className={`col-start-1 row-start-2 min-h-0 min-w-0 flex-col relative bg-background overflow-hidden [@media(max-height:460px)]:overflow-visible [@media(max-height:460px)]:shrink-0 ${
+          mobileTab === 'cart' ? 'hidden tablet-landscape:flex lg:flex' : 'flex'
         }`}
       >
         {/* Product Catalog Grid Scroll Area */}
-        <div className="flex-1 overflow-y-auto p-2.5 sm:p-3.5 lg:p-4 pb-28 md:landscape:pb-4 lg:pb-4 no-scrollbar">
+        <div className="flex-1 overflow-y-auto [@media(max-height:460px)]:overflow-visible p-2.5 sm:p-3.5 lg:p-4 pb-28 tablet-landscape:pb-4 lg:pb-16 [@media(max-height:460px)]:pb-6 no-scrollbar">
           {isLoading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 md:landscape:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(175px,1fr))] gap-2.5 sm:gap-3">
               {Array.from({ length: 8 }).map((_, i) => (
                 <div
                   key={i}
@@ -768,7 +768,7 @@ export const PosScreen: React.FC = () => {
               className="my-8 max-w-md mx-auto"
             />
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 md:landscape:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2.5 sm:gap-3 content-start">
+            <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(175px,1fr))] gap-2.5 sm:gap-3 content-start">
               {filteredProducts.map((product, index) => (
                 <ProductCard
                   key={product.id}
@@ -792,11 +792,11 @@ export const PosScreen: React.FC = () => {
       {/* ========================================================================= */}
       <aside
         aria-label="Order Cart and Checkout Panel"
-        className={`w-full h-full min-h-0 min-w-0 border-l border-crisp border-border bg-card overflow-hidden pb-24 md:landscape:pb-0 lg:pb-0 ${
+        className={`w-full h-full min-h-0 min-w-0 border-l border-crisp border-border bg-card overflow-hidden pb-24 tablet-landscape:pb-0 lg:pb-0 [@media(max-height:460px)]:pb-4 [@media(max-height:460px)]:h-auto [@media(max-height:460px)]:overflow-visible [@media(max-height:460px)]:border-l-0 ${
           mobileTab === 'cart'
             ? 'col-start-1 row-start-2 flex flex-col'
             : 'hidden'
-        } md:landscape:flex md:landscape:flex-col md:landscape:col-start-2 md:landscape:row-start-1 md:landscape:row-span-2 lg:flex lg:flex-col lg:col-start-2 lg:row-start-1 lg:row-span-2`}
+        } tablet-landscape:flex tablet-landscape:flex-col tablet-landscape:col-start-2 tablet-landscape:row-start-1 tablet-landscape:row-span-2 lg:flex lg:flex-col lg:col-start-2 lg:row-start-1 lg:row-span-2`}
       >
         <CartPanel onOpenQuickPay={() => setIsQuickPayOpen(true)} />
       </aside>

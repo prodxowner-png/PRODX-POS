@@ -133,11 +133,11 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onOpenQuickPay }) => {
   }, [items]);
 
   return (
-    <div className="h-full w-full flex flex-col bg-card select-none overflow-hidden">
+    <div className="h-full w-full flex flex-col bg-card select-none overflow-hidden [@media(max-height:460px)]:h-auto [@media(max-height:460px)]:overflow-visible">
       {/* ========================================================================= */}
-      {/* 1. TOP SECTION (15% HEIGHT): Customer Attachment, Ticket Meta & Actions    */}
+      {/* 1. TOP SECTION: Customer Attachment, Ticket Meta & Actions                */}
       {/* ========================================================================= */}
-      <div className="h-[15%] min-h-[56px] max-h-[15%] shrink-0 border-b border-border border-crisp bg-card px-3 sm:px-4 py-2 flex flex-col justify-center items-center overflow-hidden">
+      <div className="min-h-[56px] shrink-0 border-b border-border border-crisp bg-card px-3 sm:px-4 py-2 flex flex-col justify-center items-center overflow-hidden">
         <div className="w-full flex items-center justify-between gap-2">
           {/* Customer Attachment / Member Loyalty Button */}
           <button
@@ -240,9 +240,9 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onOpenQuickPay }) => {
       </div>
 
       {/* ========================================================================= */}
-      {/* 2. BODY SECTION (45% HEIGHT): Scrollable Line Items List                   */}
+      {/* 2. BODY SECTION: Scrollable Line Items List                               */}
       {/* ========================================================================= */}
-      <div className="h-[45%] min-h-0 max-h-[45%] flex-1 overflow-y-auto p-2.5 sm:p-3 bg-background/40 custom-scrollbar flex flex-col justify-start">
+      <div className="flex-1 min-h-[100px] overflow-y-auto [@media(max-height:460px)]:overflow-visible [@media(max-height:460px)]:min-h-0 p-2.5 sm:p-3 bg-background/40 custom-scrollbar flex flex-col justify-start">
         {!hasItems ? (
           <div className="flex-1 flex flex-col justify-center items-center text-center p-4 my-auto">
             <EmptyState
@@ -322,9 +322,9 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onOpenQuickPay }) => {
       </div>
 
       {/* ========================================================================= */}
-      {/* 3. BOTTOM SECTION (40% HEIGHT): Ticket Discounts, Financial Summary & CTAs */}
+      {/* 3. BOTTOM SECTION: Ticket Discounts, Financial Summary & Checkout CTAs    */}
       {/* ========================================================================= */}
-      <div className="h-[40%] min-h-0 max-h-[40%] shrink-0 border-t border-border border-crisp bg-card p-2.5 sm:p-3.5 flex flex-col justify-between overflow-y-auto custom-scrollbar shadow-xs">
+      <div className="shrink-0 max-h-[60%] [@media(max-height:460px)]:max-h-none border-t border-border border-crisp bg-card p-2.5 sm:p-3 flex flex-col justify-between overflow-y-auto custom-scrollbar shadow-xs">
         {/* Upper Part: Discounts & Financial Breakdown */}
         <div className="space-y-1.5">
           {/* Order Level Discount Selector Row */}

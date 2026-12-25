@@ -69,6 +69,20 @@ test('dark mode overrides light preset surfaces and emits dark-mode status text/
       `Dark mode ${role} status text/subtle must meet >= 4.5:1`,
     );
   }
+
+  // Every light preset rendered in dark mode must lift --primary-color so it meets WCAG AA >= 4.5:1
+  // both as text on dark cards and as a button fill with --primary-text.
+  for (const preset of THEME_PRESETS.filter((p) => !p.isDark)) {
+    const darkVars = buildThemeVariables(preset, 'dark', null);
+    assert.ok(
+      getContrastRatio(darkVars['--primary-color'], darkVars['--card-color']) >= 4.5,
+      `Dark mode --primary-color for ${preset.id} must meet >= 4.5:1 against --card-color`,
+    );
+    assert.ok(
+      getContrastRatio(darkVars['--primary-color'], darkVars['--primary-text']) >= 4.5,
+      `Dark mode --primary-color for ${preset.id} must meet >= 4.5:1 against --primary-text`,
+    );
+  }
 });
 
 test('enforces WCAG AA >= 4.5:1 for custom accents and adapts primary foreground for light and dark accents', () => {

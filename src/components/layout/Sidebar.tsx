@@ -148,7 +148,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      <aside className="w-[280px] min-w-[280px] max-w-[280px] h-full min-h-full bg-card border-r border-border text-text flex flex-col justify-between shrink-0 select-none">
+      <aside className="w-full min-w-0 h-full min-h-full bg-card border-r border-border text-text flex flex-col justify-between shrink-0 select-none">
         {/* ส่วนบน: โลโก้ และ รายการเมนู */}
         <div className="flex flex-col min-h-0 flex-1">
           <div className="h-16 px-4 flex items-center justify-between border-b border-border shrink-0">

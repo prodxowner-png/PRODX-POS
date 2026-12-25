@@ -374,13 +374,13 @@ export const SystemAlertNotificationCenter: React.FC<SystemAlertNotificationCent
     >
       {/* Top Control & Status Bar */}
       <div
-        className={`px-5 py-4 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b ${
+        className={`px-4 py-4 sm:px-6 flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b min-w-0 ${
           hasActiveErrors
             ? 'border-rose-500/30 bg-gradient-to-r from-rose-950 via-red-950 to-rose-950'
             : 'border-border/60 bg-background/60'
         }`}
       >
-        <div className="flex items-start sm:items-center gap-3.5">
+        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
           <div
             className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border ${
               hasActiveErrors
@@ -395,7 +395,7 @@ export const SystemAlertNotificationCenter: React.FC<SystemAlertNotificationCent
             )}
           </div>
 
-          <div className="space-y-0.5">
+          <div className="space-y-0.5 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span
                 className={`text-[11px] font-mono uppercase font-black tracking-wider ${
@@ -440,7 +440,7 @@ export const SystemAlertNotificationCenter: React.FC<SystemAlertNotificationCent
         </div>
 
         {/* Acoustic & Simulation Action Controls */}
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={toggleAudioAlert}

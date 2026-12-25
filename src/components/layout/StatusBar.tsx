@@ -15,7 +15,7 @@ export const StatusBar: React.FC = () => {
   const activeScope = session.operationalScope ?? operationalScope;
 
   return (
-    <footer className="h-8 w-full max-w-full overflow-x-hidden border-t border-border border-crisp bg-card/80 px-3 sm:px-6 flex items-center justify-between text-[10px] text-text/60 font-mono shrink-0 select-none z-20">
+    <footer className="h-8 w-full max-w-full overflow-x-hidden border-t border-border border-crisp bg-card/80 px-3 sm:px-6 flex items-center justify-between text-[10px] text-text/60 font-mono shrink-0 select-none z-20 [@media(max-height:460px)]:hidden">
       {/* Left items */}
       <div className="flex items-center gap-2.5 sm:gap-4 uppercase tracking-wider font-semibold">
         <span

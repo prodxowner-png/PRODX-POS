@@ -44,8 +44,8 @@ export function FrontendAssistant({ currentRoute }: FrontendAssistantProps = {})
   const isPosRoute = currentRoute === 'pos';
   // On POS route, avoid covering the right-hand desktop Cart checkout CTA and the mobile swipe cart bar.
   const positionClass = isPosRoute
-    ? 'bottom-[calc(8.25rem+env(safe-area-inset-bottom,0px))] right-3 md:landscape:bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:bottom-11 lg:left-[296px] lg:right-auto'
-    : 'bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] right-3 lg:bottom-11 lg:right-5';
+    ? 'bottom-[calc(8.25rem+env(safe-area-inset-bottom,0px))] right-3 tablet-landscape:bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:bottom-10 lg:left-[252px] xl:left-[296px] lg:right-auto [@media(max-height:460px)]:hidden'
+    : 'bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] right-3 lg:bottom-10 lg:right-5 [@media(max-height:460px)]:bottom-3';
 
   return (
     <div className={`fixed z-40 ${positionClass}`}>
