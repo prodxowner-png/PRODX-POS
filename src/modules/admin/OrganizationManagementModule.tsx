@@ -567,7 +567,7 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
               type="button"
               aria-pressed={viewMode === 'tabbed'}
               onClick={() => setViewMode('tabbed')}
-              className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                 viewMode === 'tabbed'
                   ? 'bg-white text-slate-900 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -580,7 +580,7 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
               type="button"
               aria-pressed={viewMode === 'hierarchy'}
               onClick={() => setViewMode('hierarchy')}
-              className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                 viewMode === 'hierarchy'
                   ? 'bg-white text-slate-900 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -1018,7 +1018,7 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
                             variant="ghost"
                             size="sm"
                             onClick={() => openEditOrgModal(org)}
-                            className="min-h-[40px] min-w-[40px] h-10 w-10 p-0 text-slate-500 hover:text-slate-900"
+                            className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] p-0 text-slate-500 hover:text-slate-900"
                             aria-label={isThai ? `แก้ไขโปรไฟล์ ${org.name}` : `Edit ${org.name}`}
                             title={isThai ? 'แก้ไขโปรไฟล์' : 'Edit profile'}
                           >
@@ -1028,7 +1028,7 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
                             variant="ghost"
                             size="sm"
                             onClick={() => void handleDeleteOrganization(org)}
-                            className="min-h-[40px] min-w-[40px] h-10 w-10 p-0 text-rose-500 hover:text-rose-700 hover:bg-rose-50"
+                            className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] p-0 text-rose-500 hover:text-rose-700 hover:bg-rose-50"
                             aria-label={isThai ? `ลบองค์กร ${org.name}` : `Delete ${org.name}`}
                             title={isThai ? 'ลบองค์กร' : 'Delete organization'}
                           >
@@ -1050,7 +1050,7 @@ export const OrganizationManagementModule: React.FC<OrganizationManagementModule
                               }}
                               aria-label={isThai ? `คัดลอกรหัสองค์กร ${org.name}` : `Copy ${org.name} ID`}
                               title={isThai ? 'คัดลอก ID' : 'Copy ID'}
-                              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 transition-colors cursor-pointer"
+                              className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
                             >
                               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>

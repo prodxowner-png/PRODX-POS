@@ -314,7 +314,7 @@ export function RealtimeLatencyDiagnosticPanel() {
   return (
     <div className="bg-card rounded-3xl border border-border border-crisp shadow-sm p-5 sm:p-6 space-y-6">
       {/* Header bar with live pulse */}
-      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 pb-4 border-b border-border border-crisp">
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
           <div className="flex items-center gap-2 text-indigo-500 font-semibold text-xs uppercase tracking-wider mb-1">
             <Activity className="w-4 h-4 text-emerald-400 animate-pulse" />
@@ -330,28 +330,30 @@ export function RealtimeLatencyDiagnosticPanel() {
         </div>
 
         {/* Live streaming controls */}
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Live Indicator */}
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-background border border-border text-xs font-semibold text-text">
+          <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-background border border-border text-xs font-semibold text-text">
             <span
               className={`w-2.5 h-2.5 rounded-full ${
                 isStreaming ? 'bg-emerald-500 animate-ping' : 'bg-slate-400'
               }`}
             />
             <span>{isStreaming ? 'สตรีมสด (LIVE)' : 'พักชั่วคราว (PAUSED)'}</span>
-            <span className="text-[11px] font-mono text-text/50">({samples.length} ตัวอย่าง)</span>
+            <span className="text-[11px] font-mono tabular-nums text-text/50">({samples.length} ตัวอย่าง)</span>
           </div>
 
           {/* Interval Selector */}
           <div className="flex items-center gap-1 bg-background border border-border rounded-xl p-1 text-xs">
             <span className="text-text/60 px-1.5 font-medium flex items-center gap-1">
-              <Clock className="w-3 h-3" /> ความถี่:
+              <Clock className="w-3 h-3" aria-hidden="true" /> ความถี่:
             </span>
             {[1000, 2000, 5000].map((ms) => (
               <button
                 key={ms}
+                type="button"
+                aria-pressed={intervalMs === ms}
                 onClick={() => setIntervalMs(ms)}
-                className={`px-2 py-0.5 rounded-lg font-medium transition-all cursor-pointer ${
+                className={`min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[36px] px-2.5 py-1 rounded-lg font-medium font-mono tabular-nums transition-all cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                   intervalMs === ms
                     ? 'bg-indigo-600 text-white shadow-xs'
                     : 'text-text/70 hover:text-text hover:bg-card'
@@ -364,46 +366,52 @@ export function RealtimeLatencyDiagnosticPanel() {
 
           {/* Pause / Play Button */}
           <button
+            type="button"
             onClick={() => setIsStreaming(!isStreaming)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+            className={`min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
               isStreaming
                 ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 hover:bg-amber-500/20'
                 : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20'
             }`}
           >
-            {isStreaming ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            {isStreaming ? <Pause className="w-3.5 h-3.5" aria-hidden="true" /> : <Play className="w-3.5 h-3.5" aria-hidden="true" />}
             <span>{isStreaming ? 'พัก' : 'เริ่ม'}</span>
           </button>
 
           {/* Pulse Now Button */}
           <button
+            type="button"
             onClick={executeLatencyPing}
             disabled={isPinging}
-            className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold px-3 py-1.5 rounded-xl text-xs shadow-sm transition-all active:scale-95 cursor-pointer"
+            className="min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold px-3.5 py-2 rounded-xl text-xs shadow-sm transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isPinging ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${isPinging ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span>Pulse Now</span>
           </button>
 
           {/* Export CSV */}
           <button
+            type="button"
             onClick={handleExportCsv}
             disabled={samples.length === 0}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-border hover:bg-background text-text/80 text-xs font-medium cursor-pointer"
+            aria-label="ส่งออกข้อมูล Latency เป็น CSV"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-border hover:bg-background text-text/80 text-xs font-medium cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
             title="ส่งออก CSV"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">CSV</span>
           </button>
 
           {/* Clear */}
           <button
+            type="button"
             onClick={handleClearSamples}
             disabled={samples.length === 0}
-            className="p-1.5 rounded-xl border border-border hover:bg-background text-text/60 hover:text-rose-500 transition-colors cursor-pointer"
+            aria-label="ล้างข้อมูลตัวอย่าง Latency"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] flex items-center justify-center p-2 rounded-xl border border-border hover:bg-background text-text/60 hover:text-rose-500 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
             title="ล้างข้อมูลตัวอย่าง"
           >
-            <Trash2 className="w-3.5 h-3.5" />
+            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -643,18 +651,23 @@ export function RealtimeLatencyDiagnosticPanel() {
           </span>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-border border-crisp">
-          <table className="w-full text-left text-xs font-mono">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="ตารางบันทึกการส่ง Ping ล่าสุด"
+          className="overflow-x-auto overscroll-x-contain rounded-xl border border-border border-crisp focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+        >
+          <table className="w-full text-left text-xs font-mono tabular-nums">
             <thead className="bg-background/80 text-text/60 border-b border-border">
               <tr>
-                <th className="py-2 px-3">#</th>
-                <th className="py-2 px-3">Timestamp</th>
-                <th className="py-2 px-3">performance.now() Start</th>
-                <th className="py-2 px-3 text-blue-600 dark:text-blue-400">Cloud SQL RTT</th>
-                <th className="py-2 px-3 text-blue-600 dark:text-blue-400">Query Time</th>
-                <th className="py-2 px-3 text-amber-600 dark:text-amber-400">Readiness API RTT</th>
-                <th className="py-2 px-3">Transit Overhead</th>
-                <th className="py-2 px-3">Status</th>
+                <th scope="col" className="py-2 px-3">#</th>
+                <th scope="col" className="py-2 px-3">Timestamp</th>
+                <th scope="col" className="py-2 px-3">performance.now() Start</th>
+                <th scope="col" className="py-2 px-3 text-blue-600 dark:text-blue-400">Cloud SQL RTT</th>
+                <th scope="col" className="py-2 px-3 text-blue-600 dark:text-blue-400">Query Time</th>
+                <th scope="col" className="py-2 px-3 text-amber-600 dark:text-amber-400">Readiness API RTT</th>
+                <th scope="col" className="py-2 px-3">Transit Overhead</th>
+                <th scope="col" className="py-2 px-3">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/60">

@@ -268,9 +268,9 @@ export const AdminSyncStatusIndicator: React.FC<AdminSyncStatusIndicatorProps> =
               type="button"
               data-testid="banner-simulate-sync-conflict-btn"
               onClick={handleSimulateConflict}
-              className="h-9 px-3 rounded-xl border border-rose-500/40 bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer"
+              className="min-h-[44px] sm:min-h-[36px] px-3 py-2 rounded-xl border border-rose-500/40 bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
             >
-              <Zap className="h-3.5 w-3.5" />
+              <Zap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{isThai ? 'จำลอง Sync Conflict' : 'Simulate Sync Conflict'}</span>
             </button>
 
@@ -278,9 +278,9 @@ export const AdminSyncStatusIndicator: React.FC<AdminSyncStatusIndicatorProps> =
               type="button"
               onClick={() => void handleFlushAllWrites()}
               disabled={isFlushing || totalPendingWrites === 0}
-              className="h-9 px-3.5 rounded-xl bg-cta hover:bg-cta-hover disabled:opacity-40 text-cta-text text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer"
+              className="min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-xl bg-cta hover:bg-cta-hover disabled:opacity-40 text-cta-text text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${isFlushing ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-3.5 w-3.5 shrink-0 ${isFlushing ? 'animate-spin' : ''}`} aria-hidden="true" />
               <span>{isThai ? 'ซิงค์คิวทั้งหมดทันที' : 'Flush Pending Writes'}</span>
             </button>
           </div>
