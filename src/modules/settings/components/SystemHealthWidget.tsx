@@ -124,7 +124,7 @@ export const SystemHealthWidget: React.FC = () => {
                 {language === 'th' ? 'การใช้งานแคช (Cache)' : 'Cache Utilization'}
               </span>
             </div>
-            <span className="text-[10px] font-mono font-bold text-primary">
+            <span className="text-[10px] font-mono tabular-nums font-bold text-primary">
               {cacheSizeKb} KB / 10 MB
             </span>
           </div>
@@ -137,14 +137,14 @@ export const SystemHealthWidget: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center justify-between pt-1">
+          <div className="flex items-center justify-between gap-2 pt-1">
             <span className="text-[11px] text-text/60 font-medium">
               {language === 'th' ? 'สถานะ: ปกติ (Optimized)' : 'Status: Optimal & Lean'}
             </span>
             <button
               type="button"
               onClick={handleClearCache}
-              className="text-[11px] font-bold text-primary hover:underline cursor-pointer"
+              className="min-h-[44px] sm:min-h-[32px] px-3 py-1.5 rounded-lg bg-primary/10 hover:bg-primary/15 text-xs font-bold text-primary transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {language === 'th' ? 'เคลียร์แคช' : 'Clear Cache'}
             </button>
@@ -153,36 +153,36 @@ export const SystemHealthWidget: React.FC = () => {
 
         {/* 2. Database Sync Health Card */}
         <div className="p-4 rounded-xl border border-border bg-background/60 space-y-3 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Database className="h-4 w-4 text-emerald-500" />
-              <span className="text-xs font-bold text-text uppercase tracking-wider">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Database className="h-4 w-4 text-emerald-500 shrink-0" />
+              <span className="text-xs font-bold text-text uppercase tracking-wider truncate">
                 {language === 'th' ? 'สถานะซิงค์ฐานข้อมูล' : 'Database Sync Health'}
               </span>
             </div>
-            <Badge variant={isOnline ? 'success' : 'warning'} size="sm" className="font-mono text-[9px] uppercase font-bold">
+            <Badge variant={isOnline ? 'success' : 'warning'} size="sm" className="font-mono text-[9px] uppercase font-bold shrink-0">
               {isOnline ? 'Online Sync' : 'Offline Queue'}
             </Badge>
           </div>
 
           <div className="space-y-1">
             <div className="text-xs font-semibold text-text flex items-center gap-1.5">
-              {isOnline ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> : <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />}
+              {isOnline ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" /> : <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0" />}
               <span>{isOnline ? (language === 'th' ? 'เชื่อมต่อเซิร์ฟเวอร์คลาวด์เรียบร้อย' : 'Cloud sync heartbeat active') : (language === 'th' ? 'ทำงานแบบออฟไลน์ (Local Outbox)' : 'Operating offline (Local Outbox)')}</span>
             </div>
-            <div className="text-[11px] font-mono text-text/60">
+            <div className="text-[11px] font-mono tabular-nums text-text/60">
               {language === 'th' ? `รอซิงค์: ${pendingCount} รายการ` : `Pending items: ${pendingCount}`}
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-1">
-            <span className="text-[11px] text-text/60 font-mono">
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <span className="text-[11px] text-text/60 font-mono tabular-nums">
               {lastSyncedAt ? new Date(lastSyncedAt).toLocaleTimeString() : 'Synced just now'}
             </span>
             <button
               type="button"
               onClick={triggerManualSync}
-              className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+              className="min-h-[44px] sm:min-h-[32px] px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/15 text-xs font-bold text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {language === 'th' ? 'บังคับซิงค์ทันที' : 'Force Sync Now'}
             </button>
