@@ -15,6 +15,8 @@ test('PostgreSQL readiness workflow uses the committed npm lockfile and PostgreS
   assert.match(workflow, /npm ci --no-audit --no-fund/);
   assert.doesNotMatch(workflow, /bun (?:install|run)/);
   assert.match(workflow, /npm run db:migrate/);
+  assert.match(workflow, /node --import tsx --test/);
+  assert.doesNotMatch(workflow, /--experimental-strip-types/);
   assert.match(workflow, /0045_m9_secure_first_tenant_bootstrap/);
   assert.match(workflow, /0066_payment_webhook_event_identity_integrity/);
 });

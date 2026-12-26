@@ -114,7 +114,7 @@ jobs:
           DATABASE_URL: postgresql://prodx:prodx@127.0.0.1:5432/prodx_upgrade_0045_test
         run: |
           set -euo pipefail
-          node --experimental-strip-types --test \
+          node --import tsx --test \
             server/db/postgres-readiness.test.ts \
             server/db/postgres-readiness.integration.test.ts \
             server/http/production-entrypoint-postgres.integration.test.ts \
