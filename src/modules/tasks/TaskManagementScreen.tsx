@@ -121,26 +121,26 @@ export default function TaskManagementScreen() {
   }
 
   return (
-    <div className="h-full w-full overflow-y-auto overflow-x-hidden">
-      <div className="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8 pb-20 space-y-8 min-w-0">
+    <div className="h-full w-full overflow-y-auto overscroll-y-contain overflow-x-hidden">
+      <div className="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-12 space-y-6 sm:space-y-8 min-w-0">
       {/* Header section */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pb-6 border-b border-border border-crisp">
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 bg-primary rounded-2xl flex items-center justify-center text-primary-foreground shadow-lg shadow-primary/20">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 pb-5 sm:pb-6 border-b border-border">
+        <div className="flex items-center gap-4 min-w-0">
+          <div className="w-12 h-12 bg-primary rounded-2xl flex items-center justify-center text-primary-foreground shadow-lg shadow-primary/20 shrink-0">
             <Layout className="w-6 h-6" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h1 className="text-2xl font-black text-text tracking-tight">
               {isThai ? 'งานของฉัน' : 'My Personal Tasks'}
             </h1>
-            <div className="flex items-center gap-2 text-xs text-text/60 font-medium mt-0.5">
-              <UserIcon className="w-3.5 h-3.5 text-brand-text-accent" />
-              <span>{session.currentUser.email}</span>
+            <div className="flex items-center gap-2 text-xs text-text/60 font-medium mt-0.5 truncate">
+              <UserIcon className="w-3.5 h-3.5 text-brand-text-accent shrink-0" />
+              <span className="truncate">{session.currentUser.email}</span>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 shrink-0">
           <div className="hidden md:flex flex-col items-end mr-2">
             <div className="text-[10px] font-bold text-brand-text-secondary uppercase tracking-widest leading-none mb-1">Session Data</div>
             <div className="text-[11px] font-mono tabular-nums text-emerald-500 flex items-center gap-1">
@@ -149,19 +149,20 @@ export default function TaskManagementScreen() {
             </div>
           </div>
           <button
+            type="button"
             onClick={handleSignOut}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border bg-card hover:bg-rose-500/10 hover:border-rose-500/30 hover:text-rose-500 transition-all text-sm font-bold text-text/70 cursor-pointer active:scale-95"
+            className="min-h-[44px] flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border bg-card hover:bg-rose-500/10 hover:border-rose-500/30 hover:text-rose-500 transition-all text-sm font-bold text-text/70 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{isThai ? 'ออกจากระบบ' : 'Sign Out'}</span>
           </button>
         </div>
       </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
         {/* Left Column: Form & Filters */}
         <aside className="lg:col-span-4 space-y-6">
-          <section className="bg-card p-6 rounded-3xl border border-border border-crisp shadow-sm space-y-6">
+          <section className="bg-card p-5 sm:p-6 rounded-3xl border border-border border-crisp shadow-sm space-y-5 sm:space-y-6">
             <h2 className="text-sm font-black text-brand-text-secondary uppercase tracking-widest flex items-center gap-2">
               <Plus className="w-4 h-4 text-brand-text-accent" />
               {isThai ? 'เพิ่มงานใหม่' : 'Create New Task'}
@@ -194,7 +195,7 @@ export default function TaskManagementScreen() {
               <button
                 type="submit"
                 disabled={isAdding || !newTitle.trim()}
-                className="w-full min-h-[44px] bg-cta hover:bg-cta-hover disabled:opacity-50 text-cta-text font-bold py-3.5 px-6 rounded-2xl transition-all shadow-lg shadow-cta/20 flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                className="w-full min-h-[44px] bg-cta hover:bg-cta-hover disabled:opacity-50 text-cta-text font-bold py-3.5 px-6 rounded-2xl transition-all shadow-lg shadow-cta/20 flex items-center justify-center gap-2 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
               >
                 {isAdding ? (
                   <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
@@ -208,7 +209,7 @@ export default function TaskManagementScreen() {
             </form>
           </section>
 
-          <section className="bg-card p-6 rounded-3xl border border-border border-crisp shadow-sm space-y-6">
+          <section className="bg-card p-5 sm:p-6 rounded-3xl border border-border border-crisp shadow-sm space-y-5 sm:space-y-6">
             <h2 className="text-sm font-black text-brand-text-secondary uppercase tracking-widest flex items-center gap-2">
               <Filter className="w-4 h-4 text-brand-text-accent" aria-hidden="true" />
               {isThai ? 'ตัวกรอง' : 'Filter & Search'}
@@ -232,8 +233,9 @@ export default function TaskManagementScreen() {
                   <button
                     key={f}
                     type="button"
+                    aria-pressed={filter === f}
                     onClick={() => setFilter(f)}
-                    className={`min-h-[44px] py-2 px-1 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all border cursor-pointer ${
+                    className={`min-h-[44px] py-2 px-1 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                       filter === f
                         ? 'bg-primary text-primary-foreground border-primary'
                         : 'bg-background text-text/60 border-border hover:bg-card-hover'
@@ -304,20 +306,22 @@ export default function TaskManagementScreen() {
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, scale: 0.95 }}
-                    className={`group bg-card p-5 rounded-2xl border transition-all duration-300 flex items-start justify-between gap-4 shadow-sm hover:shadow-md ${
+                    className={`group bg-card p-4 sm:p-5 rounded-2xl border transition-all duration-300 flex items-start justify-between gap-3 sm:gap-4 shadow-sm hover:shadow-md ${
                       task.completed ? 'border-border/50 bg-slate-50/50 dark:bg-slate-900/30' : 'border-border border-crisp hover:border-primary/40'
                     }`}
                   >
-                    <div className="flex items-start gap-4 min-w-0">
+                    <div className="flex items-start gap-3 sm:gap-4 min-w-0">
                       <button
+                        type="button"
+                        aria-label={task.completed ? (isThai ? `ยกเลิกสถานะเสร็จสิ้นของ ${task.title}` : `Mark ${task.title} incomplete`) : (isThai ? `ทำเครื่องหมายเสร็จสิ้น ${task.title}` : `Mark ${task.title} complete`)}
                         onClick={() => updateTaskStatus(task.id, !task.completed)}
-                        className={`mt-0.5 shrink-0 min-w-[36px] min-h-[36px] w-9 h-9 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
+                        className={`shrink-0 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                           task.completed
                             ? 'bg-emerald-500 text-white'
                             : 'bg-background border-2 border-border text-transparent hover:border-primary'
                         }`}
                       >
-                        {task.completed ? <CheckCircle2 className="w-4 h-4" /> : <Circle className="w-4 h-4" />}
+                        {task.completed ? <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> : <Circle className="w-4 h-4" aria-hidden="true" />}
                       </button>
                       <div className="min-w-0">
                         <h3 className={`font-bold text-base transition-all ${task.completed ? 'text-brand-text-secondary line-through' : 'text-text'}`}>
@@ -343,11 +347,13 @@ export default function TaskManagementScreen() {
                       </div>
                     </div>
                     <button
+                      type="button"
+                      aria-label={isThai ? `ลบงาน ${task.title}` : `Delete task ${task.title}`}
                       onClick={() => deleteTask(task.id)}
-                      className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 min-w-[36px] min-h-[36px] p-2 rounded-xl text-brand-text-secondary hover:text-rose-500 hover:bg-rose-500/10 transition-all cursor-pointer"
+                      className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 min-w-[44px] min-h-[44px] p-2 rounded-xl text-brand-text-secondary hover:text-rose-500 hover:bg-rose-500/10 transition-all cursor-pointer flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
                       title={isThai ? 'ลบงาน' : 'Delete task'}
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </motion.div>
                 ))}

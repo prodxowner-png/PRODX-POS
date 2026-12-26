@@ -444,7 +444,7 @@ export const SystemAlertNotificationCenter: React.FC<SystemAlertNotificationCent
           <button
             type="button"
             onClick={toggleAudioAlert}
-            className={`px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-bold flex items-center gap-2 border transition-all cursor-pointer active:scale-95 ${
+            className={`px-3.5 py-2 min-h-[44px] sm:min-h-[40px] rounded-xl text-xs font-bold flex items-center gap-2 border transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
               hasActiveErrors
                 ? audioAlertEnabled
                   ? 'bg-rose-500 text-white border-rose-400 shadow-sm'
@@ -456,12 +456,12 @@ export const SystemAlertNotificationCenter: React.FC<SystemAlertNotificationCent
           >
             {audioAlertEnabled ? (
               <>
-                <Volume2 className="w-4 h-4 shrink-0" />
+                <Volume2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>เสียงเตือน: เปิด (ON)</span>
               </>
             ) : (
               <>
-                <VolumeX className="w-4 h-4 shrink-0" />
+                <VolumeX className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>เสียงเตือน: ปิด (MUTE)</span>
               </>
             )}
@@ -478,26 +478,26 @@ export const SystemAlertNotificationCenter: React.FC<SystemAlertNotificationCent
                 durationMs: 3000,
               });
             }}
-            className={`px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all cursor-pointer active:scale-95 ${
+            className={`px-3.5 py-2 min-h-[44px] sm:min-h-[40px] rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
               hasActiveErrors
                 ? 'bg-white/10 hover:bg-white/15 text-white border-white/20'
                 : 'bg-background hover:bg-background text-text border-border'
             }`}
           >
-            <Bell className="w-3.5 h-3.5 shrink-0" />
+            <Bell className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>ทดสอบเสียงเตือน</span>
           </button>
 
           <button
             type="button"
             onClick={() => onSimulateDeviceError()}
-            className={`px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all cursor-pointer active:scale-95 ${
+            className={`px-3.5 py-2 min-h-[44px] sm:min-h-[40px] rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
               hasActiveErrors
                 ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 border-amber-300 shadow-sm'
                 : 'bg-rose-600 hover:bg-rose-500 text-white border-rose-500 shadow-xs'
             }`}
           >
-            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>จำลองอุปกรณ์เกิด Error</span>
           </button>
 
@@ -505,13 +505,13 @@ export const SystemAlertNotificationCenter: React.FC<SystemAlertNotificationCent
             <button
               type="button"
               onClick={() => onSimulateDeviceOffline()}
-              className={`px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all cursor-pointer active:scale-95 ${
+              className={`px-3.5 py-2 min-h-[44px] sm:min-h-[40px] rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                 hasActiveErrors
                   ? 'bg-slate-900/90 hover:bg-slate-800 text-amber-300 border-amber-400/50 shadow-sm'
                   : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border-amber-500/40'
               }`}
             >
-              <WifiOff className="w-3.5 h-3.5 shrink-0" />
+              <WifiOff className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>จำลองอุปกรณ์ Offline</span>
             </button>
           )}
@@ -521,9 +521,9 @@ export const SystemAlertNotificationCenter: React.FC<SystemAlertNotificationCent
               type="button"
               onClick={onSelfHealAll}
               disabled={healingAll}
-              className="px-4 py-2 min-h-[40px] rounded-xl text-xs font-black bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 shadow-sm"
+              className="px-4 py-2 min-h-[44px] sm:min-h-[40px] rounded-xl text-xs font-black bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
             >
-              <Zap className={`w-4 h-4 ${healingAll ? 'animate-spin' : ''}`} />
+              <Zap className={`w-4 h-4 ${healingAll ? 'animate-spin' : ''}`} aria-hidden="true" />
               <span>{healingAll ? 'กำลังซ่อมแซม...' : 'ซ่อมแซมทั้งหมดอัตโนมัติ (Self-Heal)'}</span>
             </button>
           )}

@@ -178,11 +178,11 @@ export const KitchenDisplayScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6 bg-background text-text no-scrollbar">
+    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 lg:p-8 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8 space-y-6 bg-background text-text no-scrollbar">
       {/* KDS Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/50">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
               <ChefHat className="h-3.5 w-3.5" />
               <span>{language === 'th' ? 'ระบบจอแสดงรายการในครัว (KDS Live)' : 'Kitchen Display System'}</span>
@@ -209,7 +209,7 @@ export const KitchenDisplayScreen: React.FC = () => {
             onClick={() => setIsMuted(!isMuted)}
             aria-label={isMuted ? (language === 'th' ? 'เปิดเสียงเตือนครัว' : 'Unmute kitchen alert') : (language === 'th' ? 'ปิดเสียงเตือนครัว' : 'Mute kitchen alert')}
             aria-pressed={!isMuted}
-            className={`min-h-[44px] min-w-[44px] px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs ${
+            className={`min-h-[44px] min-w-[44px] px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
               isMuted
                 ? 'bg-card border-border text-brand-text-secondary hover:text-text'
                 : 'bg-primary/10 border-primary/30 text-primary'
@@ -225,7 +225,7 @@ export const KitchenDisplayScreen: React.FC = () => {
             type="button"
             onClick={loadOrders}
             aria-label={language === 'th' ? 'รีเฟรชรายการออเดอร์ในครัว' : 'Refresh kitchen tickets'}
-            className="min-h-[44px] min-w-[44px] px-3.5 rounded-xl border border-border bg-card hover:bg-background text-text text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs"
+            className="min-h-[44px] min-w-[44px] px-3.5 rounded-xl border border-border bg-card hover:bg-background text-text text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
           >
             <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin text-primary' : 'text-text/60'}`} aria-hidden="true" />
             <span className="hidden sm:inline">{language === 'th' ? 'รีเฟรช' : 'Refresh'}</span>
@@ -250,7 +250,7 @@ export const KitchenDisplayScreen: React.FC = () => {
                 type="button"
                 aria-pressed={isSel}
                 onClick={() => setFilterTab(tab.id as any)}
-                className={`min-h-[40px] sm:min-h-[38px] py-2 px-3 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`min-h-[44px] sm:min-h-[38px] py-2 px-3 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                   isSel
                     ? 'bg-primary text-primary-foreground shadow-2xs'
                     : 'text-text/70 hover:text-text hover:bg-background'
@@ -377,7 +377,7 @@ export const KitchenDisplayScreen: React.FC = () => {
                             isItemDone ? 'pending' : 'ready'
                           )
                         }
-                        className={`w-full text-left p-2.5 rounded-xl border text-xs flex items-start justify-between gap-2 transition-all cursor-pointer ${
+                        className={`w-full min-h-[44px] text-left p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                           isItemDone
                             ? 'bg-emerald-500/10 border-emerald-500/30 text-brand-text-secondary line-through'
                             : 'bg-background border-border hover:border-primary/40 text-text'
@@ -415,9 +415,9 @@ export const KitchenDisplayScreen: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleUpdateOrderStatus(ticket.id, 'preparing')}
-                      className="w-full min-h-[40px] py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs transition-all active:scale-95"
+                      className="w-full min-h-[48px] sm:min-h-[44px] py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
                     >
-                      <Flame className="h-4 w-4" />
+                      <Flame className="h-4 w-4" aria-hidden="true" />
                       <span>{language === 'th' ? 'เริ่มปรุงอาหาร' : 'Start Prep'}</span>
                     </button>
                   )}
@@ -426,9 +426,9 @@ export const KitchenDisplayScreen: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleUpdateOrderStatus(ticket.id, 'ready')}
-                      className="w-full min-h-[40px] py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs transition-all active:scale-95"
+                      className="w-full min-h-[48px] sm:min-h-[44px] py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
                     >
-                      <CheckCircle2 className="h-4 w-4" />
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                       <span>{language === 'th' ? 'ปรุงเสร็จ / พร้อมเสิร์ฟ' : 'Mark Ready'}</span>
                     </button>
                   )}
@@ -437,9 +437,9 @@ export const KitchenDisplayScreen: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleUpdateOrderStatus(ticket.id, 'served')}
-                      className="w-full min-h-[40px] py-2 px-3 rounded-xl bg-card border border-border hover:bg-background text-text text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95"
+                      className="w-full min-h-[48px] sm:min-h-[44px] py-2.5 px-3 rounded-xl bg-card border border-border hover:bg-background text-text text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
                     >
-                      <CheckCheck className="h-4 w-4 text-emerald-500" />
+                      <CheckCheck className="h-4 w-4 text-emerald-500" aria-hidden="true" />
                       <span>{language === 'th' ? 'เสิร์ฟแล้ว (เคลียร์ตั๋ว)' : 'Mark Served (Clear)'}</span>
                     </button>
                   )}

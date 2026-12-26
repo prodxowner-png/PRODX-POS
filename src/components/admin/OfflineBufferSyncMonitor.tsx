@@ -356,18 +356,18 @@ export const OfflineBufferSyncMonitor: React.FC<OfflineBufferSyncMonitorProps> =
         </div>
 
         {/* Action Controls Toolbar */}
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={toggleSimulatedOffline}
-            className={`px-3 py-2 text-xs font-semibold rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 whitespace-nowrap ${
+            className={`min-h-[44px] sm:min-h-[36px] px-3 py-2 text-xs font-semibold rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
               isSimulatedOffline
                 ? 'bg-rose-500/10 border-rose-500/30 text-rose-500 hover:bg-rose-500/20'
                 : 'bg-background hover:bg-accent border-border text-text/80'
             }`}
             title={isThai ? 'สลับโหมดจำลองออฟไลน์เพื่อทดสอบบัฟเฟอร์' : 'Toggle simulated offline mode'}
           >
-            {isSimulatedOffline ? <WifiOff className="w-3.5 h-3.5" /> : <Wifi className="w-3.5 h-3.5" />}
+            {isSimulatedOffline ? <WifiOff className="w-3.5 h-3.5" aria-hidden="true" /> : <Wifi className="w-3.5 h-3.5" aria-hidden="true" />}
             <span>{isSimulatedOffline ? (isThai ? 'ยกเลิกจำลองออฟไลน์' : 'Exit Offline Sim') : (isThai ? 'จำลองออฟไลน์' : 'Simulate Offline')}</span>
           </button>
 
@@ -375,20 +375,20 @@ export const OfflineBufferSyncMonitor: React.FC<OfflineBufferSyncMonitorProps> =
             type="button"
             onClick={handleMeasureLatency}
             disabled={isMeasuringLatency || !isOnline}
-            className="px-3 py-2 text-xs font-medium rounded-xl border border-border bg-background hover:bg-accent disabled:opacity-50 text-text/80 transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 whitespace-nowrap"
+            className="min-h-[44px] sm:min-h-[36px] px-3 py-2 text-xs font-medium rounded-xl border border-border bg-background hover:bg-accent disabled:opacity-50 text-text/80 transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
             title={isThai ? 'วัดความเร็วตอบสนองเครือข่าย (RTT)' : 'Ping RTT latency'}
           >
-            <Activity className={`w-3.5 h-3.5 text-cyan-500 ${isMeasuringLatency ? 'animate-pulse' : ''}`} />
+            <Activity className={`w-3.5 h-3.5 text-cyan-500 ${isMeasuringLatency ? 'animate-pulse' : ''}`} aria-hidden="true" />
             <span>{isMeasuringLatency ? (isThai ? 'กำลังวัด...' : 'Pinging...') : (isThai ? 'วัด Latency' : 'Ping RTT')}</span>
           </button>
 
           <button
             type="button"
             onClick={handleEnqueueTestItem}
-            className="px-3 py-2 text-xs font-medium rounded-xl border border-border bg-background hover:bg-accent text-text/80 transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 whitespace-nowrap"
+            className="min-h-[44px] sm:min-h-[36px] px-3 py-2 text-xs font-medium rounded-xl border border-border bg-background hover:bg-accent text-text/80 transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
             title={isThai ? 'เพิ่มรายการทดสอบลง OfflineBuffer' : 'Queue simulated stock adjustment'}
           >
-            <Plus className="w-3.5 h-3.5 text-indigo-500" />
+            <Plus className="w-3.5 h-3.5 text-indigo-500" aria-hidden="true" />
             <span>{isThai ? 'ทดสอบเข้าคิว' : 'Test Enqueue'}</span>
           </button>
 
@@ -396,9 +396,9 @@ export const OfflineBufferSyncMonitor: React.FC<OfflineBufferSyncMonitorProps> =
             type="button"
             onClick={handleFlushAll}
             disabled={isAnySyncing || !isOnline}
-            className="px-4 py-2 text-xs font-bold rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white transition-all flex items-center gap-2 cursor-pointer shadow-md shadow-indigo-600/20 active:scale-95 whitespace-nowrap"
+            className="min-h-[44px] sm:min-h-[36px] px-4 py-2 text-xs font-bold rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white transition-all flex items-center gap-2 cursor-pointer shadow-md shadow-indigo-600/20 active:scale-95 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isAnySyncing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${isAnySyncing ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span>{isAnySyncing ? (isThai ? 'กำลังซิงก์...' : 'Syncing...') : (isThai ? 'ซิงก์คิวทันที' : 'Flush Buffer')}</span>
           </button>
         </div>
@@ -644,86 +644,93 @@ export const OfflineBufferSyncMonitor: React.FC<OfflineBufferSyncMonitorProps> =
           <div className="flex flex-wrap items-center gap-1 p-1 bg-background rounded-xl border border-border">
             <button
               type="button"
+              aria-pressed={activeTab === 'all'}
               onClick={() => setActiveTab('all')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[34px] px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                 activeTab === 'all'
                   ? 'bg-card text-text shadow-xs'
                   : 'text-text/70 hover:text-text'
               }`}
             >
               <span>{isThai ? 'ทั้งหมด' : 'All Buffer'}</span>{' '}
-              <span className="font-mono text-[10px] opacity-70">({outbox.length + adminPendingCount})</span>
+              <span className="font-mono tabular-nums text-[10px] opacity-70">({outbox.length + adminPendingCount})</span>
             </button>
 
             <button
               type="button"
+              aria-pressed={activeTab === 'pos_outbox'}
               onClick={() => setActiveTab('pos_outbox')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[34px] px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                 activeTab === 'pos_outbox'
                   ? 'bg-card text-text shadow-xs'
                   : 'text-text/70 hover:text-text'
               }`}
             >
               <span>POS Outbox</span>{' '}
-              <span className="font-mono text-[10px] opacity-70">({posPendingCount})</span>
+              <span className="font-mono tabular-nums text-[10px] opacity-70">({posPendingCount})</span>
             </button>
 
             <button
               type="button"
+              aria-pressed={activeTab === 'admin_mutations'}
               onClick={() => setActiveTab('admin_mutations')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[34px] px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                 activeTab === 'admin_mutations'
                   ? 'bg-card text-text shadow-xs'
                   : 'text-text/70 hover:text-text'
               }`}
             >
               <span>Admin / Org</span>{' '}
-              <span className="font-mono text-[10px] opacity-70">({adminPendingCount})</span>
+              <span className="font-mono tabular-nums text-[10px] opacity-70">({adminPendingCount})</span>
             </button>
 
             <button
               type="button"
+              aria-pressed={activeTab === 'failed_conflicts'}
               onClick={() => setActiveTab('failed_conflicts')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[34px] px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                 activeTab === 'failed_conflicts'
                   ? 'bg-card text-text shadow-xs'
                   : 'text-text/70 hover:text-text'
               }`}
             >
               <span>{isThai ? 'ผิดพลาด/ข้อขัดแย้ง' : 'Issues'}</span>{' '}
-              <span className="font-mono text-[10px] opacity-70">({totalFailedCount + totalConflictsCount})</span>
+              <span className="font-mono tabular-nums text-[10px] opacity-70">({totalFailedCount + totalConflictsCount})</span>
             </button>
 
             <button
               type="button"
+              aria-pressed={activeTab === 'activity_log'}
               onClick={() => setActiveTab('activity_log')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[34px] px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                 activeTab === 'activity_log'
                   ? 'bg-card text-text shadow-xs'
                   : 'text-text/70 hover:text-text'
               }`}
             >
               <span>{isThai ? 'ประวัติซิงก์เรียลไทม์' : 'Sync Log'}</span>{' '}
-              <span className="font-mono text-[10px] opacity-70">({syncActivityHistory.length})</span>
+              <span className="font-mono tabular-nums text-[10px] opacity-70">({syncActivityHistory.length})</span>
             </button>
           </div>
 
           {/* Search Box & Clear Synced */}
-          <div className="flex items-center gap-2">
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 transform -translate-y-1/2 text-text/40" />
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="relative flex-1 sm:flex-initial">
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 transform -translate-y-1/2 text-text/40 pointer-events-none" aria-hidden="true" />
               <input
                 type="text"
+                aria-label={isThai ? 'ค้นหา Idempotency Key หรือ ID' : 'Filter Idempotency Key or ID'}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={isThai ? 'ค้นหา Idempotency Key / ID...' : 'Filter key, ID...'}
-                className="pl-8 pr-3 py-1.5 text-xs bg-background border border-border rounded-xl text-text placeholder:text-text/40 focus:outline-hidden focus:ring-1 focus:ring-indigo-500 w-44 sm:w-56"
+                className="min-h-[44px] sm:min-h-[36px] pl-8 pr-8 py-2 text-base sm:text-xs bg-background border border-border rounded-xl text-text placeholder:text-text/40 focus:outline-hidden focus:ring-1 focus:ring-indigo-500 w-full sm:w-56"
               />
               {searchQuery && (
                 <button
                   type="button"
+                  aria-label={isThai ? 'ล้างคำค้นหา' : 'Clear search'}
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 transform -translate-y-1/2 text-text/40 hover:text-text text-xs"
+                  className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] flex items-center justify-center absolute right-0 top-1/2 transform -translate-y-1/2 text-text/40 hover:text-text text-sm cursor-pointer"
                 >
                   ×
                 </button>
@@ -734,10 +741,10 @@ export const OfflineBufferSyncMonitor: React.FC<OfflineBufferSyncMonitorProps> =
               <button
                 type="button"
                 onClick={clearSyncedItems}
-                className="px-3 py-1.5 text-xs font-medium text-text/60 hover:text-text hover:bg-background border border-border rounded-xl transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-3 py-2 text-xs font-medium text-text/60 hover:text-text hover:bg-background border border-border rounded-xl transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
                 title={isThai ? 'ล้างรายการที่ซิงก์สำเร็จแล้วออกจากแคช' : 'Clear completed sync archive'}
               >
-                <Trash2 className="w-3.5 h-3.5 text-slate-400" />
+                <Trash2 className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
                 <span className="hidden sm:inline">{isThai ? 'ล้างที่ซิงก์แล้ว' : 'Clear Synced'}</span>
               </button>
             )}
@@ -777,7 +784,7 @@ export const OfflineBufferSyncMonitor: React.FC<OfflineBufferSyncMonitorProps> =
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-semibold text-text">{act.entityName || act.summary}</span>
-                          <span className="text-[10px] font-mono text-text/50">
+                          <span className="text-[10px] font-mono tabular-nums text-text/50">
                             {act.durationMs !== undefined ? `${act.durationMs}ms` : ''}
                           </span>
                         </div>
@@ -789,7 +796,7 @@ export const OfflineBufferSyncMonitor: React.FC<OfflineBufferSyncMonitorProps> =
                         )}
                       </div>
                     </div>
-                    <div className="text-[10px] text-text/50 font-mono text-right shrink-0">
+                    <div className="text-[10px] text-text/50 font-mono tabular-nums text-right shrink-0">
                       {new Date(act.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                     </div>
                   </div>
@@ -817,22 +824,27 @@ export const OfflineBufferSyncMonitor: React.FC<OfflineBufferSyncMonitorProps> =
                   <button
                     type="button"
                     onClick={handleEnqueueTestItem}
-                    className="px-3.5 py-1.5 text-xs font-semibold rounded-xl bg-background hover:bg-accent border border-border text-text transition-all cursor-pointer"
+                    className="min-h-[44px] sm:min-h-[36px] px-4 py-2 text-xs font-semibold rounded-xl bg-background hover:bg-accent border border-border text-text transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
                   >
                     + {isThai ? 'สร้างรายการจำลองเพื่อทดสอบคิว' : 'Enqueue Simulated Item'}
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label={isThai ? 'ตารางคิวซิงก์ OfflineBuffer' : 'OfflineBuffer sync queue table'}
+                className="overflow-x-auto overscroll-x-contain focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+              >
                 <table className="w-full text-left text-xs">
                   <thead className="bg-card text-text/60 border-b border-border text-[11px] font-mono uppercase tracking-wider">
                     <tr>
-                      <th className="py-2.5 px-4 font-semibold">{isThai ? 'ประเภท' : 'Type'}</th>
-                      <th className="py-2.5 px-4 font-semibold">{isThai ? 'ข้อมูลธุรกรรม / Entity' : 'Entity / Details'}</th>
-                      <th className="py-2.5 px-4 font-semibold">{isThai ? 'Idempotency Key' : 'Idempotency Key'}</th>
-                      <th className="py-2.5 px-4 font-semibold">{isThai ? 'สถานะคิว' : 'Queue State'}</th>
-                      <th className="py-2.5 px-4 font-semibold">{isThai ? 'รอบที่ลอง' : 'Attempts'}</th>
+                      <th scope="col" className="py-2.5 px-4 font-semibold">{isThai ? 'ประเภท' : 'Type'}</th>
+                      <th scope="col" className="py-2.5 px-4 font-semibold">{isThai ? 'ข้อมูลธุรกรรม / Entity' : 'Entity / Details'}</th>
+                      <th scope="col" className="py-2.5 px-4 font-semibold">{isThai ? 'Idempotency Key' : 'Idempotency Key'}</th>
+                      <th scope="col" className="py-2.5 px-4 font-semibold">{isThai ? 'สถานะคิว' : 'Queue State'}</th>
+                      <th scope="col" className="py-2.5 px-4 font-semibold">{isThai ? 'รอบที่ลอง' : 'Attempts'}</th>
                       <th className="py-2.5 px-4 font-semibold">{isThai ? 'เวลาบันทึก' : 'Enqueued At'}</th>
                       <th className="py-2.5 px-4 text-right font-semibold">{isThai ? 'รายละเอียด' : 'Inspect'}</th>
                     </tr>

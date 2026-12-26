@@ -135,9 +135,9 @@ export const DiagnosticBatchBufferMonitor: React.FC = () => {
           <button
             type="button"
             onClick={handleEnqueueSingleLog}
-            className="px-3 py-2 min-h-[38px] rounded-xl text-xs font-bold bg-background hover:bg-background text-text border border-border flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
+            className="px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-xl text-xs font-bold bg-background hover:bg-background text-text border border-border flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
           >
-            <Plus className="w-3.5 h-3.5 text-indigo-500" />
+            <Plus className="w-3.5 h-3.5 text-indigo-500" aria-hidden="true" />
             <span>พัก Log ลงบัฟเฟอร์ (+1)</span>
           </button>
 
@@ -145,9 +145,9 @@ export const DiagnosticBatchBufferMonitor: React.FC = () => {
             type="button"
             onClick={handleSimulateHighTrafficBurst}
             disabled={stats.isFlushing}
-            className="px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 shadow-xs"
+            className="px-3.5 py-2 min-h-[44px] sm:min-h-[38px] rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
           >
-            <Zap className="w-3.5 h-3.5 text-amber-300" />
+            <Zap className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
             <span>จำลองทราฟฟิกสูง (+25 Burst)</span>
           </button>
 
@@ -155,9 +155,9 @@ export const DiagnosticBatchBufferMonitor: React.FC = () => {
             type="button"
             onClick={handleManualFlush}
             disabled={stats.isFlushing || stats.bufferedCount === 0}
-            className="px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 shadow-xs"
+            className="px-3.5 py-2 min-h-[44px] sm:min-h-[38px] rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${stats.isFlushing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${stats.isFlushing ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span>
               {stats.isFlushing
                 ? 'กำลัง Batch Upload...'
@@ -168,10 +168,11 @@ export const DiagnosticBatchBufferMonitor: React.FC = () => {
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
-            className="px-3 py-2 min-h-[38px] rounded-xl text-xs font-semibold bg-background hover:bg-background text-text/80 border border-border flex items-center gap-1 transition-all cursor-pointer"
+            aria-expanded={expanded}
+            className="px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-xl text-xs font-semibold bg-background hover:bg-background text-text/80 border border-border flex items-center gap-1 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
           >
             <span>{expanded ? 'ซ่อนรายละเอียด' : 'ดูคิวบัฟเฟอร์'}</span>
-            {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            {expanded ? <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" /> : <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />}
           </button>
         </div>
       </div>

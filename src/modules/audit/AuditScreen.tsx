@@ -226,16 +226,21 @@ export const AuditScreen: React.FC = () => {
       <div className="flex flex-col lg:flex-row gap-6 items-start flex-1 min-h-0">
         <div className={`flex flex-col gap-4 min-h-0 transition-all duration-200 ${selectedLog ? 'w-full lg:w-[60%]' : 'w-full'}`}>
           <Card className="bg-card border-border border-crisp rounded-xl shadow-2xs flex-1 flex flex-col overflow-hidden min-h-0">
-            <div className="w-full overflow-x-auto rounded-lg border border-border bg-card">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label={language === 'th' ? 'ตารางบันทึกการตรวจสอบความปลอดภัย' : 'Security audit log table'}
+              className="w-full overflow-x-auto overscroll-x-contain rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+            >
               <table className="w-full text-left text-xs border-collapse min-w-[620px]">
                 <thead>
                   <tr className="border-b border-border text-text/70 bg-card font-semibold">
-                    <th className="py-3.5 px-5">{t.audit.timestamp}</th>
-                    <th className="py-3.5 px-4">{t.audit.action}</th>
-                    <th className="py-3.5 px-4">{t.audit.user}</th>
-                    <th className="py-3.5 px-4">{t.audit.severity}</th>
-                    <th className="py-3.5 px-4">{t.audit.terminal}</th>
-                    <th className="py-3.5 px-5">{t.audit.details}</th>
+                    <th scope="col" className="py-3.5 px-5">{t.audit.timestamp}</th>
+                    <th scope="col" className="py-3.5 px-4">{t.audit.action}</th>
+                    <th scope="col" className="py-3.5 px-4">{t.audit.user}</th>
+                    <th scope="col" className="py-3.5 px-4">{t.audit.severity}</th>
+                    <th scope="col" className="py-3.5 px-4">{t.audit.terminal}</th>
+                    <th scope="col" className="py-3.5 px-5">{t.audit.details}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border font-mono tabular-nums">

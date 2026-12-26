@@ -240,31 +240,33 @@ export const HardwareTestSuite: React.FC<HardwareTestSuiteProps> = ({ onTriggerA
 
           {/* Export Report */}
           <button
+            type="button"
             onClick={handleExportReport}
             disabled={!suiteSummary}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-background hover:bg-card border border-border border-crisp text-text/80 text-xs font-medium transition-all cursor-pointer disabled:opacity-50"
+            className="min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 px-3 py-2 rounded-xl bg-background hover:bg-card border border-border border-crisp text-text/80 text-xs font-medium transition-all cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
             title="ดาวน์โหลดรายงานผลการทดสอบฮาร์ดแวร์ทั้งหมด"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>ส่งออกรายงาน</span>
           </button>
 
           {/* Run Full Suite Button */}
           <button
+            type="button"
             onClick={() => handleRunFullSuite(simulateFaultScenario)}
             disabled={loading}
-            className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-semibold text-xs px-4 py-2 rounded-xl shadow-md transition-all active:scale-95 cursor-pointer"
+            className="min-h-[44px] sm:min-h-[36px] flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-semibold text-xs px-4 py-2 rounded-xl shadow-md transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
           >
-            <Play className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <Play className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             {loading ? 'กำลังรันชุดทดสอบ...' : 'รันชุดทดสอบทั้งหมด (Run Full Suite)'}
           </button>
         </div>
       </div>
 
       {actionMessage && (
-        <div className="bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-indigo-800 dark:text-indigo-200 px-4 py-2.5 rounded-2xl text-xs flex items-center justify-between">
+        <div className="bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-indigo-800 dark:text-indigo-200 px-4 py-2.5 rounded-2xl text-xs flex items-center justify-between gap-2">
           <span className="font-mono">{actionMessage}</span>
-          <button onClick={() => setActionMessage(null)} className="text-xs text-indigo-500 hover:underline cursor-pointer">ปิด</button>
+          <button type="button" onClick={() => setActionMessage(null)} className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] px-2 text-xs text-indigo-500 hover:underline cursor-pointer">ปิด</button>
         </div>
       )}
 
@@ -275,7 +277,7 @@ export const HardwareTestSuite: React.FC<HardwareTestSuiteProps> = ({ onTriggerA
           <div className="p-3.5 rounded-2xl bg-background/80 border border-border border-crisp flex flex-col justify-between">
             <span className="text-[10px] font-bold uppercase tracking-wider text-text/50">Overall Health Score</span>
             <div className="flex items-baseline gap-1 mt-1">
-              <span className={`text-2xl font-black font-mono ${
+              <span className={`text-2xl font-black font-mono tabular-nums ${
                 suiteSummary.healthScorePercent === 100
                   ? 'text-emerald-500'
                   : suiteSummary.healthScorePercent >= 70
@@ -292,7 +294,7 @@ export const HardwareTestSuite: React.FC<HardwareTestSuiteProps> = ({ onTriggerA
           <div className="p-3.5 rounded-2xl bg-background/80 border border-border border-crisp flex flex-col justify-between">
             <span className="text-[10px] font-bold uppercase tracking-wider text-text/50">Total Devices Tested</span>
             <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-2xl font-black font-mono text-text">{suiteSummary.totalDevices}</span>
+              <span className="text-2xl font-black font-mono tabular-nums text-text">{suiteSummary.totalDevices}</span>
               <span className="text-[10px] text-text/40">อุปกรณ์</span>
             </div>
           </div>
@@ -304,7 +306,7 @@ export const HardwareTestSuite: React.FC<HardwareTestSuiteProps> = ({ onTriggerA
               <CheckCircle2 className="w-3.5 h-3.5" />
             </div>
             <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-2xl font-black font-mono text-emerald-600 dark:text-emerald-400">
+              <span className="text-2xl font-black font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
                 {suiteSummary.passedCount}
               </span>
               <span className="text-[10px] text-emerald-600/70 dark:text-emerald-400/70">พร้อมใช้งาน</span>
@@ -322,7 +324,7 @@ export const HardwareTestSuite: React.FC<HardwareTestSuiteProps> = ({ onTriggerA
               <XCircle className="w-3.5 h-3.5" />
             </div>
             <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-2xl font-black font-mono">{suiteSummary.failedCount}</span>
+              <span className="text-2xl font-black font-mono tabular-nums">{suiteSummary.failedCount}</span>
               <span className="text-[10px]">พบข้อผิดพลาด</span>
             </div>
           </div>
@@ -334,7 +336,7 @@ export const HardwareTestSuite: React.FC<HardwareTestSuiteProps> = ({ onTriggerA
               <AlertTriangle className="w-3.5 h-3.5" />
             </div>
             <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-2xl font-black font-mono text-amber-500">{suiteSummary.warningCount}</span>
+              <span className="text-2xl font-black font-mono tabular-nums text-amber-500">{suiteSummary.warningCount}</span>
               <span className="text-[10px] text-text/40">ข้อสังเกต</span>
             </div>
           </div>
@@ -346,7 +348,7 @@ export const HardwareTestSuite: React.FC<HardwareTestSuiteProps> = ({ onTriggerA
               <Clock className="w-3.5 h-3.5 text-indigo-400" />
             </div>
             <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-2xl font-black font-mono text-text">{suiteSummary.totalDurationMs}</span>
+              <span className="text-2xl font-black font-mono tabular-nums text-text">{suiteSummary.totalDurationMs}</span>
               <span className="text-[10px] text-text/40">ms</span>
             </div>
           </div>
@@ -354,7 +356,7 @@ export const HardwareTestSuite: React.FC<HardwareTestSuiteProps> = ({ onTriggerA
       )}
 
       {/* Category Tabs & Quick Status Filters */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-border border-crisp">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border">
         <div className="flex flex-wrap gap-2">
           {[
             { id: 'all', label: 'ทั้งหมด (All Hardware)', icon: Activity },
@@ -367,16 +369,18 @@ export const HardwareTestSuite: React.FC<HardwareTestSuiteProps> = ({ onTriggerA
             return (
               <button
                 key={cat.id}
+                type="button"
+                aria-pressed={selectedCategory === cat.id}
                 onClick={() => setSelectedCategory(cat.id as any)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                   selectedCategory === cat.id
                     ? 'bg-indigo-600 text-white shadow-sm'
                     : 'bg-background hover:bg-card border border-border border-crisp text-text/70'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{cat.label}</span>
-                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono tabular-nums ${
                   selectedCategory === cat.id ? 'bg-white/20 text-white' : 'bg-background text-text/60'
                 }`}>
                   {count}
