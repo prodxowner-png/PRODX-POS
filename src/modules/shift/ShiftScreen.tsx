@@ -409,7 +409,7 @@ export const ShiftScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6 bg-background no-scrollbar">
+    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 lg:p-8 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8 space-y-5 sm:space-y-6 bg-background no-scrollbar">
       {/* Header */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between pb-4 sm:pb-6 border-b border-border/50">
         <div className="min-w-0 flex-1">
@@ -420,8 +420,8 @@ export const ShiftScreen: React.FC = () => {
             {language === 'th' ? 'ควบคุมการเปิด-ปิดกะ บันทึกเงินสดยกมา และกระทบยอดเงินสดอย่างรัดกุม' : 'Manage register shifts, cash float, and drawer reconciliation.'}
           </p>
         </div>
-        {/* Action button container with overflow-x-auto */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 shrink-0">
+        {/* Responsive Action Controls: 2-column touch grid on mobile (no clipped buttons), inline row on sm+ */}
+        <div className={currentShift ? 'grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 py-1 shrink-0' : 'flex items-center gap-2 py-1 shrink-0'}>
           {/* Timeclock UI is intentionally omitted until the server-backed PIN boundary is implemented. */}
           {currentShift ? (
             <>
@@ -429,28 +429,28 @@ export const ShiftScreen: React.FC = () => {
                 variant="secondary"
                 size="md"
                 onClick={() => setIsBreakdownModalOpen(true)}
-                leftIcon={<PieChart className="h-4 w-4 text-brand-text-accent" />}
-                className="whitespace-nowrap min-h-[44px]"
+                leftIcon={<PieChart className="h-4 w-4 text-brand-text-accent shrink-0" />}
+                className="w-full sm:w-auto justify-center whitespace-nowrap min-h-[44px] px-2.5 sm:px-4 text-xs sm:text-sm"
               >
-                {language === 'th' ? 'กราฟสรุปยอดชำระ' : 'Payment Breakdown'}
+                <span className="truncate">{language === 'th' ? 'กราฟสรุปยอดชำระ' : 'Payment Breakdown'}</span>
               </Button>
               <Button
                 variant="secondary"
                 size="md"
                 onClick={() => generateHandoverPDF(currentShift)}
-                leftIcon={<FileDown className="h-4 w-4 text-primary" />}
-                className="whitespace-nowrap min-h-[44px]"
+                leftIcon={<FileDown className="h-4 w-4 text-primary shrink-0" />}
+                className="w-full sm:w-auto justify-center whitespace-nowrap min-h-[44px] px-2.5 sm:px-4 text-xs sm:text-sm"
               >
-                {language === 'th' ? 'รายงานส่งมอบกะ' : 'Shift Handover'}
+                <span className="truncate">{language === 'th' ? 'รายงานส่งมอบกะ' : 'Shift Handover'}</span>
               </Button>
               <Button
                 variant="secondary"
                 size="md"
                 onClick={() => setIsMovementModal(true)}
-                leftIcon={<Banknote className="h-4 w-4 text-primary" />}
-                className="whitespace-nowrap min-h-[44px]"
+                leftIcon={<Banknote className="h-4 w-4 text-primary shrink-0" />}
+                className="w-full sm:w-auto justify-center whitespace-nowrap min-h-[44px] px-2.5 sm:px-4 text-xs sm:text-sm"
               >
-                {language === 'th' ? 'บันทึกเงินเข้า/ออก' : 'Cash Movement'}
+                <span className="truncate">{language === 'th' ? 'บันทึกเงินเข้า/ออก' : 'Cash Movement'}</span>
               </Button>
               <Button
                 variant="danger"
@@ -459,10 +459,10 @@ export const ShiftScreen: React.FC = () => {
                   setCountedDollars((currentShift.expectedCashInDrawer.amountInCents / 100).toFixed(2));
                   setIsCloseShiftModal(true);
                 }}
-                leftIcon={<Lock className="h-4 w-4" />}
-                className="whitespace-nowrap min-h-[44px]"
+                leftIcon={<Lock className="h-4 w-4 shrink-0" />}
+                className="w-full sm:w-auto justify-center whitespace-nowrap min-h-[44px] px-2.5 sm:px-4 text-xs sm:text-sm"
               >
-                {t.shift.closeShiftBtn}
+                <span className="truncate">{t.shift.closeShiftBtn}</span>
               </Button>
             </>
           ) : (
@@ -481,36 +481,36 @@ export const ShiftScreen: React.FC = () => {
 
       {/* Active Shift Overview */}
       {currentShift ? (
-        <div className="flex flex-col lg:flex-row gap-6 items-start">
-          <div className="w-full lg:w-[45%] flex flex-col gap-6">
+        <div className="flex flex-col lg:flex-row gap-5 sm:gap-6 items-start">
+          <div className="w-full lg:w-[45%] flex flex-col gap-5 sm:gap-6">
           {/* Metrics Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Card className="shadow-2xs">
-              <CardBody className="p-5">
-                <div className="text-xs font-semibold text-text/70 uppercase tracking-wider">{t.shift.openingCash}</div>
-                <div className="text-2xl font-black font-mono tabular-nums mt-2 text-text">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <Card className="shadow-2xs min-w-0">
+              <CardBody className="p-3.5 sm:p-5">
+                <div className="text-[11px] sm:text-xs font-semibold text-text/70 uppercase tracking-wider leading-snug">{t.shift.openingCash}</div>
+                <div className="text-lg sm:text-2xl font-black font-mono tabular-nums mt-2 text-text truncate">
                   {formatMoney(currentShift.openingFloat)}
                 </div>
-                <div className="text-[11px] text-brand-text-secondary mt-1">
+                <div className="text-[11px] text-brand-text-secondary mt-1 tabular-nums">
                   {language === 'th' ? 'เปิดกะเวลา' : 'Opened at'} {new Date(currentShift.openedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </div>
               </CardBody>
             </Card>
 
-            <Card className="shadow-2xs">
-              <CardBody className="p-5">
-                <div className="text-xs font-semibold text-text/70 uppercase tracking-wider">{t.shift.cashSales}</div>
-                <div className="text-2xl font-black font-mono tabular-nums mt-2 text-emerald-600 dark:text-emerald-400">
+            <Card className="shadow-2xs min-w-0">
+              <CardBody className="p-3.5 sm:p-5">
+                <div className="text-[11px] sm:text-xs font-semibold text-text/70 uppercase tracking-wider leading-snug">{t.shift.cashSales}</div>
+                <div className="text-lg sm:text-2xl font-black font-mono tabular-nums mt-2 text-emerald-600 dark:text-emerald-400 truncate">
                   +{formatMoney(currentShift.totalCashSales)}
                 </div>
                 <div className="text-[11px] text-brand-text-secondary mt-1">{language === 'th' ? 'ยอดเงินสดที่รับชำระทั้งหมด' : 'Collected from cash tenders'}</div>
               </CardBody>
             </Card>
 
-            <Card className="shadow-2xs">
-              <CardBody className="p-5">
-                <div className="text-xs font-semibold text-text/70 uppercase tracking-wider">{t.shift.paidIn} / {t.shift.paidOut}</div>
-                <div className="flex items-center gap-3 mt-2 font-mono tabular-nums text-sm font-bold">
+            <Card className="shadow-2xs min-w-0">
+              <CardBody className="p-3.5 sm:p-5">
+                <div className="text-[11px] sm:text-xs font-semibold text-text/70 uppercase tracking-wider leading-snug">{t.shift.paidIn} / {t.shift.paidOut}</div>
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-2 font-mono tabular-nums text-xs sm:text-sm font-bold">
                   <span className="text-emerald-600 dark:text-emerald-400">+{formatMoney(currentShift.totalPaidIn)}</span>
                   <span className="text-rose-600 dark:text-rose-400">-{formatMoney(currentShift.totalPaidOut)}</span>
                 </div>
@@ -518,10 +518,10 @@ export const ShiftScreen: React.FC = () => {
               </CardBody>
             </Card>
 
-            <Card className="shadow-2xs">
-              <CardBody className="p-5">
-                <div className="text-xs font-semibold text-text/70 uppercase tracking-wider">{t.shift.expectedInDrawer}</div>
-                <div className="text-2xl font-black font-mono tabular-nums mt-2 text-text">
+            <Card className="shadow-2xs min-w-0">
+              <CardBody className="p-3.5 sm:p-5">
+                <div className="text-[11px] sm:text-xs font-semibold text-text/70 uppercase tracking-wider leading-snug">{t.shift.expectedInDrawer}</div>
+                <div className="text-lg sm:text-2xl font-black font-mono tabular-nums mt-2 text-text truncate">
                   {formatMoney(currentShift.expectedCashInDrawer)}
                 </div>
                 <div className="text-[11px] text-brand-text-secondary mt-1">{language === 'th' ? 'เงินทอน + ยอดขาย + ยอดเคลื่อนไหวสุทธิ' : 'Float + Sales + Net Movements'}</div>
@@ -543,15 +543,20 @@ export const ShiftScreen: React.FC = () => {
                 </p>
               </div>
             </CardHeader>
-            <div className="w-full overflow-x-auto rounded-lg border border-border bg-card">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label={language === 'th' ? 'ตารางประวัติความเคลื่อนไหวเงินสดในลิ้นชัก' : 'Shift cash drawer movements table'}
+              className="w-full overflow-x-auto overscroll-x-contain rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-border border-crisp text-text/70 bg-card font-medium">
-                    <th className="py-3 px-5">{t.audit.timestamp}</th>
-                    <th className="py-3 px-4">{language === 'th' ? 'ประเภทรายการ' : 'Action Type'}</th>
-                    <th className="py-3 px-4">{t.shift.cashier}</th>
-                    <th className="py-3 px-4">{language === 'th' ? 'เหตุผล / หมายเหตุ' : 'Audit Reason / Notes'}</th>
-                    <th className="py-3 px-5 text-right">{language === 'th' ? 'จำนวนเงิน' : 'Amount'}</th>
+                  <tr className="border-b border-border text-text/70 bg-card font-medium">
+                    <th scope="col" className="py-3 px-4 sm:px-5 whitespace-nowrap">{t.audit.timestamp}</th>
+                    <th scope="col" className="py-3 px-4 whitespace-nowrap">{language === 'th' ? 'ประเภทรายการ' : 'Action Type'}</th>
+                    <th scope="col" className="py-3 px-4 whitespace-nowrap">{t.shift.cashier}</th>
+                    <th scope="col" className="py-3 px-4 whitespace-nowrap">{language === 'th' ? 'เหตุผล / หมายเหตุ' : 'Audit Reason / Notes'}</th>
+                    <th scope="col" className="py-3 px-4 sm:px-5 text-right whitespace-nowrap">{language === 'th' ? 'จำนวนเงิน' : 'Amount'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border font-mono tabular-nums">
@@ -755,7 +760,7 @@ export const ShiftScreen: React.FC = () => {
             <select
               value={movementType}
               onChange={(e) => setMovementType(e.target.value as CashMovementType)}
-              className="w-full rounded-lg border-crisp border border-border bg-card text-xs py-2.5 px-3 text-text focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+              className="w-full min-h-[44px] rounded-lg border-crisp border border-border bg-card text-base sm:text-xs py-2.5 px-3 text-text focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
             >
               <option value="paid_in">{language === 'th' ? 'นำเงินเข้า (Paid In)' : 'Paid In (Adding Cash)'}</option>
               <option value="paid_out">{language === 'th' ? 'จ่ายเงินออก (Paid Out)' : 'Paid Out (Petty Cash / Expense)'}</option>
@@ -773,7 +778,7 @@ export const ShiftScreen: React.FC = () => {
               step="0.01"
               value={movementAmountDollars}
               onChange={(e) => setMovementAmountDollars(e.target.value)}
-              className="w-full rounded-lg border-crisp border border-border bg-card text-base font-mono tabular-nums font-bold py-2.5 px-3 text-text focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+              className="w-full min-h-[44px] rounded-lg border-crisp border border-border bg-card text-base font-mono tabular-nums font-bold py-2.5 px-3 text-text focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
             />
           </div>
 
@@ -786,7 +791,7 @@ export const ShiftScreen: React.FC = () => {
               value={movementReason}
               onChange={(e) => setMovementReason(e.target.value)}
               placeholder={language === 'th' ? 'เช่น ส่งเงินเข้าเซฟระหว่างวัน, ซื้อของฉุกเฉิน...' : 'e.g. Midday safe drop, emergency purchase...'}
-              className="w-full rounded-lg border-crisp border border-border bg-card text-xs py-2.5 px-3 text-text focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+              className="w-full min-h-[44px] rounded-lg border-crisp border border-border bg-card text-base sm:text-xs py-2.5 px-3 text-text focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
             />
           </div>
 

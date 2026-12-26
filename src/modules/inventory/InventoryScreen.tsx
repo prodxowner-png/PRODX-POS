@@ -801,7 +801,7 @@ export const InventoryScreen: React.FC = () => {
   });
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6 bg-background text-text no-scrollbar">
+    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 lg:p-8 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8 space-y-5 sm:space-y-6 bg-background text-text no-scrollbar">
       {/* 1. Header & Navigation Tabs */}
       <div className="flex flex-col gap-3 pb-4 sm:pb-6 border-b border-border/50">
         <div className="min-w-0">
@@ -813,122 +813,129 @@ export const InventoryScreen: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 py-1">
-          <Button
-            id="btn-restock-needed-report-trigger"
-            variant="secondary"
-            size="sm"
-            onClick={() => setIsRestockReportModalOpen(true)}
-            leftIcon={<ClipboardList className="h-4 w-4 text-amber-500" />}
-            className={`font-bold relative cursor-pointer ${
-              inventoryMetrics.lowStockCount + inventoryMetrics.outOfStockCount > 0
-                ? 'border-amber-400 bg-amber-500/10 text-amber-900 dark:text-amber-200 hover:bg-amber-500/20'
-                : ''
-            }`}
-          >
-            <span>{language === 'th' ? 'รายงานสินค้าต้องสั่งเติม' : 'Restock Needed Report'}</span>
-            {inventoryMetrics.lowStockCount + inventoryMetrics.outOfStockCount > 0 && (
-              <span className="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums font-black bg-warning-subtle text-warning-text border border-warning/30 shadow-2xs">
-                {inventoryMetrics.lowStockCount + inventoryMetrics.outOfStockCount}
-              </span>
-            )}
-          </Button>
+        <div className="flex flex-col gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 overflow-x-auto overscroll-x-contain snap-x snap-proximity no-scrollbar py-1 sm:flex-wrap sm:overflow-visible">
+            <Button
+              id="btn-restock-needed-report-trigger"
+              variant="secondary"
+              size="sm"
+              onClick={() => setIsRestockReportModalOpen(true)}
+              leftIcon={<ClipboardList className="h-4 w-4 text-amber-500" />}
+              className={`min-h-[44px] whitespace-nowrap shrink-0 snap-start font-bold relative cursor-pointer ${
+                inventoryMetrics.lowStockCount + inventoryMetrics.outOfStockCount > 0
+                  ? 'border-amber-400 bg-amber-500/10 text-amber-900 dark:text-amber-200 hover:bg-amber-500/20'
+                  : ''
+              }`}
+            >
+              <span>{language === 'th' ? 'รายงานสินค้าต้องสั่งเติม' : 'Restock Needed Report'}</span>
+              {inventoryMetrics.lowStockCount + inventoryMetrics.outOfStockCount > 0 && (
+                <span className="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums font-black bg-warning-subtle text-warning-text border border-warning/30 shadow-2xs">
+                  {inventoryMetrics.lowStockCount + inventoryMetrics.outOfStockCount}
+                </span>
+              )}
+            </Button>
 
-          <Button
-            id="btn-inventory-ai-optimization-trigger"
-            variant="primary"
-            size="sm"
-            onClick={() => setIsAiOptimizationModalOpen(true)}
-            leftIcon={<Sparkles className="h-4 w-4 text-cta" />}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta font-bold"
-          >
-            {language === 'th' ? 'PRODX AI วางแผนสต็อก' : 'PRODX AI Stock Optimizer'}
-          </Button>
+            <Button
+              id="btn-inventory-ai-optimization-trigger"
+              variant="primary"
+              size="sm"
+              onClick={() => setIsAiOptimizationModalOpen(true)}
+              leftIcon={<Sparkles className="h-4 w-4 text-cta" />}
+              className="min-h-[44px] whitespace-nowrap shrink-0 snap-start bg-primary hover:bg-primary/90 text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta font-bold"
+            >
+              {language === 'th' ? 'PRODX AI วางแผนสต็อก' : 'PRODX AI Stock Optimizer'}
+            </Button>
 
-          <Button
-            id="btn-export-inventory-csv"
-            variant="secondary"
-            size="sm"
-            onClick={handleExportInventoryCsv}
-            leftIcon={<FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />}
-          >
-            {language === 'th' ? 'ส่งออก CSV' : 'Export CSV'}
-          </Button>
+            <Button
+              id="btn-export-inventory-csv"
+              variant="secondary"
+              size="sm"
+              onClick={handleExportInventoryCsv}
+              leftIcon={<FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />}
+              className="min-h-[44px] whitespace-nowrap shrink-0 snap-start"
+            >
+              {language === 'th' ? 'ส่งออก CSV' : 'Export CSV'}
+            </Button>
 
-          <Button
-            id="btn-bulk-upload-modal-trigger"
-            variant="secondary"
-            size="sm"
-            onClick={() => setIsBulkUploadModalOpen(true)}
-            leftIcon={<UploadCloud className="h-4 w-4 text-primary" />}
-          >
-            {language === 'th' ? 'นำเข้า/อัปเดตสต็อก (Bulk CSV)' : 'Bulk Import (CSV)'}
-          </Button>
+            <Button
+              id="btn-bulk-upload-modal-trigger"
+              variant="secondary"
+              size="sm"
+              onClick={() => setIsBulkUploadModalOpen(true)}
+              leftIcon={<UploadCloud className="h-4 w-4 text-primary" />}
+              className="min-h-[44px] whitespace-nowrap shrink-0 snap-start"
+            >
+              {language === 'th' ? 'นำเข้า/อัปเดตสต็อก (Bulk CSV)' : 'Bulk Import (CSV)'}
+            </Button>
 
-          <Button
-            id="btn-shelf-label-modal-trigger"
-            variant="secondary"
-            size="sm"
-            onClick={() => setIsShelfLabelModalOpen(true)}
-            leftIcon={<QrCode className="h-4 w-4 text-primary" />}
-          >
-            {language === 'th' ? 'พิมพ์ป้าย QR ชั้นวาง' : 'Shelf QR Tags'}
-          </Button>
+            <Button
+              id="btn-shelf-label-modal-trigger"
+              variant="secondary"
+              size="sm"
+              onClick={() => setIsShelfLabelModalOpen(true)}
+              leftIcon={<QrCode className="h-4 w-4 text-primary" />}
+              className="min-h-[44px] whitespace-nowrap shrink-0 snap-start"
+            >
+              {language === 'th' ? 'พิมพ์ป้าย QR ชั้นวาง' : 'Shelf QR Tags'}
+            </Button>
+          </div>
 
-          <Tabs
-            tabs={[
-              {
-                id: 'catalog',
-                label: language === 'th' ? 'แคตตาล็อกสินค้า' : 'Stock Catalog',
-                icon: <Boxes className="h-4 w-4" />,
-              },
-              {
-                id: 'ledger',
-                label: language === 'th' ? 'ประวัติความเคลื่อนไหว' : 'Audit Ledger',
-                icon: <History className="h-4 w-4" />,
-              },
-              {
-                id: 'restock',
-                label: language === 'th' ? 'แนะนำสั่งสินค้าอัจฉริยะ' : 'Smart Restock',
-                icon: <Sparkles className="h-4 w-4 text-amber-500" />,
-              },
-            ]}
-            activeTab={activeTab}
-            onChange={(tab) => setActiveTab(tab as 'catalog' | 'ledger' | 'restock')}
-          />
+          <div className="overflow-x-auto overscroll-x-contain snap-x snap-proximity no-scrollbar">
+            <Tabs
+              tabs={[
+                {
+                  id: 'catalog',
+                  label: language === 'th' ? 'แคตตาล็อกสินค้า' : 'Stock Catalog',
+                  icon: <Boxes className="h-4 w-4" />,
+                },
+                {
+                  id: 'ledger',
+                  label: language === 'th' ? 'ประวัติความเคลื่อนไหว' : 'Audit Ledger',
+                  icon: <History className="h-4 w-4" />,
+                },
+                {
+                  id: 'restock',
+                  label: language === 'th' ? 'แนะนำสั่งสินค้าอัจฉริยะ' : 'Smart Restock',
+                  icon: <Sparkles className="h-4 w-4 text-amber-500" />,
+                },
+              ]}
+              activeTab={activeTab}
+              onChange={(tab) => setActiveTab(tab as 'catalog' | 'ledger' | 'restock')}
+            />
+          </div>
         </div>
       </div>
 
-      {/* 2. Responsive Inventory KPI Grid (1-col on mobile, 2-col on sm, 3-col on md, 5-col on lg/xl/2xl) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+      {/* 2. Responsive Inventory KPI Grid (2-col on mobile/sm, 3-col on md, 5-col on lg/xl/2xl) */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
         {/* Metric 1: Total SKUs */}
-        <div className="p-4 rounded-2xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-xs font-semibold text-text/60 uppercase tracking-wider">
-            <span>{language === 'th' ? 'รายการสินค้าทั้งหมด' : 'Total Catalog'}</span>
-            <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
+        <div className="p-3 sm:p-4 rounded-2xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between min-w-0">
+          <div className="flex items-center justify-between gap-1.5 text-xs font-semibold text-text/60 uppercase tracking-wider">
+            <span className="truncate">{language === 'th' ? 'รายการสินค้าทั้งหมด' : 'Total Catalog'}</span>
+            <div className="p-1.5 rounded-lg bg-primary/10 text-primary shrink-0">
               <Layers className="h-4 w-4" />
             </div>
           </div>
-          <div className="mt-2 text-2xl font-black font-mono tabular-nums tracking-tight text-text">
+          <div className="mt-2 text-xl sm:text-2xl font-black font-mono tabular-nums tracking-tight text-text">
             {inventoryMetrics.totalSKUs} <span className="text-xs font-sans font-medium text-text/60">SKUs</span>
           </div>
-          <div className="mt-2 text-[11px] text-text/60">
+          <div className="mt-1.5 text-[11px] text-text/60">
             {language === 'th' ? 'ควบคุมสต็อกทุกสาขา' : 'Active active variants'}
           </div>
         </div>
 
         {/* Metric 2: In-Stock Good Standing */}
-        <div className="p-4 rounded-2xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-xs font-semibold text-text/60 uppercase tracking-wider">
-            <span>{language === 'th' ? 'สินค้าพร้อมขาย' : 'In Stock'}</span>
-            <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+        <div className="p-3 sm:p-4 rounded-2xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between min-w-0">
+          <div className="flex items-center justify-between gap-1.5 text-xs font-semibold text-text/60 uppercase tracking-wider">
+            <span className="truncate">{language === 'th' ? 'สินค้าพร้อมขาย' : 'In Stock'}</span>
+            <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
               <PackageCheck className="h-4 w-4" />
             </div>
           </div>
-          <div className="mt-2 text-2xl font-black font-mono tabular-nums tracking-tight text-emerald-600 dark:text-emerald-400">
+          <div className="mt-2 text-xl sm:text-2xl font-black font-mono tabular-nums tracking-tight text-emerald-600 dark:text-emerald-400">
             {inventoryMetrics.inStockCount}
           </div>
-          <div className="mt-2 text-[11px] text-text/60">
+          <div className="mt-1.5 text-[11px] text-text/60">
             {language === 'th' ? 'ระดับสต็อกปกติ' : 'Above reorder threshold'}
           </div>
         </div>
@@ -937,18 +944,18 @@ export const InventoryScreen: React.FC = () => {
         <div
           id="inventory-kpi-low-stock"
           onClick={() => setSelectedStockFilter(selectedStockFilter === 'low_stock' ? 'all' : 'low_stock')}
-          className={`p-4 rounded-2xl border transition-all cursor-pointer shadow-2xs flex flex-col justify-between group ${
+          className={`p-3 sm:p-4 rounded-2xl border transition-all cursor-pointer shadow-2xs flex flex-col justify-between group min-w-0 ${
             selectedStockFilter === 'low_stock'
               ? 'border-amber-500 bg-amber-500/10 ring-2 ring-amber-400/40'
               : 'border-border border-crisp bg-card hover:border-amber-400/60'
           }`}
           title={language === 'th' ? 'คลิกเพื่อกรองเฉพาะสินค้าสต็อกต่ำ' : 'Click to filter low stock items'}
         >
-          <div className="flex items-center justify-between text-xs font-semibold text-text/60 uppercase tracking-wider">
-            <span className="group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors font-bold">
+          <div className="flex items-center justify-between gap-1 text-xs font-semibold text-text/60 uppercase tracking-wider">
+            <span className="group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors font-bold truncate">
               {t.inventory.lowStock}
             </span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={(e) => {
@@ -956,62 +963,62 @@ export const InventoryScreen: React.FC = () => {
                   setIsThresholdModalOpen(true);
                 }}
                 aria-label={language === 'th' ? 'ตั้งค่าเกณฑ์แจ้งเตือนสต็อกต่ำ' : 'Configure Alert Threshold'}
-                className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-brand-text-secondary hover:text-amber-600 hover:bg-amber-500/10 transition-colors cursor-pointer"
+                className="min-h-[44px] min-w-[44px] -my-2 -mr-1 sm:my-0 sm:mr-0 flex items-center justify-center rounded-lg text-brand-text-secondary hover:text-amber-600 hover:bg-amber-500/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 title={language === 'th' ? 'ตั้งค่าเกณฑ์แจ้งเตือนสต็อกต่ำ' : 'Configure Alert Threshold'}
               >
                 <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
               </button>
-              <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-500">
+              <div className="hidden sm:flex p-1.5 rounded-lg bg-amber-500/10 text-amber-500">
                 <AlertTriangle className="h-4 w-4" />
               </div>
             </div>
           </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <div className="text-2xl font-black font-mono tabular-nums tracking-tight text-amber-500">
+          <div className="mt-2 flex items-baseline justify-between gap-1 flex-wrap">
+            <div className="text-xl sm:text-2xl font-black font-mono tabular-nums tracking-tight text-amber-500">
               {inventoryMetrics.lowStockCount}
             </div>
-            <span className="text-[10.5px] font-bold font-mono tabular-nums px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700/60">
+            <span className="text-[10px] font-bold font-mono tabular-nums px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700/60">
               ≤ {lowStockThreshold} {language === 'th' ? 'ชิ้น' : 'units'}
             </span>
           </div>
-          <div className="mt-2 text-[11px] text-text/60 flex items-center justify-between">
-            <span>{language === 'th' ? 'ถึงจุดเตือนสั่งซื้อ' : 'Needs replenishment'}</span>
-            <span className="text-amber-600 dark:text-amber-400 font-semibold group-hover:underline">
+          <div className="mt-1.5 text-[11px] text-text/60 flex items-center justify-between gap-1">
+            <span className="truncate">{language === 'th' ? 'ถึงจุดเตือนสั่งซื้อ' : 'Needs replenishment'}</span>
+            <span className="text-amber-600 dark:text-amber-400 font-semibold group-hover:underline shrink-0">
               {selectedStockFilter === 'low_stock'
                 ? (language === 'th' ? 'กำลังกรอง' : 'Filtering')
-                : (language === 'th' ? 'คลิกเพื่อกรอง' : 'Click to view')}
+                : (language === 'th' ? 'กรอง' : 'View')}
             </span>
           </div>
         </div>
 
         {/* Metric 4: Out of Stock Warning */}
-        <div className="p-4 rounded-2xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-xs font-semibold text-text/60 uppercase tracking-wider">
-            <span>{t.inventory.outOfStock}</span>
-            <div className="p-1.5 rounded-lg bg-rose-500/10 text-rose-500">
+        <div className="p-3 sm:p-4 rounded-2xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between min-w-0">
+          <div className="flex items-center justify-between gap-1.5 text-xs font-semibold text-text/60 uppercase tracking-wider">
+            <span className="truncate">{t.inventory.outOfStock}</span>
+            <div className="p-1.5 rounded-lg bg-rose-500/10 text-rose-500 shrink-0">
               <PackageX className="h-4 w-4" />
             </div>
           </div>
-          <div className="mt-2 text-2xl font-black font-mono tabular-nums tracking-tight text-rose-500">
+          <div className="mt-2 text-xl sm:text-2xl font-black font-mono tabular-nums tracking-tight text-rose-500">
             {inventoryMetrics.outOfStockCount}
           </div>
-          <div className="mt-2 text-[11px] text-text/60">
+          <div className="mt-1.5 text-[11px] text-text/60">
             {language === 'th' ? 'สินค้าหมดสต็อก' : 'Zero inventory balance'}
           </div>
         </div>
 
         {/* Metric 5: Total Inventory Valuation */}
-        <div className="p-4 rounded-2xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between sm:col-span-2 md:col-span-3 lg:col-span-1">
-          <div className="flex items-center justify-between text-xs font-semibold text-text/60 uppercase tracking-wider">
+        <div className="p-3.5 sm:p-4 rounded-2xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between col-span-2 md:col-span-3 lg:col-span-1 min-w-0">
+          <div className="flex items-center justify-between gap-1.5 text-xs font-semibold text-text/60 uppercase tracking-wider">
             <span>{language === 'th' ? 'มูลค่าสินค้าคงคลัง' : 'Asset Valuation'}</span>
-            <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
+            <div className="p-1.5 rounded-lg bg-primary/10 text-primary shrink-0">
               <DollarSign className="h-4 w-4" />
             </div>
           </div>
-          <div className="mt-2 text-2xl font-black font-mono tabular-nums tracking-tight text-text">
+          <div className="mt-2 text-xl sm:text-2xl font-black font-mono tabular-nums tracking-tight text-text">
             {formatMoney(inventoryMetrics.totalRetailValue)}
           </div>
-          <div className="mt-2 text-[11px] text-text/60 flex items-center justify-between">
+          <div className="mt-1.5 text-[11px] text-text/60 flex items-center justify-between">
             <span>{language === 'th' ? 'ต้นทุนรวม:' : 'Total Cost:'}</span>
             <span className="font-mono tabular-nums font-bold text-text/80">
               {formatMoney(inventoryMetrics.totalCostValue)}
@@ -1024,11 +1031,11 @@ export const InventoryScreen: React.FC = () => {
         <div className="space-y-4">
           {/* Low Stock Alert Threshold Customization & Highlighting Controls */}
           <div className="p-4 rounded-2xl bg-card border border-border border-crisp flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 shadow-2xs">
-            <div className="flex items-center gap-3">
+            <div className="flex items-start sm:items-center gap-3 min-w-0">
               <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-500 shrink-0">
                 <SlidersHorizontal className="h-4 w-4" />
               </div>
-              <div className="text-left">
+              <div className="text-left min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h4 className="font-bold text-sm text-text">
                     {language === 'th' ? 'กำหนดเกณฑ์แจ้งเตือนสต็อกต่ำ' : 'Configurable Low Stock Alert Threshold'}
@@ -1037,11 +1044,11 @@ export const InventoryScreen: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setSelectedStockFilter(selectedStockFilter === 'low_stock' ? 'all' : 'low_stock')}
-                      className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700/60 hover:bg-amber-200/80 dark:hover:bg-amber-800/60 transition-colors cursor-pointer shadow-2xs"
+                      className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700/60 hover:bg-amber-200/80 dark:hover:bg-amber-800/60 transition-colors cursor-pointer shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       title={language === 'th' ? 'คลิกเพื่อกรองเฉพาะสินค้าสต็อกต่ำ' : 'Click to filter low stock items'}
                     >
                       <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
-                      <span>{inventoryMetrics.lowStockCount} {language === 'th' ? 'รายการแตะเกณฑ์เตือน' : 'items at threshold'}</span>
+                      <span className="tabular-nums">{inventoryMetrics.lowStockCount} {language === 'th' ? 'รายการแตะเกณฑ์เตือน' : 'items at threshold'}</span>
                     </button>
                   )}
                 </div>
@@ -1061,7 +1068,7 @@ export const InventoryScreen: React.FC = () => {
                       type="button"
                       aria-pressed={lowStockThreshold === preset}
                       onClick={() => handleThresholdChange(preset)}
-                      className={`min-h-[36px] min-w-[36px] px-2.5 py-1 rounded-lg text-xs font-mono tabular-nums font-bold transition-all cursor-pointer ${
+                      className={`min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2.5 py-1 rounded-lg text-xs font-mono tabular-nums font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                         lowStockThreshold === preset
                           ? 'bg-warning-subtle text-warning-text border border-warning/30 shadow-2xs'
                           : 'bg-muted hover:bg-amber-500/10 text-text/70 hover:text-amber-600 border border-border border-crisp'
@@ -1081,9 +1088,9 @@ export const InventoryScreen: React.FC = () => {
                 type="button"
                 aria-pressed={isHighlightLowStockActive}
                 onClick={handleToggleHighlightLowStock}
-                className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                   isHighlightLowStockActive
-                    ? 'bg-cta hover:bg-cta-hover text-cta-text border-cta/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta shadow-2xs'
+                    ? 'bg-cta hover:bg-cta-hover text-cta-text border-cta/40 shadow-2xs'
                     : 'bg-muted border-border border-crisp text-text/70 hover:text-text'
                 }`}
                 title={language === 'th' ? 'เปิด/ปิดการไฮไลต์และป้ายเตือนสต็อกต่ำ' : 'Toggle visual warning badge and highlight'}
@@ -1108,7 +1115,7 @@ export const InventoryScreen: React.FC = () => {
                     type="button"
                     onClick={() => handleThresholdChange(Math.max(0, lowStockThreshold - 5))}
                     aria-label={language === 'th' ? 'ลดเกณฑ์แจ้งเตือน 5 ชิ้น' : 'Decrease threshold by 5 units'}
-                    className="min-h-[36px] min-w-[36px] px-2.5 text-text/60 hover:text-primary hover:bg-muted transition-all font-black rounded-lg cursor-pointer text-xs"
+                    className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2.5 text-text/60 hover:text-primary hover:bg-muted transition-all font-black rounded-lg cursor-pointer text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     title="-5 units"
                   >
                     -5
@@ -1126,13 +1133,13 @@ export const InventoryScreen: React.FC = () => {
                       const parsed = parseInt(e.target.value, 10);
                       handleThresholdChange(isNaN(parsed) ? 0 : parsed);
                     }}
-                    className="w-14 text-center font-mono tabular-nums font-black text-base sm:text-xs text-primary bg-transparent border-none focus:outline-none focus:ring-0 p-0"
+                    className="w-14 min-h-[44px] sm:min-h-[36px] text-center font-mono tabular-nums font-black text-base sm:text-xs text-primary bg-transparent border-none focus:outline-none focus:ring-0 p-0"
                   />
                   <button
                     type="button"
                     onClick={() => handleThresholdChange(lowStockThreshold + 5)}
                     aria-label={language === 'th' ? 'เพิ่มเกณฑ์แจ้งเตือน 5 ชิ้น' : 'Increase threshold by 5 units'}
-                    className="min-h-[36px] min-w-[36px] px-2.5 text-text/60 hover:text-primary hover:bg-muted transition-all font-black rounded-lg cursor-pointer text-xs"
+                    className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2.5 text-text/60 hover:text-primary hover:bg-muted transition-all font-black rounded-lg cursor-pointer text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     title="+5 units"
                   >
                     +5
@@ -1144,7 +1151,7 @@ export const InventoryScreen: React.FC = () => {
                   type="button"
                   onClick={() => setIsThresholdModalOpen(true)}
                   aria-label={language === 'th' ? 'เปิดหน้าต่างตั้งค่าเกณฑ์แจ้งเตือนละเอียด' : 'Open advanced threshold settings'}
-                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-muted hover:bg-amber-500/10 text-text/60 hover:text-amber-600 transition-colors border border-border border-crisp cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-muted hover:bg-amber-500/10 text-text/60 hover:text-amber-600 transition-colors border border-border border-crisp cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   title={language === 'th' ? 'เปิดหน้าต่างตั้งค่าละเอียด' : 'Open advanced threshold settings'}
                 >
                   <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
@@ -1197,7 +1204,7 @@ export const InventoryScreen: React.FC = () => {
                   size="sm"
                   variant="secondary"
                   onClick={() => setIsThresholdModalOpen(true)}
-                  className="text-xs bg-card hover:bg-muted text-text/80 border-border border-crisp font-semibold shrink-0 cursor-pointer flex items-center gap-1.5"
+                  className="min-h-[44px] text-xs bg-card hover:bg-muted text-text/80 border-border border-crisp font-semibold shrink-0 cursor-pointer flex items-center gap-1.5"
                 >
                   <SlidersHorizontal className="h-3.5 w-3.5 text-amber-500" />
                   <span>{language === 'th' ? 'ปรับเกณฑ์เตือน' : 'Set Threshold'}</span>
@@ -1207,7 +1214,7 @@ export const InventoryScreen: React.FC = () => {
                   size="sm"
                   variant="outline"
                   onClick={() => setSelectedStockFilter(selectedStockFilter === 'low_stock' ? 'all' : 'low_stock')}
-                  className="text-xs font-bold shrink-0 cursor-pointer bg-card/60 flex items-center gap-1.5"
+                  className="min-h-[44px] text-xs font-bold shrink-0 cursor-pointer bg-card/60 flex items-center gap-1.5"
                 >
                   <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
                   <span>
@@ -1242,7 +1249,7 @@ export const InventoryScreen: React.FC = () => {
                 size="sm"
                 variant="secondary"
                 onClick={() => setSelectedStockFilter('velocity_risk')}
-                className="text-xs bg-amber-500/20 hover:bg-amber-500/30 text-amber-900 dark:text-amber-200 border-amber-500/30 font-bold shrink-0 cursor-pointer"
+                className="min-h-[44px] text-xs bg-amber-500/20 hover:bg-amber-500/30 text-amber-900 dark:text-amber-200 border-amber-500/30 font-bold shrink-0 cursor-pointer"
               >
                 {language === 'th' ? 'ดูกรองรายการเสี่ยง' : 'View Velocity Risks'}
               </Button>
@@ -1270,8 +1277,9 @@ export const InventoryScreen: React.FC = () => {
                   playScannerSound('click');
                   setIsBarcodeLookupModalOpen(true);
                 }}
+                aria-label={language === 'th' ? 'ตรวจสอบระดับสต็อกด้วยเครื่องสแกนบาร์โค้ด' : 'Hardware Barcode Stock Lookup'}
                 title={language === 'th' ? 'ตรวจสอบระดับสต็อกด้วยเครื่องสแกนบาร์โค้ด' : 'Hardware Barcode Stock Lookup'}
-                className="h-10 px-3 rounded-xl border border-border border-crisp bg-card hover:bg-muted text-text/80 hover:text-primary transition-all flex items-center gap-2 text-xs font-bold shrink-0 cursor-pointer shadow-2xs"
+                className="min-h-[44px] min-w-[44px] px-3 rounded-xl border border-border border-crisp bg-card hover:bg-muted text-text/80 hover:text-primary transition-all flex items-center justify-center gap-2 text-xs font-bold shrink-0 cursor-pointer shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <div className="relative flex items-center justify-center">
                   <span
@@ -1284,7 +1292,7 @@ export const InventoryScreen: React.FC = () => {
                     }`}
                   />
                 </div>
-                <Barcode className="h-4 w-4 text-primary" />
+                <Barcode className="h-4 w-4 text-primary" aria-hidden="true" />
                 <span className="hidden sm:inline">
                   {language === 'th' ? 'ยิงเช็คสต็อก' : 'Scan & Lookup'}
                 </span>
@@ -1292,11 +1300,12 @@ export const InventoryScreen: React.FC = () => {
             </div>
 
             {/* Stock Status Filter Buttons */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto overscroll-x-contain snap-x snap-proximity no-scrollbar py-0.5">
               <button
                 type="button"
+                aria-pressed={selectedStockFilter === 'all'}
                 onClick={() => setSelectedStockFilter('all')}
-                className={`min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                className={`min-h-[44px] sm:min-h-[40px] snap-start px-3.5 py-2 rounded-xl text-xs font-bold tabular-nums transition-all cursor-pointer whitespace-nowrap ${
                   selectedStockFilter === 'all'
                     ? 'bg-primary text-primary-foreground shadow-2xs'
                     : 'bg-card border border-border border-crisp text-text/70 hover:text-text'
@@ -1307,8 +1316,9 @@ export const InventoryScreen: React.FC = () => {
 
               <button
                 type="button"
+                aria-pressed={selectedStockFilter === 'in_stock'}
                 onClick={() => setSelectedStockFilter('in_stock')}
-                className={`min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                className={`min-h-[44px] sm:min-h-[40px] snap-start px-3.5 py-2 rounded-xl text-xs font-bold tabular-nums transition-all cursor-pointer whitespace-nowrap ${
                   selectedStockFilter === 'in_stock'
                     ? 'bg-emerald-600 text-white shadow-2xs'
                     : 'bg-card border border-border border-crisp text-text/70 hover:text-text'
@@ -1319,8 +1329,9 @@ export const InventoryScreen: React.FC = () => {
 
               <button
                 type="button"
+                aria-pressed={selectedStockFilter === 'low_stock'}
                 onClick={() => setSelectedStockFilter('low_stock')}
-                className={`min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                className={`min-h-[44px] sm:min-h-[40px] snap-start px-3.5 py-2 rounded-xl text-xs font-bold tabular-nums transition-all cursor-pointer whitespace-nowrap ${
                   selectedStockFilter === 'low_stock'
                     ? 'bg-warning-subtle text-warning-text border border-warning/30 shadow-2xs'
                     : 'bg-card border border-border border-crisp text-text/70 hover:text-text'
@@ -1331,8 +1342,9 @@ export const InventoryScreen: React.FC = () => {
 
               <button
                 type="button"
+                aria-pressed={selectedStockFilter === 'out_of_stock'}
                 onClick={() => setSelectedStockFilter('out_of_stock')}
-                className={`min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                className={`min-h-[44px] sm:min-h-[40px] snap-start px-3.5 py-2 rounded-xl text-xs font-bold tabular-nums transition-all cursor-pointer whitespace-nowrap ${
                   selectedStockFilter === 'out_of_stock'
                     ? 'bg-rose-600 text-white shadow-2xs'
                     : 'bg-card border border-border border-crisp text-text/70 hover:text-text'
@@ -1343,14 +1355,15 @@ export const InventoryScreen: React.FC = () => {
 
               <button
                 type="button"
+                aria-pressed={selectedStockFilter === 'velocity_risk'}
                 onClick={() => setSelectedStockFilter('velocity_risk')}
-                className={`min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                className={`min-h-[44px] sm:min-h-[40px] snap-start px-3.5 py-2 rounded-xl text-xs font-bold tabular-nums transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                   selectedStockFilter === 'velocity_risk'
                     ? 'bg-warning-subtle text-warning-text border border-warning/30 shadow-2xs'
                     : 'bg-card border border-border border-crisp text-amber-600 dark:text-amber-400 hover:text-text'
                 }`}
               >
-                <TrendingUp className="h-3.5 w-3.5" />
+                <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{language === 'th' ? '⚡ เสี่ยงสต็อกหมด' : '⚡ Velocity Risk'} ({velocityRiskCount})</span>
               </button>
             </div>
@@ -1359,6 +1372,7 @@ export const InventoryScreen: React.FC = () => {
             <div className="flex items-center gap-1 p-1 bg-card rounded-xl border border-border border-crisp shrink-0 self-end md:self-auto">
               <button
                 type="button"
+                aria-pressed={viewMode === 'grid'}
                 onClick={() => setViewMode('grid')}
                 className={`min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 p-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                   viewMode === 'grid'
@@ -1367,12 +1381,13 @@ export const InventoryScreen: React.FC = () => {
                 }`}
                 title="Grid View"
               >
-                <LayoutGrid className="h-4 w-4" />
+                <LayoutGrid className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden sm:inline">{language === 'th' ? 'การ์ด' : 'Grid'}</span>
               </button>
 
               <button
                 type="button"
+                aria-pressed={viewMode === 'table'}
                 onClick={() => setViewMode('table')}
                 className={`min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 p-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                   viewMode === 'table'
@@ -1381,18 +1396,19 @@ export const InventoryScreen: React.FC = () => {
                 }`}
                 title="Table View"
               >
-                <List className="h-4 w-4" />
+                <List className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden sm:inline">{language === 'th' ? 'ตาราง' : 'Table'}</span>
               </button>
             </div>
           </div>
 
           {/* Category Filter Pills (Responsive Wrap) */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <div className="flex items-center gap-1.5 overflow-x-auto overscroll-x-contain snap-x snap-proximity no-scrollbar pb-1">
             <button
               type="button"
+              aria-pressed={selectedCategory === 'all'}
               onClick={() => setSelectedCategory('all')}
-              className={`min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+              className={`min-h-[44px] sm:min-h-[38px] snap-start px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                 selectedCategory === 'all'
                   ? 'bg-primary text-primary-foreground shadow-2xs'
                   : 'bg-card/80 border border-border border-crisp text-text/70 hover:bg-background'
@@ -1407,8 +1423,9 @@ export const InventoryScreen: React.FC = () => {
                 <button
                   key={cat.id}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => setSelectedCategory(cat.id)}
-                  className={`min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                  className={`min-h-[44px] sm:min-h-[38px] snap-start px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                     isSelected
                       ? 'bg-primary text-primary-foreground shadow-2xs'
                       : 'bg-card/80 border border-border border-crisp text-text/70 hover:bg-background'
@@ -1611,7 +1628,7 @@ export const InventoryScreen: React.FC = () => {
                       )}
 
                       {/* Stock Progress Meter */}
-                      <div className="mt-3 pt-2.5 border-t border-border border-crisp space-y-1.5">
+                      <div className="mt-3 pt-2.5 border-t border-border space-y-1.5">
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-text/60 text-[11px]">
                             {t.inventory.stockStatus}
@@ -1669,7 +1686,7 @@ export const InventoryScreen: React.FC = () => {
                     </div>
 
                     {/* Bottom Pricing & Adjust Action Button */}
-                    <div className="mt-3.5 pt-3 border-t border-border border-crisp flex items-center justify-between gap-2">
+                    <div className="mt-3.5 pt-3 border-t border-border flex items-center justify-between gap-2">
                       <div>
                         <div className="text-[10px] text-text/60">{t.inventory.retailPrice}</div>
                         <div className="text-sm font-bold font-mono tabular-nums text-primary">
@@ -1682,7 +1699,7 @@ export const InventoryScreen: React.FC = () => {
                         size="sm"
                         onClick={() => handleOpenAdjust(p)}
                         leftIcon={<PlusCircle className="h-3.5 w-3.5 text-primary" />}
-                        className="text-xs"
+                        className="text-xs min-h-[44px] sm:min-h-[36px]"
                       >
                         {t.inventory.adjustStock}
                       </Button>
@@ -1696,11 +1713,16 @@ export const InventoryScreen: React.FC = () => {
             /* RESPONSIVE TABLE VIEW                                            */
             /* ================================================================ */
             <Card>
-              <div className="w-full overflow-x-auto rounded-lg border border-border bg-card">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label={language === 'th' ? 'ตารางรายการสินค้าคงคลัง' : 'Inventory catalog table'}
+                className="w-full overflow-x-auto overscroll-x-contain rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+              >
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="border-b border-border border-crisp text-text/60 bg-background font-medium">
-                      <th className="py-3.5 px-5">
+                    <tr className="border-b border-border text-text/60 bg-background font-medium">
+                      <th scope="col" className="py-3.5 px-5">
                         <div className="flex items-center gap-2.5">
                           <input
                             type="checkbox"
@@ -1711,14 +1733,14 @@ export const InventoryScreen: React.FC = () => {
                           <span>{t.inventory.sku} / Barcode</span>
                         </div>
                       </th>
-                      <th className="py-3.5 px-4">{t.inventory.productName}</th>
-                      <th className="py-3.5 px-4">{t.inventory.retailPrice}</th>
-                      <th className="py-3.5 px-4">{t.inventory.costPrice}</th>
-                      <th className="py-3.5 px-4">{t.inventory.margin}</th>
-                      <th className="py-3.5 px-4">{t.inventory.stockStatus}</th>
-                      <th className="py-3.5 px-4">{t.inventory.minAlert}</th>
-                      <th className="py-3.5 px-4">{language === 'th' ? 'ความเร็วขาย / คาดการณ์' : 'Velocity & Horizon'}</th>
-                      <th className="py-3.5 px-5 text-right">{language === 'th' ? 'จัดการ' : 'Actions'}</th>
+                      <th scope="col" className="py-3.5 px-4">{t.inventory.productName}</th>
+                      <th scope="col" className="py-3.5 px-4">{t.inventory.retailPrice}</th>
+                      <th scope="col" className="py-3.5 px-4">{t.inventory.costPrice}</th>
+                      <th scope="col" className="py-3.5 px-4">{t.inventory.margin}</th>
+                      <th scope="col" className="py-3.5 px-4">{t.inventory.stockStatus}</th>
+                      <th scope="col" className="py-3.5 px-4">{t.inventory.minAlert}</th>
+                      <th scope="col" className="py-3.5 px-4">{language === 'th' ? 'ความเร็วขาย / คาดการณ์' : 'Velocity & Horizon'}</th>
+                      <th scope="col" className="py-3.5 px-5 text-right">{language === 'th' ? 'จัดการ' : 'Actions'}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -1908,16 +1930,21 @@ export const InventoryScreen: React.FC = () => {
           </div>
 
           {/* Desktop Table View */}
-          <div className="hidden lg:block w-full overflow-x-auto rounded-lg border border-border bg-card">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label={language === 'th' ? 'ตารางประวัติการเคลื่อนไหวสต็อก' : 'Stock ledger table'}
+            className="hidden lg:block w-full overflow-x-auto overscroll-x-contain rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+          >
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-border border-crisp text-text/60 bg-background font-medium">
-                  <th className="py-3.5 px-5">{t.audit.timestamp}</th>
-                  <th className="py-3.5 px-4">{language === 'th' ? 'สินค้า' : 'Product'}</th>
-                  <th className="py-3.5 px-4">{language === 'th' ? 'ประเภทการเคลื่อนไหว' : 'Movement Reason'}</th>
-                  <th className="py-3.5 px-4">{language === 'th' ? 'เลขอ้างอิง' : 'Reference #'}</th>
-                  <th className="py-3.5 px-4">{language === 'th' ? 'จำนวนที่ปรับ' : 'Qty Delta'}</th>
-                  <th className="py-3.5 px-5 text-right">{language === 'th' ? 'ยอดคงเหลือใหม่' : 'Resulting Stock'}</th>
+                <tr className="border-b border-border text-text/60 bg-background font-medium">
+                  <th scope="col" className="py-3.5 px-5">{t.audit.timestamp}</th>
+                  <th scope="col" className="py-3.5 px-4">{language === 'th' ? 'สินค้า' : 'Product'}</th>
+                  <th scope="col" className="py-3.5 px-4">{language === 'th' ? 'ประเภทการเคลื่อนไหว' : 'Movement Reason'}</th>
+                  <th scope="col" className="py-3.5 px-4">{language === 'th' ? 'เลขอ้างอิง' : 'Reference #'}</th>
+                  <th scope="col" className="py-3.5 px-4">{language === 'th' ? 'จำนวนที่ปรับ' : 'Qty Delta'}</th>
+                  <th scope="col" className="py-3.5 px-5 text-right">{language === 'th' ? 'ยอดคงเหลือใหม่' : 'Resulting Stock'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-200/80 dark:divide-white/5 font-mono tabular-nums">
@@ -2033,7 +2060,7 @@ export const InventoryScreen: React.FC = () => {
 
           <Card>
             <CardHeader>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between w-full">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
                 <div>
                   <h3 className="text-sm sm:text-base font-bold text-text flex items-center gap-2">
                     <Sparkles className="h-4 w-4 text-amber-500" />
@@ -2052,7 +2079,7 @@ export const InventoryScreen: React.FC = () => {
                     size="sm"
                     onClick={() => setIsRestockReportModalOpen(true)}
                     leftIcon={<FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />}
-                    className="text-xs font-bold cursor-pointer"
+                    className="text-xs font-bold cursor-pointer min-h-[44px] sm:min-h-[36px]"
                   >
                     {language === 'th' ? 'เปิดรายงาน Restock Report' : 'Open Restock Report'}
                   </Button>
@@ -2065,6 +2092,7 @@ export const InventoryScreen: React.FC = () => {
                       isLoading={isSubmittingRestock}
                       onClick={handleExecuteRestock}
                       leftIcon={<RefreshCw className="h-4 w-4" />}
+                      className="min-h-[44px] sm:min-h-[36px]"
                     >
                       {language === 'th'
                         ? `อนุมัติการเติมสต็อก (${selectedRestockIds.length} รายการ)`
@@ -2140,7 +2168,7 @@ export const InventoryScreen: React.FC = () => {
                             {item.vInfo.adsv}/day
                           </span>
                         </div>
-                        <div className="col-span-2 pt-1 border-t border-border border-crisp mt-1 flex items-center justify-between">
+                        <div className="col-span-2 pt-1.5 border-t border-border mt-1 flex items-center justify-between">
                           <span className="text-brand-text-secondary font-semibold">{language === 'th' ? 'ความเร่งด่วน:' : 'Alert Status:'}</span>
                           <span className={`font-bold ${
                             item.isOutOfStock ? 'text-rose-500' : 'text-amber-500'
@@ -2156,14 +2184,15 @@ export const InventoryScreen: React.FC = () => {
                         <span className="text-[10px] font-bold text-text/60">
                           {language === 'th' ? 'จำนวนสั่งซื้อที่แนะนำ:' : 'Order Quantity:'}
                         </span>
-                        <div className="flex items-center gap-1.5 bg-card border border-border border-crisp rounded-xl px-1.5 py-1">
+                        <div className="flex items-center gap-1 bg-card border border-border border-crisp rounded-xl p-1">
                           <button
                             type="button"
+                            aria-label={language === 'th' ? `ลดจำนวนสั่งซื้อ ${p.name}` : `Decrease order quantity for ${p.name}`}
                             onClick={() => {
                               const nextVal = Math.max(0, qty - 5);
                               setRestockQuantities((prev) => ({ ...prev, [p.id]: nextVal }));
                             }}
-                            className="min-w-[36px] min-h-[36px] w-9 h-9 rounded-lg bg-background text-brand-text-secondary hover:text-text flex items-center justify-center text-sm font-black cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+                            className="min-w-[44px] min-h-[44px] rounded-lg bg-background text-brand-text-secondary hover:text-text flex items-center justify-center text-base font-black cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
                           >
                             -
                           </button>
@@ -2171,20 +2200,22 @@ export const InventoryScreen: React.FC = () => {
                             type="number"
                             inputMode="numeric"
                             min="0"
+                            aria-label={language === 'th' ? `จำนวนสั่งซื้อ ${p.name}` : `Order quantity for ${p.name}`}
                             value={qty}
                             onChange={(e) => {
                               const val = parseInt(e.target.value, 10);
                               setRestockQuantities((prev) => ({ ...prev, [p.id]: isNaN(val) ? 0 : val }));
                             }}
-                            className="w-10 text-center font-mono tabular-nums font-bold text-xs text-primary bg-transparent border-none p-0 focus:outline-none focus:ring-0"
+                            className="w-12 min-h-[44px] text-center font-mono tabular-nums font-bold text-base sm:text-xs text-primary bg-transparent border-none p-0 focus:outline-none focus:ring-0"
                           />
                           <button
                             type="button"
+                            aria-label={language === 'th' ? `เพิ่มจำนวนสั่งซื้อ ${p.name}` : `Increase order quantity for ${p.name}`}
                             onClick={() => {
                               const nextVal = qty + 5;
                               setRestockQuantities((prev) => ({ ...prev, [p.id]: nextVal }));
                             }}
-                            className="min-w-[36px] min-h-[36px] w-9 h-9 rounded-lg bg-background text-brand-text-secondary hover:text-text flex items-center justify-center text-sm font-black cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+                            className="min-w-[44px] min-h-[44px] rounded-lg bg-background text-brand-text-secondary hover:text-text flex items-center justify-center text-base font-black cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
                           >
                             +
                           </button>
@@ -2197,11 +2228,16 @@ export const InventoryScreen: React.FC = () => {
             </div>
 
             {/* Desktop View: Restock Table */}
-            <div className="hidden lg:block w-full overflow-x-auto rounded-lg border border-border bg-card">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label={language === 'th' ? 'ตารางรายการเติมสต็อกแนะนำ' : 'Smart restock suggestions table'}
+              className="hidden lg:block w-full overflow-x-auto overscroll-x-contain rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+            >
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-border border-crisp text-text/60 bg-background font-medium">
-                    <th className="py-3.5 px-5 w-12">
+                  <tr className="border-b border-border text-text/60 bg-background font-medium">
+                    <th scope="col" className="py-3.5 px-5 w-12">
                       <input
                         type="checkbox"
                         checked={restockSuggestions.length > 0 && selectedRestockIds.length === restockSuggestions.length}
@@ -2215,12 +2251,12 @@ export const InventoryScreen: React.FC = () => {
                         className="rounded border-border text-primary focus:ring-primary h-4 w-4 cursor-pointer"
                       />
                     </th>
-                    <th className="py-3.5 px-4">{language === 'th' ? 'รหัส / รายละเอียดสินค้า' : 'SKU & Product Details'}</th>
-                    <th className="py-3.5 px-4 text-center">{language === 'th' ? 'ระดับสต็อกปัจจุบัน' : 'Current Stock'}</th>
-                    <th className="py-3.5 px-4 text-center">{language === 'th' ? 'ยอดขายรวม (ประวัติ)' : 'Total Historical Sales'}</th>
-                    <th className="py-3.5 px-4 text-center">{language === 'th' ? 'ความเร็วการขาย (ADSV)' : 'Sales Velocity (ADSV)'}</th>
-                    <th className="py-3.5 px-4 text-center">{language === 'th' ? 'เกณฑ์ปลอดภัยคงเหลือ' : 'Safety Alert Status'}</th>
-                    <th className="py-3.5 px-5 text-right w-44">{language === 'th' ? 'จำนวนสั่งซื้อแนะนำ' : 'Smart Suggest Quantity'}</th>
+                    <th scope="col" className="py-3.5 px-4">{language === 'th' ? 'รหัส / รายละเอียดสินค้า' : 'SKU & Product Details'}</th>
+                    <th scope="col" className="py-3.5 px-4 text-center">{language === 'th' ? 'ระดับสต็อกปัจจุบัน' : 'Current Stock'}</th>
+                    <th scope="col" className="py-3.5 px-4 text-center">{language === 'th' ? 'ยอดขายรวม (ประวัติ)' : 'Total Historical Sales'}</th>
+                    <th scope="col" className="py-3.5 px-4 text-center">{language === 'th' ? 'ความเร็วการขาย (ADSV)' : 'Sales Velocity (ADSV)'}</th>
+                    <th scope="col" className="py-3.5 px-4 text-center">{language === 'th' ? 'เกณฑ์ปลอดภัยคงเหลือ' : 'Safety Alert Status'}</th>
+                    <th scope="col" className="py-3.5 px-5 text-right w-44">{language === 'th' ? 'จำนวนสั่งซื้อแนะนำ' : 'Smart Suggest Quantity'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">

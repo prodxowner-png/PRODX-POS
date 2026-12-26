@@ -68,23 +68,23 @@ export const PWAInstallCard: React.FC<{ className?: string }> = ({ className = '
   };
 
   return (
-    <div className={`p-6 rounded-3xl bg-card border border-border shadow-sm space-y-4 ${className}`}>
+    <div className={`p-4 sm:p-6 rounded-3xl bg-card border border-border shadow-sm space-y-4 overflow-hidden ${className}`}>
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 min-w-0">
+        <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1 w-full">
           <div className="w-11 h-11 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
             {getDeviceIcon()}
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="font-bold text-base text-text">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <h3 className="font-bold text-base text-text break-words">
                 {language === 'th' ? 'ติดตั้งแอปพลิเคชัน (PWA Install)' : 'Install PRODX-POS App (PWA)'}
               </h3>
-              <Badge variant="primary" size="sm">
+              <Badge variant="primary" size="sm" className="max-w-full whitespace-normal sm:whitespace-nowrap">
                 {getDeviceLabel()}
               </Badge>
             </div>
-            <p className="text-xs text-text-muted mt-0.5">
+            <p className="text-xs text-text-muted mt-0.5 break-words">
               {language === 'th'
                 ? 'ติดตั้งเป็นแอปเพื่อการทำงานแบบออฟไลน์ 100% เร็วกว่า ไร้แถบเบราว์เซอร์ และทำงานเหมือนแอปพื้นเมือง'
                 : 'Install as a standalone native-like app for zero-latency offline performance and full-screen experience.'}
@@ -93,10 +93,10 @@ export const PWAInstallCard: React.FC<{ className?: string }> = ({ className = '
         </div>
 
         {/* Action Button */}
-        <div>
+        <div className="w-full sm:w-auto shrink-0">
           {isInstalled ? (
-            <div className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-semibold">
-              <CheckCircle2 className="w-4 h-4" />
+            <div className="min-h-[44px] flex items-center justify-center sm:justify-start gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-semibold">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{language === 'th' ? 'ติดตั้งแอปแล้ว' : 'App Installed'}</span>
             </div>
           ) : (
@@ -104,10 +104,10 @@ export const PWAInstallCard: React.FC<{ className?: string }> = ({ className = '
               onClick={handleInstallClick}
               isLoading={isInstalling}
               variant="primary"
-              className="px-5 py-2.5 rounded-xl font-bold text-sm shadow-md flex items-center gap-2 cursor-pointer"
+              className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl font-bold text-sm shadow-md flex items-center justify-center gap-2 cursor-pointer"
               aria-label="Install PRODX POS"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-4 h-4 shrink-0" />
               {language === 'th' ? 'ติดตั้ง PRODX POS' : 'Install PRODX POS'}
             </Button>
           )}
