@@ -25,3 +25,24 @@ test('Vercel API entrypoint retrieves runtime OIDC using the supported helper', 
   assert.doesNotMatch(apiEntry, /x-vercel-oidc-token/i);
   assert.doesNotMatch(apiEntry, /process\.env\.VERCEL_OIDC_TOKEN/);
 });
+
+test('Vercel API entrypoint separates liveness from startup and tags OIDC failures via bundled helpers', () => {
+  assert.match(apiEntry, /createVercelApiHandler/);
+  assert.match(apiEntry, /tagStartupError\(error,\s*['"]oidc_token['"],\s*['"]OIDC_TOKEN_FETCH_FAILED['"]\)/);
+  assert.match(
+    productionEntry,
+    /export \{ createVercelApiHandler, tagStartupError \} from ['"]\.\/http\/vercel-handler\.ts['"]/,
+  );
+  assert.match(bundleDeclaration, /export declare const createVercelApiHandler:/);
+  assert.match(bundleDeclaration, /export declare const tagStartupError:/);
+});
+test('production app startup gates route composition on the PostgreSQL schema contract', () => {
+  assert.match(
+    productionEntry,
+    /const pool = await createProductionPostgresPool\(\{\}, options\.vercelOidcToken\);\s*try \{[\s\S]*?await assertPostgresReady\(pool\);[\s\S]*?const sql = asSqlExecutor\(pool\);[\s\S]*?const app = createApp\(\{/,
+  );
+  assert.match(
+    productionEntry,
+    /catch \(error: unknown\) \{\s*await pool\.end\(\)\.catch\(\(\) => \{\}\);\s*throw error;/,
+  );
+});

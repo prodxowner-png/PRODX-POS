@@ -36,6 +36,7 @@ import { installAIHttpRoute } from './ai/http-route.ts';
 import { logger, safeErrorDiagnostic } from './observability/logger.ts';
 import { installGracefulShutdown } from './observability/shutdown.ts';
 export { createRetryableInitialization } from './http/retryable-initialization.ts';
+export { createVercelApiHandler, tagStartupError } from './http/vercel-handler.ts';
 export { logger, safeErrorDiagnostic };
 
 export type ProductionAppOptions = {
@@ -45,70 +46,79 @@ export type ProductionAppOptions = {
 
 export const createProductionApp = async (options: ProductionAppOptions = {}) => {
   const pool = await createProductionPostgresPool({}, options.vercelOidcToken);
-  const sql = asSqlExecutor(pool);
-  const transactions = createTransactionalPostgresExecutor(pool);
-  // Authentication bootstrap remains a separate pre-principal boundary. All
-  // post-auth authorization and AI data queries use the request-scoped executor.
-  const requestScopedSql = {
-    async query<T extends Record<string, unknown>>(statement: string, parameters: readonly unknown[] = []): Promise<readonly T[]> {
-      const result = await transactions.query<T & QueryResultRow>(statement, parameters);
-      return result.rows;
-    },
-  };
-  const sessions = createPostgresAuthentication(sql, options.checkCompromisedPassword);
-  const authorize = createPostgresAuthorization(requestScopedSql);
-  const aiGateway = createAIGatewayService(requestScopedSql, authorize);
+  try {
+    // PostgreSQL schema, privileges, FORCE RLS, and append-only audit invariants
+    // must be valid before any business route is composed or exposed.
+    await assertPostgresReady(pool);
 
-  const app = createApp({
-    readinessCheck: async () => {
-      // PostgreSQL is the authoritative transactional store for POS readiness.
-      // A secondary service must never make the POS ready when PostgreSQL is unavailable.
-      await assertPostgresReady(pool);
-    },
-    configurePublicRoutes: (configuredApp) => {
-      registerAuthRoutes(configuredApp, requestScopedSql, sessions, {
-        // Do not expose ordinary Supabase session exchange until the explicit production rollout gate is enabled.
-        supabaseSessionEnabled: process.env.SUPABASE_POS_AUTH_ENABLED === 'true',
-        firstTenantBootstrap: {
-          repository: createPostgresFirstTenantBootstrapRepository(requestScopedSql),
-          config: readFirstTenantBootstrapConfig(process.env),
-        },
-      });
-      registerPaymentWebhookRoute(configuredApp, transactions);
-      registerWebAuthnRoutes(configuredApp, requestScopedSql, sessions);
-      registerPublicInfrastructureRoutes(configuredApp, pool);
-    },
-    authenticateRequest: async (request) => {
-      const header = request.header('authorization');
-      if (!header?.startsWith('Bearer ')) return null;
-      return sessions.authenticateBearer(header.slice('Bearer '.length).trim());
-    },
-    authorizeRequest: authorize,
-    configureRoutes: (configuredApp) => {
-      registerAuditRoute(configuredApp, transactions);
-      registerTasksRoute(configuredApp, transactions);
-      registerShiftRoute(configuredApp, transactions);
-      registerTimeclockRoute(configuredApp, transactions);
-      registerCheckoutRoute(configuredApp, transactions);
-      registerRefundRoute(configuredApp, transactions);
-      registerCatalogRoute(configuredApp, transactions);
-      registerCatalogImportRoute(configuredApp, transactions);
-      registerCatalogPricingRoute(configuredApp, transactions);
-      registerPaymentLifecycleRoute(configuredApp, transactions);
-      registerSyncRoute(configuredApp, transactions);
-      registerSupervisorAuthorizationRoute(configuredApp, transactions);
-      registerDiscountPolicyRoute(configuredApp, transactions);
-      registerOrderReadRoute(configuredApp, transactions);
-      registerVoidRoute(configuredApp, transactions);
-      registerInventoryAdjustmentRoute(configuredApp, transactions);
-      registerInfrastructureRoutes(configuredApp, pool);
-      const aiRouter = express.Router();
-      installAIHttpRoute(aiRouter, { gateway: aiGateway });
-      configuredApp.use('/api/v1/ai', aiRouter);
-    },
-  });
+    const sql = asSqlExecutor(pool);
+    const transactions = createTransactionalPostgresExecutor(pool);
+    // Authentication bootstrap remains a separate pre-principal boundary. All
+    // post-auth authorization and AI data queries use the request-scoped executor.
+    const requestScopedSql = {
+      async query<T extends Record<string, unknown>>(statement: string, parameters: readonly unknown[] = []): Promise<readonly T[]> {
+        const result = await transactions.query<T & QueryResultRow>(statement, parameters);
+        return result.rows;
+      },
+    };
+    const sessions = createPostgresAuthentication(sql, options.checkCompromisedPassword);
+    const authorize = createPostgresAuthorization(requestScopedSql);
+    const aiGateway = createAIGatewayService(requestScopedSql, authorize);
 
-  return { app, pool };
+    const app = createApp({
+      readinessCheck: async () => {
+        // PostgreSQL is the authoritative transactional store for POS readiness.
+        // A secondary service must never make the POS ready when PostgreSQL is unavailable.
+        await assertPostgresReady(pool);
+      },
+      configurePublicRoutes: (configuredApp) => {
+        registerAuthRoutes(configuredApp, requestScopedSql, sessions, {
+          // Do not expose ordinary Supabase session exchange until the explicit production rollout gate is enabled.
+          supabaseSessionEnabled: process.env.SUPABASE_POS_AUTH_ENABLED === 'true',
+          firstTenantBootstrap: {
+            repository: createPostgresFirstTenantBootstrapRepository(requestScopedSql),
+            config: readFirstTenantBootstrapConfig(process.env),
+          },
+        });
+        registerPaymentWebhookRoute(configuredApp, transactions);
+        registerWebAuthnRoutes(configuredApp, requestScopedSql, sessions);
+        registerPublicInfrastructureRoutes(configuredApp, pool);
+      },
+      authenticateRequest: async (request) => {
+        const header = request.header('authorization');
+        if (!header?.startsWith('Bearer ')) return null;
+        return sessions.authenticateBearer(header.slice('Bearer '.length).trim());
+      },
+      authorizeRequest: authorize,
+      configureRoutes: (configuredApp) => {
+        registerAuditRoute(configuredApp, transactions);
+        registerTasksRoute(configuredApp, transactions);
+        registerShiftRoute(configuredApp, transactions);
+        registerTimeclockRoute(configuredApp, transactions);
+        registerCheckoutRoute(configuredApp, transactions);
+        registerRefundRoute(configuredApp, transactions);
+        registerCatalogRoute(configuredApp, transactions);
+        registerCatalogImportRoute(configuredApp, transactions);
+        registerCatalogPricingRoute(configuredApp, transactions);
+        registerPaymentLifecycleRoute(configuredApp, transactions);
+        registerSyncRoute(configuredApp, transactions);
+        registerSupervisorAuthorizationRoute(configuredApp, transactions);
+        registerDiscountPolicyRoute(configuredApp, transactions);
+        registerOrderReadRoute(configuredApp, transactions);
+        registerVoidRoute(configuredApp, transactions);
+        registerInventoryAdjustmentRoute(configuredApp, transactions);
+        registerInfrastructureRoutes(configuredApp, pool);
+        const aiRouter = express.Router();
+        installAIHttpRoute(aiRouter, { gateway: aiGateway });
+        configuredApp.use('/api/v1/ai', aiRouter);
+      },
+    });
+
+    return { app, pool };
+  } catch (error: unknown) {
+    await pool.end().catch(() => {});
+    throw error;
+  }
 };
 
 export const startProductionServer = async (): Promise<void> => {
