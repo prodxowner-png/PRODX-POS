@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
@@ -50,6 +50,7 @@ export const PosScreen: React.FC = () => {
   const { t, language } = useLanguage();
   const { setSubLevels } = useBreadcrumb();
   const { playClick, playSuccess, playWarning, playCriticalAlert } = useSound();
+  const prefersReducedMotion = useReducedMotion();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -412,7 +413,7 @@ export const PosScreen: React.FC = () => {
   return (
     <div
       data-layout-mode="pos-adaptive-grid"
-      className="flex-1 grid grid-cols-1 grid-rows-[auto_minmax(0,1fr)] tablet-landscape:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_330px] xl:grid-cols-[minmax(0,62%)_minmax(380px,38%)] h-full w-full min-h-0 min-w-0 overflow-hidden [@media(max-height:460px)]:flex [@media(max-height:460px)]:flex-col [@media(max-height:460px)]:overflow-y-auto bg-background"
+      className="flex-1 grid grid-cols-1 grid-rows-[auto_minmax(0,1fr)] tablet-landscape:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_330px] xl:grid-cols-[minmax(0,62%)_minmax(380px,38%)] h-full max-h-[100dvh] [@media(max-height:460px)]:max-h-none w-full min-h-0 min-w-0 overflow-hidden [@media(max-height:460px)]:flex [@media(max-height:460px)]:flex-col [@media(max-height:460px)]:overflow-y-auto bg-brand-bg"
     >
       {/* ========================================================================= */}
       {/* GRID AREA 1: POS Controls, Barcode Scanner & Category Toolbar             */}
@@ -420,35 +421,35 @@ export const PosScreen: React.FC = () => {
       {/* ========================================================================= */}
       <section
         aria-label="POS Controls and Category Filters"
-        className="col-start-1 row-start-1 h-auto flex flex-col shrink-0 border-b border-crisp border-border bg-card shadow-2xs z-20 min-w-0"
+        className="col-start-1 row-start-1 h-auto flex flex-col shrink-0 border-b border-brand-border bg-brand-surface shadow-2xs z-20 min-w-0"
       >
         {/* Short-Landscape Mode Switcher (Catalog vs Cart) — portrait uses PosMobileSwipeDrawer bottom tabs */}
-        <div className="hidden [@media(max-height:460px)]:grid lg:hidden px-3 pt-2 pb-1.5 bg-card border-b border-border/60 grid-cols-2 gap-2 shrink-0">
+        <div className="hidden [@media(max-height:460px)]:grid lg:hidden px-3 pt-2 pb-1.5 bg-brand-surface border-b border-brand-border/60 grid-cols-2 gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setMobileTab('catalog')}
-            className={`min-h-[44px] px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            className={`min-h-[44px] px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
               mobileTab === 'catalog'
                 ? 'bg-primary text-primary-foreground shadow-2xs'
-                : 'bg-background text-text/70 hover:text-text border border-border'
+                : 'bg-brand-bg text-brand-text-secondary hover:text-brand-text border border-brand-border'
             }`}
           >
-            <Layers className="h-4 w-4 shrink-0" />
+            <Layers className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="truncate">{language === 'th' ? 'สินค้า (Products)' : 'Products'}</span>
           </button>
           <button
             type="button"
             onClick={() => setMobileTab('cart')}
-            className={`min-h-[44px] px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 relative cursor-pointer whitespace-nowrap ${
+            className={`min-h-[44px] px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 relative cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
               mobileTab === 'cart'
                 ? 'bg-primary text-primary-foreground shadow-2xs'
-                : 'bg-background text-text/70 hover:text-text border border-border'
+                : 'bg-brand-bg text-brand-text-secondary hover:text-brand-text border border-brand-border'
             }`}
           >
-            <ShoppingCart className="h-4 w-4 shrink-0" />
+            <ShoppingCart className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="truncate">{language === 'th' ? 'ตะกร้า (Cart)' : 'Cart'}</span>
             {totals.totalItemsCount > 0 && (
-              <span className="bg-rose-500 text-white text-[10px] font-black h-4 min-w-[16px] px-1 rounded-full flex items-center justify-center shadow-xs shrink-0">
+              <span className="bg-danger text-brand-on-solid tabular-nums text-[10px] font-black h-4 min-w-[16px] px-1 rounded-full flex items-center justify-center shadow-xs shrink-0">
                 {totals.totalItemsCount}
               </span>
             )}
@@ -462,9 +463,9 @@ export const PosScreen: React.FC = () => {
           }`}
         >
           {/* Unified Search & Barcode Quick Actions Row */}
-          <div className="p-2.5 sm:p-3 pb-2 grid grid-cols-1 gap-2 shrink-0 min-w-0">
-            <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <div className="flex-1 min-w-[180px]">
+          <div className="px-2 pt-2 pb-2 sm:p-3 sm:pb-2 grid grid-cols-1 gap-2 shrink-0 min-w-0">
+            <div className="flex items-center sm:flex-wrap gap-2 min-w-0">
+              <div className="flex-1 min-w-0 sm:min-w-[180px]">
                 <SearchInput
                   id="pos-search-input"
                   name="posSearch"
@@ -475,7 +476,34 @@ export const PosScreen: React.FC = () => {
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+              {/* Compact Mobile-Only Barcode Scanner Trigger (keeps mobile Row 1 single-line at 360px) */}
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('tap');
+                  playScannerSound('click');
+                  setIsScannerModalOpen(true);
+                }}
+                title={language === 'th' ? 'เครื่องสแกนบาร์โค้ดฮาร์ดแวร์ & ตัวจำลอง' : 'Hardware Barcode Scanner & Simulator'}
+                aria-label={language === 'th' ? 'เปิดเครื่องสแกนบาร์โค้ด' : 'Open barcode scanner'}
+                className="sm:hidden relative min-h-[44px] min-w-[44px] h-11 px-3 rounded-xl border-crisp border border-brand-border bg-brand-surface hover:bg-brand-surface-hover text-brand-text flex items-center justify-center shrink-0 transition-all active:scale-[0.97] motion-reduce:active:scale-100 shadow-2xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <Barcode className="h-5 w-5 text-primary shrink-0" aria-hidden="true" />
+                <span
+                  aria-hidden="true"
+                  className={`absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ring-brand-surface ${
+                    !isScannerEnabled
+                      ? 'bg-brand-border-strong'
+                      : !isWindowFocused
+                      ? 'bg-warning'
+                      : isScanning
+                      ? 'bg-primary animate-ping motion-reduce:animate-none'
+                      : 'bg-success'
+                  }`}
+                />
+              </button>
+
+              <div className="hidden sm:flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
               {/* AI Cashier Assistant Button (44px+ touch target) */}
               <button
                 type="button"
@@ -486,7 +514,7 @@ export const PosScreen: React.FC = () => {
                 }}
                 title={language === 'th' ? 'ผู้ช่วย AI แคชเชียร์ (แนะนำสินค้า & อัพเซลล์)' : 'AI Cashier Assistant & Upselling'}
                 aria-label={language === 'th' ? 'ผู้ช่วย AI แคชเชียร์' : 'AI Cashier Assistant'}
-                className="min-h-[44px] min-w-[44px] px-3 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs transition-all shrink-0 active:scale-95 shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+                className="min-h-[44px] min-w-[44px] px-3 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs transition-all shrink-0 active:scale-95 motion-reduce:active:scale-100 shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <Sparkles className="h-4 w-4 text-cta shrink-0" aria-hidden="true" />
                 <span className="hidden sm:inline font-bold whitespace-nowrap">
@@ -510,7 +538,7 @@ export const PosScreen: React.FC = () => {
                 }}
                 title={language === 'th' ? 'ชำระด่วนสำหรับผู้จัดการ (แตะครั้งเดียว)' : 'Manager Quick-Pay (1-Tap Checkout)'}
                 aria-label={language === 'th' ? 'จ่ายด่วน (Quick-Pay)' : 'Quick-Pay'}
-                className={`min-h-[44px] min-w-[44px] px-3 rounded-xl border-crisp border flex items-center justify-center gap-1.5 font-bold text-xs transition-all shrink-0 active:scale-95 shadow-2xs whitespace-nowrap ${
+                className={`min-h-[44px] min-w-[44px] px-3 rounded-xl border-crisp border flex items-center justify-center gap-1.5 font-bold text-xs transition-all shrink-0 active:scale-95 motion-reduce:active:scale-100 shadow-2xs whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                   totals.totalItemsCount > 0
                     ? 'bg-amber-500 hover:bg-amber-400 text-black border-amber-400/90 ring-1 ring-amber-400/40 cursor-pointer'
                     : 'bg-card text-text/40 border-border/40 cursor-not-allowed opacity-60'
@@ -521,7 +549,7 @@ export const PosScreen: React.FC = () => {
                   {language === 'th' ? 'จ่ายด่วน' : 'Quick-Pay'}
                 </span>
                 {totals.totalItemsCount > 0 && (
-                  <span className="text-[10px] font-mono font-black px-1.5 py-0.5 rounded bg-black/15 text-black">
+                  <span className="text-[10px] font-mono tabular-nums font-black px-1.5 py-0.5 rounded bg-black/15 text-black">
                     {formatMoney(totals.grandTotal)}
                   </span>
                 )}
@@ -577,7 +605,7 @@ export const PosScreen: React.FC = () => {
                           : !isWindowFocused
                           ? 'bg-amber-500'
                           : isScanning
-                          ? 'bg-primary animate-ping'
+                          ? 'bg-primary animate-ping motion-reduce:animate-none'
                           : 'bg-emerald-500'
                       }`}
                     />
@@ -656,8 +684,8 @@ export const PosScreen: React.FC = () => {
               </div>
             </div>
 
-            {/* Direct Barcode Quick Scan Input Row (44px+ touch targets) */}
-            <form onSubmit={handleBarcodeSubmit} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 w-full">
+            {/* Direct Barcode Quick Scan Input Row (44px+ touch targets; hidden on portrait mobile to avoid duplicate input above fold) */}
+            <form onSubmit={handleBarcodeSubmit} className="hidden sm:grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 w-full">
               <div className="relative min-w-0">
                 <input
                   id="pos-barcode-input"
@@ -671,22 +699,22 @@ export const PosScreen: React.FC = () => {
                   autoCorrect="off"
                   autoCapitalize="none"
                   spellCheck={false}
-                  className="w-full min-h-[44px] rounded-xl border-crisp border border-border bg-card text-base sm:text-xs pl-9 pr-3 py-1 font-mono text-text placeholder-text/40 focus:outline-none focus:ring-2 focus:ring-primary transition-colors"
+                  className="w-full min-h-[44px] rounded-xl border-crisp border border-brand-border bg-brand-surface text-base sm:text-xs pl-9 pr-3 py-1 font-mono text-brand-text placeholder-brand-text-muted/70 focus:outline-none focus:ring-2 focus:ring-primary transition-colors"
                 />
-                <Barcode className="h-4 w-4 text-text/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                <Barcode className="h-4 w-4 text-brand-text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
               </div>
               <button
                 type="submit"
                 disabled={!barcodeInput.trim()}
-                className="min-h-[44px] min-w-[64px] px-4 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold tracking-wide disabled:opacity-40 cursor-pointer transition-all shrink-0 flex items-center justify-center shadow-2xs active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+                className="min-h-[44px] min-w-[64px] px-4 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold tracking-wide disabled:opacity-40 cursor-pointer transition-all shrink-0 flex items-center justify-center shadow-2xs active:scale-[0.98] motion-reduce:active:scale-100 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
               >
                 {language === 'th' ? 'สแกน' : 'Scan'}
               </button>
             </form>
           </div>
 
-          {/* Categories Carousel Bar (44px+ touch targets; shrink-0 prevents horizontal pill collisions) */}
-          <div className="px-2.5 sm:px-3 py-2 border-t border-border/70 bg-card/90 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0 min-w-0">
+          {/* Categories Carousel Bar (44px+ touch targets; snap scrolling & shrink-0 prevents horizontal pill collisions) */}
+          <div className="px-2 sm:px-3 py-2 border-t border-brand-border/70 bg-brand-surface/95 flex items-center gap-2 overflow-x-auto overscroll-x-contain snap-x snap-proximity no-scrollbar shrink-0 min-w-0">
             {categories.map((cat) => {
               const isSelected = selectedCategory === cat.id;
               const categoryLabel = cat.id === 'cat-all' ? t.pos.allCategories : cat.name;
@@ -694,18 +722,20 @@ export const PosScreen: React.FC = () => {
                 <button
                   key={cat.id}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => {
                     playScannerSound('click');
                     setSelectedCategory(cat.id);
                   }}
-                  className={`shrink-0 min-h-[44px] min-w-[44px] flex items-center justify-center gap-1.5 px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  className={`shrink-0 snap-start min-h-[44px] min-w-[44px] flex items-center justify-center gap-1.5 px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer shadow-2xs active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     isSelected
                       ? 'bg-primary text-primary-foreground border-crisp border border-primary'
-                      : 'bg-card text-text/70 border-crisp border border-border hover:text-text hover:bg-background active:scale-[0.98]'
+                      : 'bg-brand-surface text-brand-text-secondary border-crisp border border-brand-border hover:text-brand-text hover:bg-brand-surface-hover'
                   }`}
                 >
                   {cat.color && (
                     <span
+                      aria-hidden="true"
                       className="h-2 w-2 rounded-full shrink-0"
                       style={{ backgroundColor: cat.color }}
                     />
@@ -724,23 +754,23 @@ export const PosScreen: React.FC = () => {
       {/* ========================================================================= */}
       <section
         aria-label="Product Catalog"
-        className={`col-start-1 row-start-2 min-h-0 min-w-0 flex-col relative bg-background overflow-hidden [@media(max-height:460px)]:overflow-visible [@media(max-height:460px)]:shrink-0 ${
+        className={`col-start-1 row-start-2 min-h-0 min-w-0 flex-col relative bg-brand-bg overflow-hidden [@media(max-height:460px)]:overflow-visible [@media(max-height:460px)]:shrink-0 ${
           mobileTab === 'cart' ? 'hidden tablet-landscape:flex lg:flex' : 'flex'
         }`}
       >
         {/* Product Catalog Grid Scroll Area */}
-        <div className="flex-1 overflow-y-auto [@media(max-height:460px)]:overflow-visible p-2.5 sm:p-3.5 lg:p-4 pb-28 tablet-landscape:pb-4 lg:pb-16 [@media(max-height:460px)]:pb-6 no-scrollbar">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain [@media(max-height:460px)]:overflow-visible p-2 sm:p-4 pb-[calc(9.5rem+env(safe-area-inset-bottom,0px))] scroll-pb-[calc(9.5rem+env(safe-area-inset-bottom,0px))] tablet-landscape:pb-6 tablet-landscape:scroll-pb-6 lg:pb-16 lg:scroll-pb-16 [@media(max-height:460px)]:pb-6 no-scrollbar">
           {isLoading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(175px,1fr))] gap-2.5 sm:gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(175px,1fr))] gap-2 sm:gap-3 content-start items-stretch">
               {Array.from({ length: 8 }).map((_, i) => (
                 <div
                   key={i}
-                  className="rounded-lg border-crisp border border-border bg-card p-3 space-y-2 shadow-2xs"
+                  className="rounded-lg border-crisp border border-brand-border bg-brand-surface p-3 space-y-2 shadow-2xs"
                 >
                   <Skeleton className="h-3 w-14" />
                   <Skeleton className="h-4 w-3/4" />
                   <Skeleton className="h-3 w-1/2" />
-                  <div className="pt-2 border-t border-crisp border-border flex justify-between items-center">
+                  <div className="pt-2 border-t border-brand-border flex justify-between items-center">
                     <Skeleton className="h-4 w-12" />
                     <Skeleton className="h-6 w-6 rounded-lg" />
                   </div>
@@ -749,7 +779,7 @@ export const PosScreen: React.FC = () => {
             </div>
           ) : filteredProducts.length === 0 ? (
             <EmptyState
-              icon={<Search className="h-6 w-6 text-text/40" />}
+              icon={<Search className="h-6 w-6 text-brand-text-muted" aria-hidden="true" />}
               title={language === 'th' ? 'ไม่พบสินค้า' : 'No Products Found'}
               description={
                 searchQuery
@@ -768,7 +798,7 @@ export const PosScreen: React.FC = () => {
               className="my-8 max-w-md mx-auto"
             />
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(175px,1fr))] gap-2.5 sm:gap-3 content-start">
+            <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(175px,1fr))] gap-2 sm:gap-3 content-start items-stretch">
               {filteredProducts.map((product, index) => (
                 <ProductCard
                   key={product.id}
@@ -792,7 +822,7 @@ export const PosScreen: React.FC = () => {
       {/* ========================================================================= */}
       <aside
         aria-label="Order Cart and Checkout Panel"
-        className={`w-full h-full min-h-0 min-w-0 border-l border-crisp border-border bg-card overflow-hidden pb-24 tablet-landscape:pb-0 lg:pb-0 [@media(max-height:460px)]:pb-4 [@media(max-height:460px)]:h-auto [@media(max-height:460px)]:overflow-visible [@media(max-height:460px)]:border-l-0 ${
+        className={`w-full h-full min-h-0 min-w-0 border-l border-brand-border bg-brand-surface overflow-hidden pb-[calc(8.5rem+env(safe-area-inset-bottom,0px))] tablet-landscape:pb-0 lg:pb-0 [@media(max-height:460px)]:pb-4 [@media(max-height:460px)]:h-auto [@media(max-height:460px)]:overflow-visible [@media(max-height:460px)]:border-l-0 ${
           mobileTab === 'cart'
             ? 'col-start-1 row-start-2 flex flex-col'
             : 'hidden'
@@ -823,7 +853,7 @@ export const PosScreen: React.FC = () => {
         width="w-full sm:max-w-md"
         noPadding={true}
       >
-        <div className="h-full flex flex-col">
+        <div className="h-full flex flex-col pb-[env(safe-area-inset-bottom,0px)]">
           <CartPanel
             onOpenQuickPay={() => {
               setIsMobileCartOpen(false);
@@ -903,7 +933,7 @@ export const PosScreen: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-crisp border-border">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-border">
             <Button
               type="button"
               variant="secondary"
@@ -949,8 +979,8 @@ export const PosScreen: React.FC = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            className="fixed inset-0 pointer-events-none z-[9999] border-[6px] border-emerald-500/40 dark:border-emerald-400/40 bg-emerald-500/[0.015]"
+            transition={{ duration: prefersReducedMotion ? 0 : 0.15 }}
+            className="fixed inset-0 pointer-events-none z-[9999] border-[6px] border-success/40 bg-success/[0.015]"
           />
         )}
       </AnimatePresence>
@@ -959,25 +989,25 @@ export const PosScreen: React.FC = () => {
         {activeIndicator && (
           <motion.div
             key={activeIndicator.id}
-            initial={{ opacity: 0, y: -40, scale: 0.9, x: '-50%' }}
+            initial={prefersReducedMotion ? { opacity: 0, x: '-50%' } : { opacity: 0, y: -40, scale: 0.9, x: '-50%' }}
             animate={{ opacity: 1, y: 0, scale: 1, x: '-50%' }}
-            exit={{ opacity: 0, y: -20, scale: 0.95, x: '-50%' }}
-            transition={{ type: 'spring', stiffness: 400, damping: 24 }}
-            className="fixed top-6 left-1/2 -translate-x-1/2 z-[10000] bg-card text-text shadow-2xl border-crisp border border-border rounded-lg px-4 py-3 flex items-center gap-3 backdrop-blur-md w-full max-w-xs sm:max-w-sm"
+            exit={prefersReducedMotion ? { opacity: 0, x: '-50%' } : { opacity: 0, y: -20, scale: 0.95, x: '-50%' }}
+            transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 24 }}
+            className="fixed top-6 left-1/2 -translate-x-1/2 z-[10000] bg-brand-surface text-brand-text shadow-2xl border-crisp border border-brand-border rounded-lg px-4 py-3 flex items-center gap-3 backdrop-blur-md w-[calc(100%-1.5rem)] max-w-xs sm:max-w-sm"
           >
-            <div className="h-8 w-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30">
+            <div className="h-8 w-8 rounded-full bg-success-subtle text-success-text flex items-center justify-center shrink-0 border border-success/30">
               <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="text-[11px] font-bold truncate text-text leading-tight">{activeIndicator.name}</div>
-              <div className="text-[9px] text-text/50 font-mono flex items-center gap-1.5 mt-0.5">
-                <Barcode className="h-3.5 w-3.5 opacity-60 shrink-0 text-primary" />
+              <div className="text-[11px] font-bold truncate text-brand-text leading-tight">{activeIndicator.name}</div>
+              <div className="text-[9px] text-brand-text-muted font-mono flex items-center gap-1.5 mt-0.5">
+                <Barcode className="h-3.5 w-3.5 opacity-60 shrink-0 text-primary" aria-hidden="true" />
                 <span className="truncate">{activeIndicator.barcode}</span>
-                <span className="h-1 w-1 rounded-full bg-border shrink-0" />
-                <span className="text-emerald-400 font-bold shrink-0">{activeIndicator.price}</span>
+                <span className="h-1 w-1 rounded-full bg-brand-border shrink-0" aria-hidden="true" />
+                <span className="text-success-text font-bold tabular-nums shrink-0">{activeIndicator.price}</span>
               </div>
             </div>
-            <div className="bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono font-black text-xs px-2 py-0.5 rounded-lg shrink-0">
+            <div className="bg-success-subtle border border-success/30 text-success-text font-mono tabular-nums font-black text-xs px-2 py-0.5 rounded-lg shrink-0">
               +1
             </div>
           </motion.div>
