@@ -30,6 +30,7 @@ import {
 import { webauthnApi } from '../../adapters/webauthnApi';
 
 import { PosTerminalIllustration } from './PosTerminalIllustration';
+import { ProdxVectorMark } from '../../components/common/ProdxLogo';
 import { TerminalScopeBar } from './TerminalScopeBar';
 import { OperatorPinPad } from './OperatorPinPad';
 import { BiometricAuthPanel } from './BiometricAuthPanel';
@@ -535,12 +536,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onOpenAdminLogin }) =>
             {/* Brand Mark & Card Heading (brand mark hidden on lg+ since Desktop Hero displays it) */}
             <header className="text-center space-y-2.5">
               <div className="inline-flex lg:hidden items-center justify-center gap-2.5">
-                <div
-                  aria-hidden="true"
-                  className="w-10 h-10 rounded-2xl bg-cta text-cta-text flex items-center justify-center font-black text-xl shadow-sm"
-                >
-                  P
-                </div>
+                <ProdxVectorMark
+                  size={44}
+                  className="rounded-2xl shadow-sm"
+                />
                 <div className="text-left">
                   <div className="text-lg font-black tracking-tight text-brand-text leading-none">
                     PRODX <span className="text-brand-text-accent">POS</span>

@@ -13,6 +13,8 @@
     "noEmit": true
   },
   "include": [
+    "api/**/*.ts",
+    "server-bundle.d.ts",
     "server/**/*.ts",
     "scripts/bootstrap-first-tenant.ts",
     "scripts/bootstrap-first-tenant.test.ts"

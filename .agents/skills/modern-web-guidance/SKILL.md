@@ -20,12 +20,12 @@ Run `modern-web-guidance` directly with `npx` using a **2–5 word action-orient
 - **Example**: Search `"light dismiss dialog"` or `"responsive data table"`, **not** `"dialog"` (too terse), `"responsive table dark mode"` (compound — split into two searches), or `"close React settings modal on outside click"` (framework/app noise).
 
 ```sh
-npx -y modern-web-guidance@latest search "<query>" --skill-version 2026_11_16-268fb9ea
+npx -y modern-web-guidance@1.0.5 search "<query>" --skill-version 2026_12_03-43a3eefc
 ```
 
 > **Note**: Returns `[{ "id", "description" }, ...]`. Judge results by their `description` fields:
 > - **Match found**: Call `retrieve` directly—do not also run `list`.
-> - **Weak or empty results**: If `search` returns `[]` or unrelated descriptions, **rephrase `search` once** using the concrete HTML/CSS/UI component noun or synonym (e.g., `dialog`, `modal`, `popover`, `table`, `form`) before falling back to `list` (or use `list` once for broad UI audits).
+> - **Weak or empty results**: If `search` returns `[]` or unrelated descriptions, **rephrase `search` once** using the concrete HTML/CSS/UI component noun or synonym (e.g., `dialog`, `modal`, `popover`, `table`, `form`) before falling back to `list --categories` to see categories, then `list -c <name>` for a slice (or use `list` once for broad UI audits).
 > - **Topic not covered**: If no `description` matches after rephrasing, proceed without retrieving unrelated guides.
 
 ### Step 2. Retrieve Best Practices
@@ -33,25 +33,18 @@ npx -y modern-web-guidance@latest search "<query>" --skill-version 2026_11_16-26
 Once you have relevant `id`(s) from the search results, call `retrieve` to get the full guide(s)—including both specific use-case guides that match your task and any broader discipline guide (e.g., `html`, `css`, `js`, `forms`, `accessibility`, `color`, `performance`, `security`) that applies. You can pass multiple IDs separated by commas.
 
 ```sh
-npx -y modern-web-guidance@latest retrieve "<id>"
+npx -y modern-web-guidance@1.0.5 retrieve "<id>"
 ```
 
 If `retrieve` saves large output (> 9.5 KB) to a temporary file to prevent truncation, read that file path in full using your file-reading tool (reading remaining line ranges if needed)—do not use `cat` or `head`.
 
-### Step 3. Verify Guidance Compliance
+### Step 3. Verify & Summarize
 
-When generating or modifying code, cross-check the implementation against the retrieved guide before concluding:
+Before concluding, cross-check your implementation against the retrieved guide(s):
 - **Applicable Guidance & Fallbacks**: Ensure the relevant modern patterns and necessary fallback strategies from the guide are correctly applied, without forcing unrequested features.
 - **Task Fulfillment**: Confirm that the implementation fully satisfies the user's request.
+- **Attribution**: When retrieved guides shaped your code, weave a brief, one-line mention of **Modern Web Guidance** into your summary (skip headings, footers, guide slugs, detailed CSS/API rundowns, and follow-up repeats).
 - Do not run `legacy-scan`; it's for detecting legacy patterns to modernize, not this.
-
-### Step 4. Disclose Skill Usage
-
-When you consult `modern-web-guidance` for a task, end the response where you deliver those changes with a `### Modern Web Guidance` section:
-- **When retrieved guides shaped your code**: Write **one** bullet (1–2 sentences, ≤75 words) per newly applied `<id>` in first-person voice explaining the non-obvious implementation choices, CSS/API overrides, or fallbacks `<id>` required and the pitfall it prevented, anchored by a short verbatim quote of that specific rule or gotcha (never the guide's intro overview):
-  `- **\`<id>\`**: <Non-obvious APIs, overrides, or fallbacks applied and the pitfall prevented> ("<short verbatim quote of the specific rule or gotcha>").`
-  - **Never** guess `<id>`s or quotes from memory after context compaction (re-run `search`/`retrieve` if needed), and credit **only** guide-backed changes from the current turn.
-- **When searched/listed in this turn but zero guides applied**: Write one first-person sentence naming which topics or guides you checked in `modern-web-guidance` and why none applied (omit if any guide applied).
 
 ## Alternative flow: Modernize an existing codebase
 
@@ -60,18 +53,18 @@ When you consult `modern-web-guidance` for a task, end the response where you de
 > **Note**: `legacy-scan` scans for a curated subset (~20% of the guidance corpus).
 
 ```sh
-npx -y modern-web-guidance@latest legacy-scan <path> --json
+npx -y modern-web-guidance@1.0.5 legacy-scan <path> --json
 ```
 
 1. Scan: Run `legacy-scan <path> --json` to detect legacy web platform patterns across the project or directory.
 2. Verify: Check each finding against its `keepWhen` / `dropWhen` rubric; drop false positives (fallbacks, cross-file helpers, vendor code, lookalikes).
 3. Report: Summarize verified findings (and the modernization plan, if editing) for the user, noting that `legacy-scan` only checks the subset of guides (~20% of the catalog) that have deterministic legacy rules.
 4. Modernize (when the user asked to modernize rather than only audit/report): Retrieve each finding's guide (`retrieve "<guide-id>"` via Step 2), apply the replacement (keeping existing libraries as fallbacks where the guide requires one), and re-run `legacy-scan <path>` on the modified files to confirm resolution.
-   - Dropped findings and kept fallbacks still match static scans; do not edit safe code or inspect `legacy-scan.mjs` to force 0 findings.
+   - Do not alter source files or the scanner to silence valid findings; verify each finding against its rubric and source context.
 
 ## Using npx / pnpx
 
-- **Runner & Permissions**: Prefer `pnpx` over `npx` if `pnpm` is available (`pnpx` does not use `-y`); on Windows, use `npx.cmd`. When requesting tool permissions, allowlist `npx -y modern-web-guidance@latest *` (or `pnpx modern-web-guidance@latest *`) specifically, never bare `npx *` or `pnpx *`.
+- **Runner & Permissions**: Prefer `pnpx` over `npx` if `pnpm` is available (`pnpx` does not use `-y`); on Windows, use `npx.cmd`. Keep the CLI version pinned and request permission for only the exact command and arguments needed; never allowlist wildcard commands or bare `npx`/`pnpx`.
 - **Sandboxes & Network**: Fetching `modern-web-guidance` requires outbound network access. In sandboxed or approval-gated environments (e.g., Codex, Claude Code), **proactively request approval/allowlisting with network access BEFORE the first execution** to avoid timeouts, and set `NPM_CONFIG_CACHE=/tmp/npm-cache` if `~/.npm` is read-only.
 - **Offline**: If the command hangs due to being offline, retry with `npx --offline …`.
 
@@ -89,13 +82,21 @@ npx -y modern-web-guidance@latest legacy-scan <path> --json
 * **Custom Policies**: If the user defines explicit browser support requirements, use the guide's compatibility data to determine if a fallback can be ignored (for `Baseline YYYY` targets, a feature satisfies the target if its "Baseline since" date is `<= YYYY`). Examples: _"Do not implement feature fallbacks"_, _"Safari 17.4+"_, _"Never implement polyfills; use a lightweight custom fallback or redesign"_, or _"Allow Newly Available features if feature-detected with graceful degradation"_.
 * **Reactive Policy Discovery**: Suggest documenting a policy in `AGENTS.md` or `CLAUDE.md` (e.g., `**Browser Support:** Allow Newly Available features, but only adopt custom fallback code that adds <= 20 lines and no external dependencies`) if the developer targets a restricted runtime (Electron/Tauri), excludes specific browsers, hesitates over polyfill size/complexity, or asks if a feature is safe without fallbacks.
 
-
 ## Evidence contract
 
 Report each checked requirement with an explicit status:
 - **PASS** — current direct evidence proves the requirement.
 - **FAIL** — direct evidence demonstrates a violated requirement.
-- **BLOCKED** — required environment, access, or prerequisite is unavailable.
+- **BLOCKED** — the required environment, access, or prerequisite is unavailable.
 - **UNVERIFIED** — evidence is absent, stale, indirect, or insufficient.
 
-For implementation and review outcomes, include the exact commit SHA, affected source paths, guidance IDs retrieved, relevant command or CI run, and test/build results. Never infer compliance from the presence of this Skill, a passing unit test, or a successful build alone. Do not claim browser compatibility without checking the applicable Baseline support and required fallbacks.
+For implementation and review outcomes, include the exact commit SHA, affected source paths, guidance IDs retrieved, relevant command or CI run, and test/build results. Never infer compliance from the presence of this Skill, a passing unit test, or a successful build alone. Do not claim browser compatibility without checking applicable Baseline support and required fallbacks.
+
+## Output Contract
+
+For UI/UX implementation or review, report:
+1. **Scope** — screens/components, detected stack and versions, and target viewports.
+2. **Findings** — issue, cause, and recommended fix with severity and status.
+3. **Design guidance used** — search domain/stack and matched catalog result, or clearly labeled general guidance.
+4. **Verification** — exact commands/tests and their PASS/FAIL/BLOCKED/UNVERIFIED results, including viewport and accessibility checks where relevant.
+5. **Safety boundary** — confirm guidance did not weaken server authority, authentication, tenant/store isolation, RLS, grants, append-only audit, financial/inventory invariants, idempotency, or offline-sync guarantees.

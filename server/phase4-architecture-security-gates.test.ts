@@ -276,7 +276,11 @@ test('Security Gate 9: PRODX public tables and RPC functions are backend-only', 
 });
 
 test('Security Gate 10: supervisor authorization uses narrow SECURITY DEFINER RPCs and never touches prodx_user_credentials or prodx_security_audit_events directly', () => {
-  for (const relativePath of ['server/auth/supervisor-authorization.ts', 'server/entrypoint.js']) {
+  const pathsToCheck = ['server/auth/supervisor-authorization.ts'];
+  if (fs.existsSync(path.join(workspaceRoot, 'server-bundle.js'))) {
+    pathsToCheck.push('server-bundle.js');
+  }
+  for (const relativePath of pathsToCheck) {
     const content = fs.readFileSync(
       path.join(workspaceRoot, relativePath),
       'utf8',

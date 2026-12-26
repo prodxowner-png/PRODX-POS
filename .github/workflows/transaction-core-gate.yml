@@ -61,14 +61,33 @@ jobs:
         run: |
           set -euo pipefail
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          SELECT 1 FROM prodx_schema_migrations WHERE version = '0007_m2_transaction_core';
-          SELECT 1 FROM prodx_schema_migrations WHERE version = '0008_m2_transaction_store_membership';
-          SELECT 1 FROM information_schema.columns WHERE table_name='prodx_products' AND column_name='price_amount' AND data_type='numeric' AND numeric_precision=12 AND numeric_scale=2;
-          SELECT 1 FROM information_schema.columns WHERE table_name='prodx_orders' AND column_name='grand_total_amount' AND data_type='numeric' AND numeric_precision=12 AND numeric_scale=2;
-          SELECT 1 FROM information_schema.columns WHERE table_name='prodx_payments' AND column_name='amount' AND data_type='numeric' AND numeric_precision=12 AND numeric_scale=2;
-          SELECT 1 FROM pg_constraint WHERE conname='prodx_orders_store_idempotency_unique';
-          SELECT 1 FROM pg_constraint WHERE conname='prodx_orders_cashier_store_membership_fk';
-          SELECT 1 FROM pg_constraint WHERE conname='prodx_inventory_user_store_membership_fk';
+          DO $$
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM prodx_schema_migrations WHERE version = '0007_m2_transaction_core') THEN
+              RAISE EXCEPTION 'Missing migration 0007_m2_transaction_core';
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM prodx_schema_migrations WHERE version = '0008_m2_transaction_store_membership') THEN
+              RAISE EXCEPTION 'Missing migration 0008_m2_transaction_store_membership';
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='prodx_products' AND column_name='price_amount' AND data_type='numeric' AND numeric_precision=12 AND numeric_scale=2) THEN
+              RAISE EXCEPTION 'prodx_products.price_amount must be NUMERIC(12,2)';
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='prodx_orders' AND column_name='grand_total_amount' AND data_type='numeric' AND numeric_precision=12 AND numeric_scale=2) THEN
+              RAISE EXCEPTION 'prodx_orders.grand_total_amount must be NUMERIC(12,2)';
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='prodx_payments' AND column_name='amount' AND data_type='numeric' AND numeric_precision=12 AND numeric_scale=2) THEN
+              RAISE EXCEPTION 'prodx_payments.amount must be NUMERIC(12,2)';
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='prodx_orders_store_idempotency_unique') THEN
+              RAISE EXCEPTION 'Missing constraint prodx_orders_store_idempotency_unique';
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='prodx_orders_cashier_store_membership_fk') THEN
+              RAISE EXCEPTION 'Missing constraint prodx_orders_cashier_store_membership_fk';
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='prodx_inventory_user_store_membership_fk') THEN
+              RAISE EXCEPTION 'Missing constraint prodx_inventory_user_store_membership_fk';
+            END IF;
+          END $$;
           SQL
       - name: PostgreSQL checkout and refund integration tests
         run: bun run server:test:integration
