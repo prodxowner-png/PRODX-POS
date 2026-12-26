@@ -127,19 +127,20 @@ export const SettingsMenuSelector: React.FC<SettingsMenuSelectorProps> = ({
   return (
     <div className="w-full space-y-3 relative" ref={popoverRef}>
       {/* Top Segmented Category Pill Bar (Works on all screen sizes for fast filtering) */}
-      <div className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar pb-1">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <div className="flex items-center justify-between gap-2 overflow-x-auto overscroll-x-contain snap-x snap-proximity no-scrollbar pb-1">
+        <div className="flex items-center gap-1.5 overflow-x-auto overscroll-x-contain snap-x snap-proximity no-scrollbar">
           <button
             type="button"
+            aria-pressed={categoryFilter === 'all'}
             onClick={() => setCategoryFilter('all')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
+            className={`min-h-[44px] sm:min-h-[36px] snap-start px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
               categoryFilter === 'all'
                 ? 'bg-primary text-primary-foreground shadow-sm ring-1 ring-primary/30'
                 : 'bg-card border border-border/80 text-text/70 hover:text-text hover:border-border hover:bg-background/80'
             }`}
           >
-            <Filter className="w-3.5 h-3.5" />
-            <span>{language === 'th' ? `ทุกหมวดหมู่ (${totalModuleCount})` : `All Categories (${totalModuleCount})`}</span>
+            <Filter className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="tabular-nums">{language === 'th' ? `ทุกหมวดหมู่ (${totalModuleCount})` : `All Categories (${totalModuleCount})`}</span>
           </button>
 
           {categories.map((cat) => {
@@ -151,15 +152,16 @@ export const SettingsMenuSelector: React.FC<SettingsMenuSelectorProps> = ({
               <button
                 key={cat.id}
                 type="button"
+                aria-pressed={isCatActive}
                 onClick={() => setCategoryFilter(cat.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
+                className={`min-h-[44px] sm:min-h-[36px] snap-start px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   isCatActive
                     ? 'bg-primary text-primary-foreground shadow-sm ring-1 ring-primary/30'
                     : 'bg-card border border-border/80 text-text/70 hover:text-text hover:border-border hover:bg-background/80'
                 }`}
               >
-                <CatHeaderIcon className="w-3.5 h-3.5" />
-                <span>
+                <CatHeaderIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="tabular-nums">
                   {cat.label[language === 'th' ? 'th' : 'en']} ({count})
                 </span>
               </button>

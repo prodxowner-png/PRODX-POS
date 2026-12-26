@@ -1099,16 +1099,16 @@ export const SettingsScreen: React.FC = () => {
     <div
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="flex-1 flex flex-col min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6 bg-background text-text no-scrollbar select-none pb-32 sm:pb-28"
+      className="flex-1 flex flex-col min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 lg:p-8 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:pb-28 space-y-5 sm:space-y-6 bg-background text-text no-scrollbar select-none"
     >
       {/* Automated Daily Settings Export Reminder Banner */}
       {showDailyExportBanner && (
         <div className="bg-primary/10 border border-primary/30 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm animate-in fade-in duration-300">
-          <div className="flex items-start sm:items-center gap-3">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
             <div className="p-2 rounded-xl bg-primary text-primary-foreground shrink-0 mt-0.5 sm:mt-0">
               <Download className="h-5 w-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h4 className="text-xs font-bold text-text uppercase tracking-wide">
                 {language === 'th' ? 'แจ้งเตือนสำรองข้อมูลการตั้งค่าประจำวัน (Daily Settings Export Reminder)' : 'Daily Settings Backup Reminder'}
               </h4>
@@ -1119,12 +1119,12 @@ export const SettingsScreen: React.FC = () => {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end shrink-0">
             <Button
               variant="primary"
               size="sm"
               onClick={handleExportSettingsJson}
-              className="gap-1.5 font-bold cursor-pointer"
+              className="min-h-[44px] sm:min-h-[38px] gap-1.5 font-bold cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" />
               {language === 'th' ? 'ดาวน์โหลด JSON ทันที' : 'Export JSON Now'}
@@ -1132,7 +1132,7 @@ export const SettingsScreen: React.FC = () => {
             <button
               type="button"
               onClick={handleDismissDailyExport}
-              className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-lg text-xs font-medium text-text/60 hover:text-text hover:bg-background/80 transition-colors cursor-pointer"
+              className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-lg text-xs font-medium text-text/60 hover:text-text hover:bg-background/80 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {language === 'th' ? 'ปิดเตือนวันนี้' : 'Dismiss Today'}
             </button>
@@ -1142,25 +1142,25 @@ export const SettingsScreen: React.FC = () => {
 
       {/* Top Header & Overview Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6 pb-4 sm:pb-6 border-b border-border/50">
-        <div className="flex items-center gap-3.5">
+        <div className="flex items-start sm:items-center gap-3 sm:gap-3.5 min-w-0">
           <GraphicIcon
             icon={SettingsIcon}
             color="primary"
             variant="glow"
             size="lg"
           />
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-heading-2 text-text">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-heading-2 text-text leading-snug break-words">
                 {language === 'th'
                   ? 'ศูนย์รวมการตั้งค่าและจัดการระบบ (Unified Enterprise Settings Hub)'
                   : 'Unified Enterprise Settings & Control Hub'}
               </h1>
-              <Badge variant="primary" size="xs" className="hidden sm:inline-flex font-mono">
+              <Badge variant="primary" size="xs" className="hidden sm:inline-flex font-mono shrink-0">
                 100% Managed
               </Badge>
             </div>
-            <p className="text-caption text-text/70 mt-0.5">
+            <p className="text-caption text-text/70 mt-1">
               {language === 'th'
                 ? 'จัดการพารามิเตอร์ โมดูล เครื่องมือ ปุ่มลัด อุปกรณ์ต่อพ่วง นโยบายความปลอดภัย และการซิงค์ข้อมูลครอบคลุมทั้งระบบ'
                 : 'Centralized governance for all system modules, tools, quick keys, peripherals, and security.'}
@@ -1263,7 +1263,7 @@ export const SettingsScreen: React.FC = () => {
                 });
               }}
               title={language === 'th' ? 'โหมดสว่าง (Light)' : 'Light mode'}
-              className={`min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 px-2.5 rounded-lg flex items-center justify-center gap-1.5 text-xs font-semibold transition-all cursor-pointer select-none focus-visible:outline-hidden ${
+              className={`min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 px-2.5 rounded-lg flex items-center justify-center gap-1.5 text-xs font-semibold transition-all cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 themeMode === 'light'
                   ? 'bg-background text-text border border-border/70 shadow-xs font-bold'
                   : 'text-text/60 hover:text-text hover:bg-background/40'
@@ -1284,7 +1284,7 @@ export const SettingsScreen: React.FC = () => {
                 });
               }}
               title={language === 'th' ? 'โหมดมืด (Dark)' : 'Dark mode'}
-              className={`min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 px-2.5 rounded-lg flex items-center justify-center gap-1.5 text-xs font-semibold transition-all cursor-pointer select-none focus-visible:outline-hidden ${
+              className={`min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 px-2.5 rounded-lg flex items-center justify-center gap-1.5 text-xs font-semibold transition-all cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 themeMode === 'dark'
                   ? 'bg-background text-text border border-border/70 shadow-xs font-bold'
                   : 'text-text/60 hover:text-text hover:bg-background/40'
@@ -1307,7 +1307,7 @@ export const SettingsScreen: React.FC = () => {
                 });
               }}
               title={language === 'th' ? 'ตามระบบอุปกรณ์ (System)' : 'Follow system OS theme'}
-              className={`min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 px-2.5 rounded-lg flex items-center justify-center gap-1.5 text-xs font-semibold transition-all cursor-pointer select-none focus-visible:outline-hidden ${
+              className={`min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 px-2.5 rounded-lg flex items-center justify-center gap-1.5 text-xs font-semibold transition-all cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 themeMode === 'system'
                   ? 'bg-background text-text border border-border/70 shadow-xs font-bold'
                   : 'text-text/60 hover:text-text hover:bg-background/40'
@@ -1340,7 +1340,7 @@ export const SettingsScreen: React.FC = () => {
                     ? 'เปิดแท็บความปลอดภัยผู้ดูแลระบบและเปลี่ยนรหัสผ่าน Admin'
                     : 'Open Admin Security Tab & Change Admin Password'
                 }
-                className={`h-9 px-3 rounded-xl border flex items-center gap-1.5 text-xs font-bold transition-all cursor-pointer shadow-2xs active-scale whitespace-nowrap ${
+                className={`min-h-[44px] sm:min-h-[36px] px-3 rounded-xl border flex items-center gap-1.5 text-xs font-bold transition-all cursor-pointer shadow-2xs active-scale whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   activeTab === 'admin_security'
                     ? 'border-amber-500 bg-amber-500 text-slate-950'
                     : 'border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400'
@@ -1359,7 +1359,7 @@ export const SettingsScreen: React.FC = () => {
                     ? 'รีเซ็ตรหัสผ่านผู้ดูแลระบบสูงสุด (System Owner Re-Authentication)'
                     : 'Reset System Owner Admin Password (Requires Re-Authentication)'
                 }
-                className="h-9 px-3 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center gap-1.5 text-xs font-bold transition-all cursor-pointer shadow-2xs active-scale whitespace-nowrap"
+                className="min-h-[44px] sm:min-h-[36px] px-3 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center gap-1.5 text-xs font-bold transition-all cursor-pointer shadow-2xs active-scale whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <KeyRound className="h-3.5 w-3.5 shrink-0" />
                 <span>
@@ -1373,19 +1373,20 @@ export const SettingsScreen: React.FC = () => {
             type="button"
             onClick={() => setIsDiagnosticOverlayOpen(true)}
             title={language === 'th' ? 'ศูนย์วินิจฉัยและสุขภาพระบบ (Alt+D)' : 'System Diagnostic & Health Telemetry (Alt+D)'}
-            className="h-9 px-3 rounded-xl border border-primary/30 bg-primary/10 hover:bg-primary/20 text-primary flex items-center gap-2 text-xs font-bold transition-all cursor-pointer shadow-2xs active-scale"
+            className="min-h-[44px] sm:min-h-[36px] px-3 rounded-xl border border-primary/30 bg-primary/10 hover:bg-primary/20 text-primary flex items-center gap-2 text-xs font-bold transition-all cursor-pointer shadow-2xs active-scale focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <Activity className="h-3.5 w-3.5 animate-pulse" />
             <span className="hidden sm:inline">{language === 'th' ? 'วินิจฉัยระบบ' : 'Diagnostics'}</span>
-            <span className="px-1.5 py-0.5 rounded bg-primary text-white text-[10px] font-mono font-bold">
+            <span className="px-1.5 py-0.5 rounded bg-primary text-white text-[10px] font-mono tabular-nums font-bold">
               {isOnline ? 'HEALTH' : `${outbox.length} QUEUED`}
             </span>
           </button>
 
-          <div
+          <button
+            type="button"
             onClick={() => setIsDiagnosticOverlayOpen(true)}
             title={language === 'th' ? 'คลิกเพื่อดูรายงานวินิจฉัยและสถานะซิงก์' : 'Click to inspect diagnostic & sync telemetry'}
-            className="h-9 px-3 rounded-xl border border-border/80 bg-card hover:bg-card/80 flex items-center gap-2 shadow-2xs cursor-pointer transition active-scale text-xs"
+            className="min-h-[44px] sm:min-h-[36px] px-3 rounded-xl border border-border/80 bg-card hover:bg-card/80 flex items-center gap-2 shadow-2xs cursor-pointer transition active-scale text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             {isOnline ? (
               <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-bold text-[11px]">
@@ -1393,12 +1394,12 @@ export const SettingsScreen: React.FC = () => {
                 <span>ONLINE</span>
               </span>
             ) : (
-              <span className="flex items-center gap-1.5 text-rose-500 font-bold text-[11px]">
+              <span className="flex items-center gap-1.5 text-rose-500 font-bold text-[11px] tabular-nums">
                 <span className="w-2 h-2 rounded-full bg-rose-500" />
                 <span>OFFLINE ({outbox.length})</span>
               </span>
             )}
-          </div>
+          </button>
         </div>
       </div>
 
