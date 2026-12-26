@@ -2,6 +2,11 @@ name: PostgreSQL Backup & Restore Drill
 
 on:
   workflow_dispatch:
+    inputs:
+      confirm_production_backup:
+        description: "Type I_APPROVE_PRODUCTION_BACKUP to authorize a read-only Production dump into an ephemeral GitHub runner."
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -9,6 +14,7 @@ permissions:
 jobs:
   restore-drill:
     name: Dump production PostgreSQL and restore into an ephemeral database
+    environment: production-recovery
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -29,8 +35,19 @@ jobs:
       SOURCE_DATABASE_URL: ${{ secrets.PRODX_PRODUCTION_DATABASE_URL }}
       TARGET_DATABASE_URL: postgresql://drill:drill@127.0.0.1:5432/restore_target
     steps:
+      - name: Require explicit owner approval for the read-only Production dump
+        shell: bash
+        env:
+          CONFIRM_PRODUCTION_BACKUP: ${{ inputs.confirm_production_backup }}
+        run: |
+          set -euo pipefail
+          test "${CONFIRM_PRODUCTION_BACKUP:-}" = "I_APPROVE_PRODUCTION_BACKUP" || {
+            echo "Explicit I_APPROVE_PRODUCTION_BACKUP confirmation is required." >&2
+            exit 1
+          }
+
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Require production database credential
         shell: bash
@@ -43,6 +60,103 @@ jobs:
 
       - name: Pull matching PostgreSQL 17 client
         run: docker pull postgres:17
+
+      - name: Verify source project identity and read-only backup role
+        shell: bash
+        env:
+          PRODUCTION_HOST_ALLOWLIST: ${{ vars.PRODX_PRODUCTION_DATABASE_HOST_ALLOWLIST }}
+          PRODUCTION_PORT_ALLOWLIST: ${{ vars.PRODX_PRODUCTION_DATABASE_PORT_ALLOWLIST }}
+          PRODUCTION_BACKUP_ROLE: ${{ vars.PRODX_PRODUCTION_BACKUP_ROLE }}
+          SOURCE_DATABASE_CA_CERT: ${{ secrets.PRODX_PRODUCTION_DATABASE_CA_CERT }}
+          EXPECTED_PROJECT_REF: wcyqyiewbzpmrekoljfw
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          import os
+          from urllib.parse import parse_qsl, unquote, urlsplit
+
+          raw_url = os.environ.get('SOURCE_DATABASE_URL', '')
+          expected_ref = os.environ['EXPECTED_PROJECT_REF']
+          allowlist = {item.strip().lower() for item in os.environ.get('PRODUCTION_HOST_ALLOWLIST', '').split(',') if item.strip()}
+          allowed_ports = {int(item.strip()) for item in os.environ.get('PRODUCTION_PORT_ALLOWLIST', '').split(',') if item.strip()}
+          expected_role = os.environ.get('PRODUCTION_BACKUP_ROLE', '').strip()
+          parsed = urlsplit(raw_url)
+          host = (parsed.hostname or '').lower().rstrip('.')
+          port = parsed.port or 5432
+          username = unquote(parsed.username or '')
+
+          if parsed.scheme not in ('postgres', 'postgresql') or not host or not username:
+              raise SystemExit('Production source URL is not a valid PostgreSQL connection URL.')
+          forbidden_options = {'host', 'hostaddr', 'port', 'user', 'dbname', 'sslmode', 'sslrootcert', 'sslcert', 'sslkey', 'service', 'options'}
+          if any(key.lower() in forbidden_options for key, _ in parse_qsl(parsed.query, keep_blank_values=True)):
+              raise SystemExit('Production source URL contains libpq identity or TLS overrides; configure TLS through the protected Environment instead.')
+          if parsed.fragment:
+              raise SystemExit('Production source URL must not contain a fragment.')
+          if not allowlist or host not in allowlist:
+              raise SystemExit('Production source host is not in PRODX_PRODUCTION_DATABASE_HOST_ALLOWLIST.')
+          if not allowed_ports or port not in allowed_ports:
+              raise SystemExit('Production source port is not in PRODX_PRODUCTION_DATABASE_PORT_ALLOWLIST.')
+          if expected_ref not in host and expected_ref not in username:
+              raise SystemExit('Production source URL does not identify the approved Supabase project.')
+          if not expected_role:
+              raise SystemExit('PRODX_PRODUCTION_BACKUP_ROLE environment variable is required.')
+          print('Production source host/project identity allowlist passed; credentials are not logged.')
+          PYTHON
+
+          test -n "${PRODUCTION_BACKUP_ROLE:-}" || { echo 'PRODX_PRODUCTION_BACKUP_ROLE is required.' >&2; exit 1; }
+          test -n "${SOURCE_DATABASE_CA_CERT:-}" || { echo 'PRODX_PRODUCTION_DATABASE_CA_CERT is required.' >&2; exit 1; }
+          SOURCE_CA_FILE="$(mktemp)"
+          trap 'rm -f "${SOURCE_CA_FILE}"' EXIT
+          printf '%s\n' "${SOURCE_DATABASE_CA_CERT}" > "${SOURCE_CA_FILE}"
+          chmod 600 "${SOURCE_CA_FILE}"
+          readonly_role_ok="$(docker run --rm --network host \
+            -e SOURCE_DATABASE_URL -e PGSSLMODE=verify-full -e PGSSLROOTCERT=/run/secrets/prodx-db-ca.pem \
+            -e PGCONNECT_TIMEOUT=10 -e PGAPPNAME=prodx-production-recovery-preflight \
+            -v "${SOURCE_CA_FILE}:/run/secrets/prodx-db-ca.pem:ro" postgres:17 \
+            psql "${SOURCE_DATABASE_URL}" --tuples-only --no-align --set ON_ERROR_STOP=1 --set "expected_role=${PRODUCTION_BACKUP_ROLE}" --command "
+              SELECT CASE WHEN
+                current_database() = 'postgres'
+                AND r.rolcanlogin
+                AND NOT r.rolsuper
+                AND NOT r.rolcreatedb
+                AND NOT r.rolcreaterole
+                AND NOT r.rolreplication
+                AND NOT r.rolinherit
+                AND r.rolbypassrls
+                AND NOT EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.member = r.oid OR m.roleid = r.oid)
+                AND NOT has_database_privilege(current_user, current_database(), 'CREATE')
+                AND NOT EXISTS (SELECT 1 FROM pg_database d WHERE d.datdba = r.oid AND d.datname = current_database())
+                AND NOT EXISTS (SELECT 1 FROM pg_namespace n WHERE n.nspname !~ '^pg_' AND n.nspname <> 'information_schema' AND (n.nspowner = r.oid OR has_schema_privilege(current_user, n.oid, 'CREATE')))
+                AND NOT EXISTS (
+                  SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                   WHERE n.nspname !~ '^pg_' AND n.nspname <> 'information_schema'
+                     AND c.relkind IN ('r','p','v','m','f')
+                     AND (has_table_privilege(current_user, c.oid, 'INSERT')
+                       OR has_table_privilege(current_user, c.oid, 'UPDATE')
+                       OR has_table_privilege(current_user, c.oid, 'DELETE')
+                       OR has_table_privilege(current_user, c.oid, 'TRUNCATE')
+                       OR has_table_privilege(current_user, c.oid, 'REFERENCES')
+                       OR has_table_privilege(current_user, c.oid, 'TRIGGER')
+                       OR has_any_column_privilege(current_user, c.oid, 'INSERT')
+                       OR has_any_column_privilege(current_user, c.oid, 'UPDATE')
+                       OR has_any_column_privilege(current_user, c.oid, 'REFERENCES'))
+                )
+                AND NOT EXISTS (
+                  SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                   WHERE n.nspname !~ '^pg_' AND n.nspname <> 'information_schema' AND c.relkind = 'S'
+                     AND (has_sequence_privilege(current_user, c.oid, 'USAGE') OR has_sequence_privilege(current_user, c.oid, 'UPDATE'))
+                )
+                AND NOT EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relowner = r.oid AND n.nspname !~ '^pg_' AND n.nspname <> 'information_schema')
+                AND NOT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE p.proowner = r.oid AND n.nspname !~ '^pg_' AND n.nspname <> 'information_schema')
+                AND NOT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE p.prosecdef AND has_function_privilege(current_user, p.oid, 'EXECUTE') AND n.nspname !~ '^pg_' AND n.nspname <> 'information_schema')
+                AND current_user = :'expected_role'
+              THEN 1 ELSE 0 END
+              FROM pg_roles r WHERE r.rolname = current_user;
+            " )"
+          test "${readonly_role_ok}" = '1' || {
+            echo 'Production source credential is not the approved non-owning, non-inheriting, read-only backup role.' >&2
+            exit 1
+          }
 
       - name: Wait for restore target
         shell: bash
@@ -75,12 +189,22 @@ jobs:
       - name: Dump source database
         id: dump
         shell: bash
+        env:
+          SOURCE_DATABASE_CA_CERT: ${{ secrets.PRODX_PRODUCTION_DATABASE_CA_CERT }}
         run: |
           set -euo pipefail
+          test -n "${SOURCE_DATABASE_CA_CERT:-}" || { echo 'PRODX_PRODUCTION_DATABASE_CA_CERT is required.' >&2; exit 1; }
+          SOURCE_CA_FILE="$(mktemp)"
+          trap 'rm -f "${SOURCE_CA_FILE}"' EXIT
+          printf '%s\n' "${SOURCE_DATABASE_CA_CERT}" > "${SOURCE_CA_FILE}"
+          chmod 600 "${SOURCE_CA_FILE}"
           mkdir -p artifacts
           dump_started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           dump_start_ms="$(date +%s%3N)"
-          docker run --rm --network host -e SOURCE_DATABASE_URL -v "$PWD:/workspace" -w /workspace postgres:17 \
+          docker run --rm --network host -e SOURCE_DATABASE_URL -e PGSSLMODE=verify-full \
+            -e PGSSLROOTCERT=/run/secrets/prodx-db-ca.pem -e PGCONNECT_TIMEOUT=10 \
+            -e PGAPPNAME=prodx-production-recovery-dump \
+            -v "${SOURCE_CA_FILE}:/run/secrets/prodx-db-ca.pem:ro" -v "$PWD:/workspace" -w /workspace postgres:17 \
             pg_dump "${SOURCE_DATABASE_URL}" \
               --format=custom \
               --no-owner \
