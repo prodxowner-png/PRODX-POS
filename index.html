@@ -165,6 +165,16 @@
               borderHoverColor = preset.borderHover;
               primaryColor = customAccent || preset.primary;
             } else {
+              var DARK_PRIMARY_FALLBACKS = {
+                prodx_signature: { p: '#38b889', d: '#4ec89b', l: 'rgba(56, 184, 137, 0.16)', g: 'rgba(56, 184, 137, 0.28)', t: '#0f2a22' },
+                forest_luxury: { p: '#38b889', d: '#4ec89b', l: 'rgba(56, 184, 137, 0.16)', g: 'rgba(56, 184, 137, 0.28)', t: '#0f2a22' },
+                nordic_slate: { p: '#60a5fa', d: '#93c5fd', l: 'rgba(96, 165, 250, 0.16)', g: 'rgba(96, 165, 250, 0.28)', t: '#0f172a' },
+                royal_emerald: { p: '#34d399', d: '#6ee7b7', l: 'rgba(52, 211, 153, 0.16)', g: 'rgba(52, 211, 153, 0.28)', t: '#022c22' },
+                sunset_terracotta: { p: '#fb923c', d: '#fdba74', l: 'rgba(251, 146, 60, 0.16)', g: 'rgba(251, 146, 60, 0.28)', t: '#431407' },
+                rose_luxury: { p: '#f472b6', d: '#f9a8d4', l: 'rgba(244, 114, 182, 0.16)', g: 'rgba(244, 114, 182, 0.28)', t: '#4c0519' },
+                classic_light: { p: '#e4e4e7', d: '#f4f4f5', l: 'rgba(228, 228, 231, 0.16)', g: 'rgba(228, 228, 231, 0.24)', t: '#18181b' }
+              };
+              var dp = DARK_PRIMARY_FALLBACKS[resolvedPresetId] || DARK_PRIMARY_FALLBACKS.prodx_signature;
               bgColor = '#12171a';
               cardColor = '#1b2227';
               cardHoverColor = '#243038';
@@ -172,7 +182,13 @@
               textMutedColor = '#b5bbc4';
               borderColor = '#3c4a54';
               borderHoverColor = '#6f7e8a';
-              primaryColor = customAccent || preset.primary;
+              primaryColor = customAccent || dp.p;
+              if (!customAccent) {
+                primaryDarkColor = dp.d;
+                primaryLightColor = dp.l;
+                primaryGlow = dp.g;
+                root.style.setProperty('--primary-text', dp.t);
+              }
             }
           } else {
             if (!preset.isDark) {

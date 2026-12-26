@@ -1132,7 +1132,7 @@ export const SettingsScreen: React.FC = () => {
             <button
               type="button"
               onClick={handleDismissDailyExport}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium text-text/60 hover:text-text hover:bg-background/80 transition-colors cursor-pointer"
+              className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-lg text-xs font-medium text-text/60 hover:text-text hover:bg-background/80 transition-colors cursor-pointer"
             >
               {language === 'th' ? 'ปิดเตือนวันนี้' : 'Dismiss Today'}
             </button>
@@ -1156,7 +1156,7 @@ export const SettingsScreen: React.FC = () => {
                   ? 'ศูนย์รวมการตั้งค่าและจัดการระบบ (Unified Enterprise Settings Hub)'
                   : 'Unified Enterprise Settings & Control Hub'}
               </h1>
-              <Badge variant="primary" size="xs" className="font-mono">
+              <Badge variant="primary" size="xs" className="hidden sm:inline-flex font-mono">
                 100% Managed
               </Badge>
             </div>
@@ -1172,7 +1172,7 @@ export const SettingsScreen: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2 self-stretch md:self-auto justify-start md:justify-end text-xs">
           {/* Quick / Advanced Complexity Mode Switcher */}
           <div
-            className="h-9 p-1 rounded-xl border border-border/80 bg-card flex items-center gap-1 shadow-2xs"
+            className="p-1 rounded-xl border border-border/80 bg-card flex items-center gap-1 shadow-2xs"
             role="group"
             aria-label="Settings complexity mode"
           >
@@ -1180,7 +1180,7 @@ export const SettingsScreen: React.FC = () => {
               type="button"
               onClick={() => handleToggleSettingsMode('quick')}
               title={language === 'th' ? 'โหมดด่วน: แสดงเฉพาะหัวข้อหลักที่ใช้บ่อย' : 'Quick Mode: Show essential settings'}
-              className={`h-7 px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[36px] px-3 rounded-lg flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer ${
                 settingsMode === 'quick'
                   ? 'bg-primary text-primary-foreground shadow-xs font-bold'
                   : 'text-text/60 hover:text-text hover:bg-background/40'
@@ -1193,7 +1193,7 @@ export const SettingsScreen: React.FC = () => {
               type="button"
               onClick={() => handleToggleSettingsMode('advanced')}
               title={language === 'th' ? 'โหมดขั้นสูง: แสดงทุกเครื่องมือและเมนู 100%' : 'Advanced Mode: Full 100% settings controls'}
-              className={`h-7 px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[36px] px-3 rounded-lg flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer ${
                 settingsMode === 'advanced'
                   ? 'bg-primary text-primary-foreground shadow-xs font-bold'
                   : 'text-text/60 hover:text-text hover:bg-background/40'
@@ -1215,7 +1215,7 @@ export const SettingsScreen: React.FC = () => {
                 ? (language === 'th' ? 'การสไลด์หน้าจอ: เปิดอยู่ (คลิกเพื่อปิด)' : 'Swipe Navigation: ON (click to disable)')
                 : (language === 'th' ? 'การสไลด์หน้าจอ: ปิดอยู่ (คลิกเพื่อเปิด)' : 'Swipe Navigation: OFF (click to enable)')
             }
-            className={`h-9 px-3 rounded-xl border flex items-center gap-2 text-xs font-semibold transition-all cursor-pointer shadow-2xs ${
+            className={`min-h-[44px] sm:min-h-[38px] px-3 rounded-xl border flex items-center gap-2 text-xs font-semibold transition-all cursor-pointer shadow-2xs ${
               enableSwipeNavigation
                 ? 'bg-primary/10 border-primary/40 text-primary font-bold'
                 : 'border-border/80 bg-card text-text/70 hover:text-text hover:border-border'
@@ -1226,29 +1226,29 @@ export const SettingsScreen: React.FC = () => {
               {language === 'th' ? 'สไลด์หน้าจอ' : 'Swipe Tab'}
             </span>
             <span className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${
-              enableSwipeNavigation ? 'bg-primary text-white' : 'bg-background border border-border text-text/50'
+              enableSwipeNavigation ? 'bg-primary text-primary-foreground' : 'bg-background border border-border text-text/50'
             }`}>
               {enableSwipeNavigation ? 'ON' : 'OFF'}
             </span>
           </button>
 
-          {/* Keyboard Shortcuts Trigger Button */}
+          {/* Keyboard Shortcuts Trigger Button (Desktop / Tablet only) */}
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => setIsShortcutsModalOpen(true)}
-            className="h-9 px-3 rounded-xl border-border/80 bg-card text-xs font-semibold hover:text-primary hover:border-primary/40 shadow-2xs"
+            className="hidden sm:inline-flex min-h-[38px] px-3 rounded-xl border-border/80 bg-card text-xs font-semibold hover:text-primary hover:border-primary/40 shadow-2xs"
             leftIcon={<Keyboard className="h-3.5 w-3.5 text-text/50" />}
             title={language === 'th' ? 'ดูคีย์ลัด (Alt+?)' : 'Keyboard Shortcuts (Alt+?)'}
           >
-            <span className="hidden sm:inline">{language === 'th' ? 'คีย์ลัด' : 'Shortcuts'}</span>
+            <span>{language === 'th' ? 'คีย์ลัด' : 'Shortcuts'}</span>
             <kbd className="ml-1 px-1.5 py-0.5 text-[9px] font-mono bg-background border border-border rounded text-text/60 font-bold">Alt+?</kbd>
           </Button>
 
           {/* Light / Dark / System Mode Switcher */}
           <div
-            className="h-9 p-1 rounded-xl border border-border/80 bg-card flex items-center gap-1 shadow-2xs"
+            className="p-1 rounded-xl border border-border/80 bg-card flex items-center gap-1 shadow-2xs"
             role="group"
             aria-label="Theme mode switcher"
           >
@@ -1263,7 +1263,7 @@ export const SettingsScreen: React.FC = () => {
                 });
               }}
               title={language === 'th' ? 'โหมดสว่าง (Light)' : 'Light mode'}
-              className={`h-7 px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer select-none focus-visible:outline-hidden ${
+              className={`min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 px-2.5 rounded-lg flex items-center justify-center gap-1.5 text-xs font-semibold transition-all cursor-pointer select-none focus-visible:outline-hidden ${
                 themeMode === 'light'
                   ? 'bg-background text-text border border-border/70 shadow-xs font-bold'
                   : 'text-text/60 hover:text-text hover:bg-background/40'
@@ -1284,7 +1284,7 @@ export const SettingsScreen: React.FC = () => {
                 });
               }}
               title={language === 'th' ? 'โหมดมืด (Dark)' : 'Dark mode'}
-              className={`h-7 px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer select-none focus-visible:outline-hidden ${
+              className={`min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 px-2.5 rounded-lg flex items-center justify-center gap-1.5 text-xs font-semibold transition-all cursor-pointer select-none focus-visible:outline-hidden ${
                 themeMode === 'dark'
                   ? 'bg-background text-text border border-border/70 shadow-xs font-bold'
                   : 'text-text/60 hover:text-text hover:bg-background/40'
@@ -1307,7 +1307,7 @@ export const SettingsScreen: React.FC = () => {
                 });
               }}
               title={language === 'th' ? 'ตามระบบอุปกรณ์ (System)' : 'Follow system OS theme'}
-              className={`h-7 px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer select-none focus-visible:outline-hidden ${
+              className={`min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 px-2.5 rounded-lg flex items-center justify-center gap-1.5 text-xs font-semibold transition-all cursor-pointer select-none focus-visible:outline-hidden ${
                 themeMode === 'system'
                   ? 'bg-background text-text border border-border/70 shadow-xs font-bold'
                   : 'text-text/60 hover:text-text hover:bg-background/40'
@@ -1318,12 +1318,12 @@ export const SettingsScreen: React.FC = () => {
             </button>
           </div>
 
-          <div className="h-9 px-3 rounded-xl border border-border/80 bg-card flex items-center gap-2 text-text/70 shadow-2xs text-xs">
+          <div className="hidden sm:flex min-h-[38px] px-3 rounded-xl border border-border/80 bg-card items-center gap-2 text-text/70 shadow-2xs text-xs">
             <Building2 className="h-3.5 w-3.5 text-primary" />
             <span className="font-mono font-bold text-text">{session?.currentStore.code}</span>
           </div>
 
-          <div className="h-9 px-3 rounded-xl border border-border/80 bg-card flex items-center gap-2 text-text/70 shadow-2xs text-xs">
+          <div className="hidden sm:flex min-h-[38px] px-3 rounded-xl border border-border/80 bg-card items-center gap-2 text-text/70 shadow-2xs text-xs">
             <User className="h-3.5 w-3.5 text-emerald-500" />
             <span className="font-semibold text-text">{session?.currentUser.name}</span>
             <span className="text-[10px] uppercase font-bold text-text/50">({session?.currentUser.role})</span>

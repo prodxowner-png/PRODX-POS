@@ -110,6 +110,15 @@ export const GlobalBreadcrumb: React.FC<GlobalBreadcrumbProps> = ({
   const { subLevels, clearSubLevels } = useBreadcrumb();
   const { language } = useLanguage();
   const { session } = useAuth();
+  const prevRouteRef = React.useRef<NavRoute>(currentRoute);
+
+  // Clear stale sub-levels synchronously on route change before the new route's useEffect runs.
+  React.useLayoutEffect(() => {
+    if (prevRouteRef.current !== currentRoute) {
+      prevRouteRef.current = currentRoute;
+      clearSubLevels();
+    }
+  }, [currentRoute, clearSubLevels]);
 
   const currentRouteMeta = ROUTE_META[currentRoute] || ROUTE_META.pos;
   const RouteIcon = currentRouteMeta.icon;
@@ -130,7 +139,7 @@ export const GlobalBreadcrumb: React.FC<GlobalBreadcrumbProps> = ({
       className={`bg-card/90 backdrop-blur-md border-b border-border/60 px-3 sm:px-6 py-1 sm:py-1.5 flex items-center justify-between text-xs min-w-0 w-full select-none shadow-2xs ${className}`}
     >
       {/* Left: Interactive Breadcrumb Path Trail */}
-      <nav className="flex items-center gap-1 sm:gap-1.5 min-w-0 overflow-x-auto no-scrollbar py-0.5">
+      <nav className="flex items-center gap-1 sm:gap-1.5 min-w-0 overflow-x-auto no-scrollbar py-0.5 pr-2">
         {/* Step 0: Root Module Icon & Title Button */}
         <button
           type="button"
@@ -139,7 +148,7 @@ export const GlobalBreadcrumb: React.FC<GlobalBreadcrumbProps> = ({
           title={language === 'th' ? `กลับสู่หน้าแรกของ ${currentRouteMeta.label.th}` : `Go to ${currentRouteMeta.label.en} root`}
         >
           <RouteIcon className="h-3.5 w-3.5 text-primary shrink-0" />
-          <span className="truncate max-w-[120px] sm:max-w-[180px]">
+          <span className="truncate max-w-[105px] sm:max-w-[180px]">
             {currentRouteMeta.label[language]}
           </span>
         </button>
@@ -155,9 +164,9 @@ export const GlobalBreadcrumb: React.FC<GlobalBreadcrumbProps> = ({
               <ChevronRight className="h-3.5 w-3.5 text-text/30 shrink-0" />
 
               {isLast ? (
-                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary/10 border border-primary/30 text-primary font-bold text-xs shrink-0 shadow-2xs">
+                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-primary/10 border border-primary/30 text-primary font-bold text-xs shrink-0 shadow-2xs">
                   {LevelIcon && <LevelIcon className="h-3.5 w-3.5 shrink-0" />}
-                  <span className="truncate max-w-[140px] sm:max-w-[220px]">
+                  <span className="truncate max-w-[115px] sm:max-w-[220px]">
                     {levelLabel}
                   </span>
                   {level.badge !== undefined && (
@@ -179,7 +188,7 @@ export const GlobalBreadcrumb: React.FC<GlobalBreadcrumbProps> = ({
                   }`}
                 >
                   {LevelIcon && <LevelIcon className="h-3.5 w-3.5 text-text/50 shrink-0" />}
-                  <span className="truncate max-w-[120px] sm:max-w-[180px]">
+                  <span className="truncate max-w-[105px] sm:max-w-[180px]">
                     {levelLabel}
                   </span>
                   {level.badge !== undefined && (

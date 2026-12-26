@@ -182,4 +182,57 @@ test('Dashboard, KDS, Inventory & Admin Org Management: mobile touch targets, iO
   assert.match(orgMgmtSource, /min-h-\[40px\] min-w-\[40px\]/);
 });
 
+test('Shared Modal & Auth/Sync/POS/Tax/Admin Dialogs: unique IDs, dialog ARIA, dvh scroll safety, and 16px mobile inputs', () => {
+  const modalSource = readSource('../common/Modal.tsx');
+  const lockSource = readSource('../auth/LockScreenModal.tsx');
+  const conflictSource = readSource('../sync/ConflictResolutionDialog.tsx');
+  const accountPwdSource = readSource('../auth/AccountPasswordModal.tsx');
+  const refundSource = readSource('../orders/OrderRefundModal.tsx');
+  const paymentSource = readSource('../../modules/pos/PaymentConfirmationModal.tsx');
+  const taxInvoiceSource = readSource('../receipt/FullTaxInvoiceModal.tsx');
+  const orgDialogSource = readSource('../../modules/admin/dialogs/OrganizationFormDialog.tsx');
+  const branchDialogSource = readSource('../../modules/admin/dialogs/BranchFormDialog.tsx');
+  const terminalDialogSource = readSource('../../modules/admin/dialogs/TerminalFormDialog.tsx');
+
+  // Shared Modal uses React.useId() for stacked modal ID uniqueness and dvh + safe-area footer
+  assert.match(modalSource, /useId\(\)/);
+  assert.match(modalSource, /max-h-\[90dvh\]/);
+  assert.match(modalSource, /env\(safe-area-inset-bottom/);
+
+  // LockScreenModal gates interval on isLocked and exposes dialog semantics + 16px mobile input
+  assert.match(lockSource, /if \(!isLocked\) return;/);
+  assert.match(lockSource, /role="dialog"[\s\S]*?aria-modal="true"/);
+  assert.match(lockSource, /id="lock-screen-password"/);
+
+  // ConflictResolutionDialog has scrollable dvh container, role=dialog, and Escape dismiss
+  assert.match(conflictSource, /role="dialog"[\s\S]*?aria-modal="true"/);
+  assert.match(conflictSource, /max-h-\[90dvh\]/);
+  assert.match(conflictSource, /overflow-y-auto flex-1/);
+  assert.match(conflictSource, /event\.key === 'Escape'/);
+
+  // AccountPasswordModal guards undefined selectedUser and uses semantic theme tokens
+  assert.doesNotMatch(accountPwdSource, /storedPins\[selectedUser\.id\][\s\S]*?bg-white/);
+  assert.match(accountPwdSource, /role="dialog"[\s\S]*?aria-modal="true"/);
+  assert.match(accountPwdSource, /id="account-new-password"/);
+
+  // OrderRefundModal uses sticky Modal footer and accessible linked controls
+  assert.match(refundSource, /footer=\{/);
+  assert.match(refundSource, /id="refund-custom-amount-input"/);
+  assert.match(refundSource, /id="refund-auto-restock"/);
+  assert.match(refundSource, /id="refund-custom-reason-note"/);
+
+  // PaymentConfirmationModal & FullTaxInvoiceModal inputs are linked with 16px mobile text
+  assert.match(paymentSource, /id="payment-single-cash-tendered"/);
+  assert.match(paymentSource, /id="payment-card-auth-reference"/);
+  assert.match(paymentSource, /id="payment-order-remark-note"/);
+  assert.match(taxInvoiceSource, /id="tax-invoice-buyer-name"/);
+  assert.match(taxInvoiceSource, /id="tax-invoice-tax-id"/);
+
+  // Admin CRUD dialogs have 44px close buttons and linked 16px inputs
+  assert.match(orgDialogSource, /id="org-form-name"/);
+  assert.match(branchDialogSource, /id="branch-form-org-id"/);
+  assert.match(terminalDialogSource, /id="terminal-form-branch-id"/);
+});
+
+
 

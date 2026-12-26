@@ -226,7 +226,7 @@ export const RecentTransactionsSection: React.FC<RecentTransactionsSectionProps>
                                   : language === 'th' ? 'ขยายดูสินค้าในใบเสร็จ' : 'Expand line items'
                               }
                               onClick={(e) => toggleOrderExpansion(order.id, e)}
-                              className={`p-1.5 min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
+                              className={`p-1.5 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                                 isExpanded
                                   ? 'bg-primary/20 text-primary'
                                   : 'hover:bg-primary/10 text-text/60 hover:text-text'

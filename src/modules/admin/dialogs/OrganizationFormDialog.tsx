@@ -386,26 +386,28 @@ export const OrganizationFormDialog: React.FC<OrganizationFormDialogProps> = ({
             type="button"
             onClick={onClose}
             disabled={isSubmitting || isDeleting}
-            className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
-            aria-label="Close modal"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+            aria-label={isThai ? 'ปิดหน้าต่างองค์กร' : 'Close organization dialog'}
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
         <form onSubmit={handleFormSubmit} noValidate className="space-y-4">
           {/* Organization Name */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
+            <label htmlFor="org-form-name" className="block text-xs font-bold text-slate-700 mb-1 cursor-pointer">
               {isThai ? 'ชื่อองค์กร / นิติบุคคล (Organization Name) *' : 'Organization Name *'}
             </label>
             <input
+              id="org-form-name"
+              name="orgName"
               type="text"
               placeholder="e.g. PRODX Retail Group Co., Ltd."
               value={form.name}
               onChange={(e) => handleFieldChange('name', e.target.value)}
               onBlur={() => handleBlur('name')}
-              className={`w-full px-3 py-2 text-xs border rounded-xl bg-white text-slate-900 focus:outline-hidden transition-colors ${
+              className={`w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 text-base sm:text-xs border rounded-xl bg-white text-slate-900 focus:outline-hidden transition-colors ${
                 touched.name && errors.name
                   ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
                   : 'border-slate-200 focus:border-brand-primary'
@@ -413,7 +415,7 @@ export const OrganizationFormDialog: React.FC<OrganizationFormDialogProps> = ({
             />
             {touched.name && errors.name && (
               <p className="mt-1 text-[11px] font-semibold text-rose-600 flex items-center gap-1">
-                <AlertCircle className="h-3 w-3 shrink-0" />
+                <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>{errors.name}</span>
               </p>
             )}
@@ -421,22 +423,24 @@ export const OrganizationFormDialog: React.FC<OrganizationFormDialogProps> = ({
 
           {/* Slug Identifier */}
           <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="block text-xs font-bold text-slate-700">
+            <div className="flex items-center justify-between gap-2 mb-1 flex-wrap">
+              <label htmlFor="org-form-slug" className="block text-xs font-bold text-slate-700 cursor-pointer">
                 {isThai ? 'รหัสเรียกย่อ / Slug (ใช้ระบุขอบเขตข้อมูล) *' : 'Slug / Tenant Identifier *'}
               </label>
               <button
                 type="button"
                 onClick={handleAutoSlug}
-                className="text-[11px] font-bold text-brand-text-accent hover:underline flex items-center gap-1 cursor-pointer"
+                className="min-h-[36px] px-2 rounded-lg text-xs font-bold text-brand-text-accent hover:bg-slate-100 flex items-center gap-1 cursor-pointer"
               >
-                <Sparkles className="h-3 w-3" />
+                <Sparkles className="h-3 w-3" aria-hidden="true" />
                 {isThai ? 'สร้างอัตโนมัติจากชื่อ' : 'Generate from name'}
               </button>
             </div>
             <div className="relative">
-              <Globe className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Globe className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
               <input
+                id="org-form-slug"
+                name="orgSlug"
                 type="text"
                 placeholder="e.g. prodx-retail"
                 value={form.slug}
@@ -447,7 +451,7 @@ export const OrganizationFormDialog: React.FC<OrganizationFormDialogProps> = ({
                   )
                 }
                 onBlur={() => handleBlur('slug')}
-                className={`w-full pl-8 pr-3 py-2 text-xs font-mono border rounded-xl bg-white text-slate-900 focus:outline-hidden transition-colors ${
+                className={`w-full min-h-[44px] sm:min-h-[38px] pl-8 pr-3 py-2 text-base sm:text-xs font-mono border rounded-xl bg-white text-slate-900 focus:outline-hidden transition-colors ${
                   touched.slug && errors.slug
                     ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
                     : 'border-slate-200 focus:border-brand-primary'
@@ -456,7 +460,7 @@ export const OrganizationFormDialog: React.FC<OrganizationFormDialogProps> = ({
             </div>
             {touched.slug && errors.slug ? (
               <p className="mt-1 text-[11px] font-semibold text-rose-600 flex items-center gap-1">
-                <AlertCircle className="h-3 w-3 shrink-0" />
+                <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>{errors.slug}</span>
               </p>
             ) : (
@@ -471,16 +475,19 @@ export const OrganizationFormDialog: React.FC<OrganizationFormDialogProps> = ({
           {/* Tax ID & Currency */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label htmlFor="org-form-tax-id" className="block text-xs font-bold text-slate-700 mb-1 cursor-pointer">
                 {isThai ? 'เลขประจำตัวผู้เสียภาษี (Tax ID)' : 'Tax Registration ID'}
               </label>
               <input
+                id="org-form-tax-id"
+                name="orgTaxId"
                 type="text"
+                inputMode="numeric"
                 placeholder="e.g. 0105562089412"
                 value={form.taxId || ''}
                 onChange={(e) => handleFieldChange('taxId', e.target.value)}
                 onBlur={() => handleBlur('taxId')}
-                className={`w-full px-3 py-2 text-xs font-mono border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
+                className={`w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 text-base sm:text-xs font-mono border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
                   touched.taxId && errors.taxId
                     ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
                     : 'border-slate-200 focus:border-brand-primary'
@@ -488,20 +495,22 @@ export const OrganizationFormDialog: React.FC<OrganizationFormDialogProps> = ({
               />
               {touched.taxId && errors.taxId && (
                 <p className="mt-1 text-[11px] font-semibold text-rose-600 flex items-center gap-1">
-                  <AlertCircle className="h-3 w-3 shrink-0" />
+                  <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span>{errors.taxId}</span>
                 </p>
               )}
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label htmlFor="org-form-currency" className="block text-xs font-bold text-slate-700 mb-1 cursor-pointer">
                 {isThai ? 'สกุลเงินหลัก (Currency)' : 'Base Currency'}
               </label>
               <select
+                id="org-form-currency"
+                name="orgCurrency"
                 value={form.currency || 'THB'}
                 onChange={(e) => handleFieldChange('currency', e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white text-slate-900 font-bold focus:outline-hidden focus:border-brand-primary"
+                className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 text-base sm:text-xs border border-slate-200 rounded-xl bg-white text-slate-900 font-bold focus:outline-hidden focus:border-brand-primary"
               >
                 <option value="THB">THB (฿ - Thai Baht)</option>
                 <option value="USD">USD ($ - US Dollar)</option>
@@ -515,18 +524,20 @@ export const OrganizationFormDialog: React.FC<OrganizationFormDialogProps> = ({
           {/* Phone & Email */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label htmlFor="org-form-phone" className="block text-xs font-bold text-slate-700 mb-1 cursor-pointer">
                 {isThai ? 'เบอร์โทรศัพท์ติดต่อ' : 'Contact Phone'}
               </label>
               <div className="relative">
-                <Phone className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Phone className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                 <input
+                  id="org-form-phone"
+                  name="orgPhone"
                   type="tel"
                   placeholder="+66-2-888-9000"
                   value={form.phone || ''}
                   onChange={(e) => handleFieldChange('phone', e.target.value)}
                   onBlur={() => handleBlur('phone')}
-                  className={`w-full pl-8 pr-3 py-2 text-xs border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
+                  className={`w-full min-h-[44px] sm:min-h-[38px] pl-8 pr-3 py-2 text-base sm:text-xs border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
                     touched.phone && errors.phone
                       ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
                       : 'border-slate-200 focus:border-brand-primary'
@@ -535,25 +546,27 @@ export const OrganizationFormDialog: React.FC<OrganizationFormDialogProps> = ({
               </div>
               {touched.phone && errors.phone && (
                 <p className="mt-1 text-[11px] font-semibold text-rose-600 flex items-center gap-1">
-                  <AlertCircle className="h-3 w-3 shrink-0" />
+                  <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span>{errors.phone}</span>
                 </p>
               )}
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label htmlFor="org-form-email" className="block text-xs font-bold text-slate-700 mb-1 cursor-pointer">
                 {isThai ? 'อีเมลติดต่อทางการ' : 'Official Email'}
               </label>
               <div className="relative">
-                <Mail className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Mail className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                 <input
+                  id="org-form-email"
+                  name="orgEmail"
                   type="email"
                   placeholder="admin@prodx-group.com"
                   value={form.email || ''}
                   onChange={(e) => handleFieldChange('email', e.target.value)}
                   onBlur={() => handleBlur('email')}
-                  className={`w-full pl-8 pr-3 py-2 text-xs border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
+                  className={`w-full min-h-[44px] sm:min-h-[38px] pl-8 pr-3 py-2 text-base sm:text-xs border rounded-xl bg-white text-slate-900 focus:outline-hidden ${
                     touched.email && errors.email
                       ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
                       : 'border-slate-200 focus:border-brand-primary'
@@ -562,7 +575,7 @@ export const OrganizationFormDialog: React.FC<OrganizationFormDialogProps> = ({
               </div>
               {touched.email && errors.email && (
                 <p className="mt-1 text-[11px] font-semibold text-rose-600 flex items-center gap-1">
-                  <AlertCircle className="h-3 w-3 shrink-0" />
+                  <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span>{errors.email}</span>
                 </p>
               )}
