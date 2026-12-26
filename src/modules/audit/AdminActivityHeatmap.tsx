@@ -443,8 +443,9 @@ export const AdminActivityHeatmap: React.FC<AdminActivityHeatmapProps> = ({
           <div className="flex items-center p-1 rounded-xl bg-background border border-border">
             <button
               type="button"
+              aria-pressed={viewMode === 'heatmap_matrix'}
               onClick={() => setViewMode('heatmap_matrix')}
-              className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                 viewMode === 'heatmap_matrix'
                   ? 'bg-card text-text shadow-2xs border border-border/80'
                   : 'text-text/60 hover:text-text'
@@ -454,8 +455,9 @@ export const AdminActivityHeatmap: React.FC<AdminActivityHeatmapProps> = ({
             </button>
             <button
               type="button"
+              aria-pressed={viewMode === 'hourly_stacked'}
               onClick={() => setViewMode('hourly_stacked')}
-              className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                 viewMode === 'hourly_stacked'
                   ? 'bg-card text-text shadow-2xs border border-border/80'
                   : 'text-text/60 hover:text-text'
@@ -470,7 +472,7 @@ export const AdminActivityHeatmap: React.FC<AdminActivityHeatmapProps> = ({
             onClick={() => setIsCollapsed((prev) => !prev)}
             aria-expanded={!isCollapsed}
             aria-label={isThai ? 'ย่อหรือขยายแผนภูมิ' : 'Toggle Heatmap Panel'}
-            className="min-h-[40px] min-w-[40px] px-2.5 rounded-xl border border-border bg-background hover:bg-card text-text/70 hover:text-text text-xs font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] px-2.5 rounded-xl border border-border bg-background hover:bg-card text-text/70 hover:text-text text-xs font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
             title={isThai ? 'ย่อ/ขยายแผนภูมิ' : 'Toggle Heatmap Panel'}
           >
             {isCollapsed ? <ChevronDown className="h-4 w-4" aria-hidden="true" /> : <ChevronUp className="h-4 w-4" aria-hidden="true" />}
@@ -548,8 +550,9 @@ export const AdminActivityHeatmap: React.FC<AdminActivityHeatmapProps> = ({
                 <button
                   key={item.id}
                   type="button"
+                  aria-pressed={activityFilter === item.id}
                   onClick={() => setActivityFilter(item.id)}
-                  className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                     activityFilter === item.id
                       ? 'bg-primary text-primary-foreground shadow-2xs'
                       : 'text-text/60 hover:text-text'

@@ -85,8 +85,10 @@ export const NetworkTopologyMap: React.FC<NetworkTopologyMapProps> = ({ peripher
           ].map((tab) => (
             <button
               key={tab.id}
+              type="button"
+              aria-pressed={selectedInterface === tab.id}
               onClick={() => setSelectedInterface(tab.id as any)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[36px] px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                 selectedInterface === tab.id
                   ? 'bg-indigo-600 text-white shadow-sm'
                   : 'text-text/70 hover:text-text'

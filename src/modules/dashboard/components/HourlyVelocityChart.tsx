@@ -317,7 +317,7 @@ export const HourlyVelocityChart: React.FC<HourlyVelocityChartProps> = ({
                     type="button"
                     id="chart-mom-variance-badge"
                     onClick={() => setIsMomModalOpen(true)}
-                    className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer shadow-xs active:scale-95 group ${
+                    className={`inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer shadow-xs active:scale-95 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                       isGrowth
                         ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20 hover:border-emerald-500/50'
                         : 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30 hover:bg-rose-500/20 hover:border-rose-500/50'
@@ -341,7 +341,7 @@ export const HourlyVelocityChart: React.FC<HourlyVelocityChartProps> = ({
                         <ArrowDown className="h-2.5 w-2.5 stroke-[3]" />
                       )}
                     </span>
-                    <span className="font-mono font-black">{momVarianceLabel}</span>
+                    <span className="font-mono tabular-nums font-black">{momVarianceLabel}</span>
                     <span className="text-[10px] font-semibold opacity-80 uppercase tracking-tight">
                       MoM {isGrowth ? (language === 'th' ? 'เติบโต' : 'Growth') : (language === 'th' ? 'ชะลอตัว' : 'Decline')}
                     </span>
@@ -365,7 +365,7 @@ export const HourlyVelocityChart: React.FC<HourlyVelocityChartProps> = ({
                     : 'Order dispatch volume and item checkout velocity throughout the shift'}
                 </span>
                 {chartViewMode === 'hourly' && shiftOpenTimeFormatted && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-mono text-text/60">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-mono tabular-nums text-text/60">
                     <UserCheck className="h-3 w-3 text-primary/70" />
                     <span>
                       {currentShift?.cashierName || 'Cashier'} · {language === 'th' ? 'เปิดเมื่อ' : 'Opened'} {shiftOpenTimeFormatted}
@@ -385,7 +385,7 @@ export const HourlyVelocityChart: React.FC<HourlyVelocityChartProps> = ({
                     id="chart-view-hourly"
                     aria-pressed={chartViewMode === 'hourly'}
                     onClick={() => setChartViewMode('hourly')}
-                    className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    className={`min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                       chartViewMode === 'hourly'
                         ? 'bg-card text-primary shadow-2xs border border-border/50'
                         : 'text-text/70 hover:text-text'
@@ -400,7 +400,7 @@ export const HourlyVelocityChart: React.FC<HourlyVelocityChartProps> = ({
                     id="chart-view-mom"
                     aria-pressed={chartViewMode === 'mom_trend'}
                     onClick={() => setChartViewMode('mom_trend')}
-                    className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    className={`min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                       chartViewMode === 'mom_trend'
                         ? 'bg-card text-primary shadow-2xs border border-border/50'
                         : 'text-text/70 hover:text-text'
@@ -427,7 +427,7 @@ export const HourlyVelocityChart: React.FC<HourlyVelocityChartProps> = ({
                         id="chart-toggle-sales"
                         aria-pressed={activeMetric === 'sales'}
                         onClick={() => setActiveMetric('sales')}
-                        className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        className={`min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                           activeMetric === 'sales'
                             ? 'bg-card text-primary shadow-2xs border border-border/50'
                             : 'text-text/70 hover:text-text'
@@ -440,7 +440,7 @@ export const HourlyVelocityChart: React.FC<HourlyVelocityChartProps> = ({
                         id="chart-toggle-orders"
                         aria-pressed={activeMetric === 'orders'}
                         onClick={() => setActiveMetric('orders')}
-                        className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        className={`min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                           activeMetric === 'orders'
                             ? 'bg-card text-primary shadow-2xs border border-border/50'
                             : 'text-text/70 hover:text-text'
@@ -456,7 +456,7 @@ export const HourlyVelocityChart: React.FC<HourlyVelocityChartProps> = ({
                         id="chart-toggle-orders-staff"
                         aria-pressed={activeMetric === 'orders'}
                         onClick={() => setActiveMetric('orders')}
-                        className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        className={`min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                           activeMetric === 'orders'
                             ? 'bg-card text-primary shadow-2xs border border-border/50'
                             : 'text-text/70 hover:text-text'
@@ -469,7 +469,7 @@ export const HourlyVelocityChart: React.FC<HourlyVelocityChartProps> = ({
                         id="chart-toggle-units-staff"
                         aria-pressed={activeMetric === 'units'}
                         onClick={() => setActiveMetric('units')}
-                        className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        className={`min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                           activeMetric === 'units'
                             ? 'bg-card text-primary shadow-2xs border border-border/50'
                             : 'text-text/70 hover:text-text'

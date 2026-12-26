@@ -418,28 +418,31 @@ export function SystemHealthCheckCard() {
 
           <div className="flex items-center gap-2 shrink-0">
             <button
+              type="button"
               onClick={handleCopyJson}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border hover:bg-card text-text/80 transition-all cursor-pointer font-medium text-xs active:scale-95"
+              className="min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border hover:bg-card text-text/80 transition-all cursor-pointer font-medium text-xs active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
               <span>{copied ? 'คัดลอกแล้ว' : 'คัดลอก JSON'}</span>
             </button>
 
             <button
+              type="button"
               onClick={handleDownloadJson}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border hover:bg-card text-text/80 transition-all cursor-pointer font-medium text-xs active:scale-95"
+              className="min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border hover:bg-card text-text/80 transition-all cursor-pointer font-medium text-xs active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
             >
-              <Download className="w-3.5 h-3.5" />
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
               <span>ดาวน์โหลด</span>
             </button>
 
             <button
+              type="button"
               onClick={() => setShowJsonInspector(!showJsonInspector)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20 font-semibold transition-all cursor-pointer text-xs"
+              className="min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20 font-semibold transition-all cursor-pointer text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
             >
-              <Terminal className="w-3.5 h-3.5" />
+              <Terminal className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{showJsonInspector ? 'ซ่อน JSON' : 'ดู Status-Coded JSON'}</span>
-              {showJsonInspector ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              {showJsonInspector ? <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" /> : <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />}
             </button>
           </div>
         </div>
@@ -448,7 +451,7 @@ export function SystemHealthCheckCard() {
       {/* Expandable Status-Coded JSON Object Inspector */}
       {showJsonInspector && result && (
         <div className="bg-slate-950 text-slate-100 rounded-2xl p-4 border border-slate-800 shadow-inner space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
             <div className="flex items-center gap-2 text-xs font-mono text-indigo-400 font-semibold">
               <Terminal className="w-4 h-4" />
               <span>Status-Coded JSON Payload (Response Code: {result.statusCode})</span>
@@ -457,20 +460,22 @@ export function SystemHealthCheckCard() {
             {/* Filter Search in JSON */}
             <div className="flex items-center gap-2">
               <div className="relative">
-                <Search className="w-3 h-3 absolute left-2.5 top-2 text-slate-500" />
+                <Search className="w-3 h-3 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" aria-hidden="true" />
                 <input
                   type="text"
+                  aria-label="ค้นหาใน JSON"
                   placeholder="ค้นหาใน JSON..."
                   value={jsonSearchQuery}
                   onChange={(e) => setJsonSearchQuery(e.target.value)}
-                  className="bg-slate-900 border border-slate-700 rounded-lg pl-7 pr-2.5 py-1 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                  className="min-h-[44px] sm:min-h-[34px] bg-slate-900 border border-slate-700 rounded-lg pl-7 pr-2.5 py-1 text-base sm:text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
                 />
               </div>
               <button
+                type="button"
                 onClick={handleCopyJson}
-                className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg transition-all flex items-center gap-1 cursor-pointer"
+                className="min-h-[44px] sm:min-h-[34px] text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg transition-all flex items-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
               >
-                {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                {copied ? <Check className="w-3 h-3 text-emerald-400" aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
                 {copied ? 'คัดลอกแล้ว' : 'คัดลอก'}
               </button>
             </div>

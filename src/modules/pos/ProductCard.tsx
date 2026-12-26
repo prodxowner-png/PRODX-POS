@@ -39,57 +39,64 @@ export const ProductCard = React.memo<ProductCardProps>(({ product, onAddToCart,
           }
         }
       }}
-      className={`group relative min-h-[128px] theme-btn-radius border-crisp border p-3.5 sm:p-4 text-left transition-all duration-300 select-none flex flex-col justify-between shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-card ${
+      className={`group relative h-full min-h-[136px] sm:min-h-[144px] w-full min-w-0 theme-btn-radius border-crisp border p-3 sm:p-4 text-left transition-[transform,border-color,background-color,box-shadow] duration-150 motion-reduce:transition-none select-none flex flex-col justify-between shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-brand-surface ${
         isOutOfStock
-          ? 'opacity-50 border-border bg-card/60 cursor-not-allowed'
+          ? 'opacity-55 border-brand-border bg-brand-surface/60 cursor-not-allowed'
           : isFocused
-            ? 'ring-2 ring-primary border-primary bg-primary/10 cursor-pointer active-scale shadow-[0_0_20px_rgba(59,130,246,0.15)]'
-            : 'border-border bg-card hover:border-primary/50 hover:bg-card/80 hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] cursor-pointer active-scale'
+            ? 'ring-2 ring-primary border-primary bg-primary/10 cursor-pointer active:scale-[0.97] motion-reduce:active:scale-100 shadow-glow'
+            : 'border-brand-border bg-brand-surface hover:border-primary/50 hover:bg-brand-surface-hover hover:shadow-sm cursor-pointer active:scale-[0.97] motion-reduce:active:scale-100'
       }`}
     >
       {/* Top Details */}
-      <div>
-        <div className="flex items-start justify-between gap-1.5 mb-1.5 sm:mb-2">
-          <span className="text-mono-xs text-text/50 font-bold uppercase truncate">
+      <div className="min-w-0">
+        <div className="flex items-center justify-between gap-2 mb-2 min-w-0">
+          <span className="text-mono-xs font-mono text-brand-text-muted font-semibold uppercase truncate min-w-0">
             {product.sku}
           </span>
 
           {/* Stock indicator badge */}
           {isOutOfStock ? (
-            <span className="text-label-xs px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20 shrink-0">
+            <span className="text-label-xs px-2 py-0.5 rounded-lg bg-danger-subtle text-danger-text border border-danger/25 shrink-0 whitespace-nowrap">
               {t.pos.outOfStock}
             </span>
           ) : isLowStock ? (
-            <span className="text-label-xs px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 flex items-center gap-1 shrink-0">
-              <AlertCircle className="h-3 w-3" />
-              <span className="font-mono">{product.currentStock}</span>
+            <span className="text-label-xs px-2 py-0.5 rounded-lg bg-amber-500/10 text-warning-text border border-warning/30 inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
+              <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span className="font-mono tabular-nums">{product.currentStock}</span>
             </span>
           ) : (
-            <span className="text-label-xs font-medium text-text/50 shrink-0">
-              <span className="font-mono">{product.currentStock}</span> {t.pos.inStock}
+            <span className="text-label-xs font-medium text-brand-text-muted shrink-0 whitespace-nowrap">
+              <span className="font-mono tabular-nums font-bold">{product.currentStock}</span> {t.pos.inStock}
             </span>
           )}
         </div>
 
-        <h3 className="text-heading-4 text-text line-clamp-2 leading-snug group-hover:text-primary transition-colors">
+        <h3 className="text-heading-4 text-brand-text line-clamp-2 min-h-[2.5rem] leading-snug break-words group-hover:text-primary transition-colors">
           {product.name}
         </h3>
 
         {product.description && (
-          <p className="mt-1 text-caption-sm text-text/70 line-clamp-1 sm:line-clamp-2">
+          <p className="mt-1 text-caption-sm text-brand-text-muted line-clamp-1 sm:line-clamp-2 leading-snug">
             {product.description}
           </p>
         )}
       </div>
 
       {/* Bottom Price & Add Action */}
-      <div className="mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-border border-crisp flex items-center justify-between gap-1">
-        <div className="text-mono-md font-bold text-primary truncate">
+      <div className="mt-3 pt-2 border-t border-brand-border flex items-center justify-between gap-2 min-w-0">
+        <div className="text-mono-md font-mono tabular-nums font-bold text-primary truncate min-w-0">
           {formatMoney(product.price)}
         </div>
 
-        <div className="h-10 w-10 theme-btn-radius bg-background border-crisp border border-border text-text/70 flex items-center justify-center group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-all shrink-0 shadow-2xs">
-          <Plus className="h-4 w-4" />
+        <div
+          aria-hidden="true"
+          className={`h-9 w-9 sm:h-10 sm:w-10 theme-btn-radius border-crisp border flex items-center justify-center transition-colors shrink-0 shadow-2xs ${
+            isOutOfStock
+              ? 'bg-brand-bg/50 border-brand-border/60 text-brand-text-muted'
+              : 'bg-brand-bg border-brand-border text-brand-text-secondary group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary'
+          }`}
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
         </div>
       </div>
     </div>

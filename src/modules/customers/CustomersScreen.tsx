@@ -79,7 +79,7 @@ export const CustomersScreen: React.FC = () => {
   const totalPoints = customers.reduce((acc, c) => acc + (c.loyaltyPoints || 0), 0);
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6 bg-background text-text no-scrollbar">
+    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 lg:p-8 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8 space-y-6 bg-background text-text no-scrollbar">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 pb-4 sm:pb-6 border-b border-border/50">
         <div>
@@ -96,6 +96,7 @@ export const CustomersScreen: React.FC = () => {
           size="md"
           onClick={() => setIsAddModalOpen(true)}
           leftIcon={<Plus className="h-4 w-4" />}
+          className="w-full sm:w-auto"
         >
           {t.customers.addCustomer}
         </Button>
@@ -103,7 +104,7 @@ export const CustomersScreen: React.FC = () => {
 
       {/* CRM Overview KPI Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="p-4 rounded-xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between">
+        <div className="p-3.5 sm:p-4 rounded-xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between text-label-xs text-text/60">
             <span>{language === 'th' ? 'สมาชิกรวมทั้งหมด' : 'Total Profiles'}</span>
             <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
@@ -118,7 +119,7 @@ export const CustomersScreen: React.FC = () => {
           </div>
         </div>
 
-        <div className="p-4 rounded-xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between">
+        <div className="p-3.5 sm:p-4 rounded-xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between text-xs font-semibold text-text/60 uppercase tracking-wider">
             <span>{language === 'th' ? 'สมาชิกระดับ VIP' : 'VIP Members'}</span>
             <div className="p-1.5 rounded-lg bg-primary/10 text-brand-text-accent">
@@ -133,7 +134,7 @@ export const CustomersScreen: React.FC = () => {
           </div>
         </div>
 
-        <div className="p-4 rounded-xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between">
+        <div className="p-3.5 sm:p-4 rounded-xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between text-xs font-semibold text-text/60 uppercase tracking-wider">
             <span>{language === 'th' ? 'แต้มสะสมทั้งหมด' : 'Loyalty Points'}</span>
             <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-500">
@@ -148,7 +149,7 @@ export const CustomersScreen: React.FC = () => {
           </div>
         </div>
 
-        <div className="p-4 rounded-xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between">
+        <div className="p-3.5 sm:p-4 rounded-xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between text-xs font-semibold text-text/60 uppercase tracking-wider">
             <span>{language === 'th' ? 'ผลการค้นหา' : 'Filter Matches'}</span>
             <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
@@ -176,15 +177,20 @@ export const CustomersScreen: React.FC = () => {
 
       {/* Balanced Full-Width Customers Table */}
       <Card className="shadow-2xs flex-1 flex flex-col overflow-hidden min-h-0 border-border">
-        <div className="w-full overflow-x-auto rounded-lg border border-border bg-card">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label={language === 'th' ? 'ตารางรายชื่อสมาชิกลูกค้า' : 'Customer profiles table'}
+          className="w-full overflow-x-auto overscroll-x-contain rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+        >
           <table className="w-full text-left text-xs border-collapse min-w-[600px]">
             <thead>
               <tr className="border-b border-border text-text/70 bg-card font-semibold">
-                <th className="py-3.5 px-5">{t.customers.name}</th>
-                <th className="py-3.5 px-4">{t.customers.phone}</th>
-                <th className="py-3.5 px-4">{t.customers.email}</th>
-                <th className="py-3.5 px-4">{t.customers.tier}</th>
-                <th className="py-3.5 px-5 text-right">{t.customers.points}</th>
+                <th scope="col" className="py-3.5 px-5">{t.customers.name}</th>
+                <th scope="col" className="py-3.5 px-4">{t.customers.phone}</th>
+                <th scope="col" className="py-3.5 px-4">{t.customers.email}</th>
+                <th scope="col" className="py-3.5 px-4">{t.customers.tier}</th>
+                <th scope="col" className="py-3.5 px-5 text-right">{t.customers.points}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -251,7 +257,7 @@ export const CustomersScreen: React.FC = () => {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Alex Morgan"
-              className="w-full rounded-lg border border-border bg-background text-xs py-2.5 px-3 text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/30"
+              className="w-full min-h-[44px] rounded-lg border border-border bg-background text-base sm:text-xs py-2.5 px-3 text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/30"
             />
           </div>
 
@@ -264,7 +270,7 @@ export const CustomersScreen: React.FC = () => {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+66 81 000 0000"
-              className="w-full rounded-lg border border-border bg-background text-xs py-2.5 px-3 text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/30"
+              className="w-full min-h-[44px] rounded-lg border border-border bg-background text-base sm:text-xs py-2.5 px-3 text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/30"
             />
           </div>
 
@@ -277,7 +283,7 @@ export const CustomersScreen: React.FC = () => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="alex@example.com"
-              className="w-full rounded-lg border border-border bg-background text-xs py-2.5 px-3 text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/30"
+              className="w-full min-h-[44px] rounded-lg border border-border bg-background text-base sm:text-xs py-2.5 px-3 text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/30"
             />
           </div>
 

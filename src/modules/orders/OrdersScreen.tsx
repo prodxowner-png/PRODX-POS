@@ -341,7 +341,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6 bg-background text-text no-scrollbar">
+    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 lg:p-8 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8 space-y-5 sm:space-y-6 bg-background text-text no-scrollbar">
       {/* Top Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-4 sm:pb-6 border-b border-border/50">
         <div className="min-w-0 flex-1">
@@ -383,7 +383,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
               }
             }}
             leftIcon={<Zap className="h-4 w-4 text-amber-500 fill-amber-500/20" />}
-            className="whitespace-nowrap border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 font-bold"
+            className="min-h-[44px] whitespace-nowrap border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 font-bold"
           >
             {t.orders.quickRefund || (language === 'th' ? 'คืนเงินด่วน' : 'Quick Refund')}
           </Button>
@@ -399,7 +399,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
               });
             }}
             leftIcon={<FileText className="h-4 w-4 text-primary" />}
-            className="whitespace-nowrap"
+            className="min-h-[44px] whitespace-nowrap"
           >
             {language === 'th' ? 'ส่งออกรายงาน' : 'Export Orders'}
           </Button>
@@ -409,14 +409,14 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
       {/* Executive Orders KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Metric 1: Total Orders */}
-        <div className="p-4 rounded-xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-xs font-semibold text-brand-text-secondary uppercase tracking-wider">
-            <span>{language === 'th' ? 'คำสั่งซื้อทั้งหมด' : 'Total Orders'}</span>
-            <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
+        <div className="p-3 sm:p-4 rounded-xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between min-w-0">
+          <div className="flex items-center justify-between gap-1.5 text-xs font-semibold text-brand-text-secondary uppercase tracking-wider">
+            <span className="truncate">{language === 'th' ? 'คำสั่งซื้อทั้งหมด' : 'Total Orders'}</span>
+            <div className="p-1.5 rounded-lg bg-primary/10 text-primary shrink-0">
               <Receipt className="h-4 w-4" />
             </div>
           </div>
-          <div className="mt-2 text-2xl font-black font-mono tabular-nums tracking-tight text-text">
+          <div className="mt-2 text-xl sm:text-2xl font-black font-mono tabular-nums tracking-tight text-text">
             {orderMetrics.totalCount} <span className="text-xs font-sans font-medium text-brand-text-secondary">{language === 'th' ? 'รายการ' : 'txns'}</span>
           </div>
           <div className="mt-1.5 text-[11px] text-brand-text-secondary">
@@ -425,14 +425,14 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
         </div>
 
         {/* Metric 2: Gross Revenue */}
-        <div className="p-4 rounded-xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-xs font-semibold text-brand-text-secondary uppercase tracking-wider">
-            <span>{language === 'th' ? 'ยอดขายสะสม' : 'Total Revenue'}</span>
-            <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+        <div className="p-3 sm:p-4 rounded-xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between min-w-0">
+          <div className="flex items-center justify-between gap-1.5 text-xs font-semibold text-brand-text-secondary uppercase tracking-wider">
+            <span className="truncate">{language === 'th' ? 'ยอดขายสะสม' : 'Total Revenue'}</span>
+            <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
               <CheckCircle2 className="h-4 w-4" />
             </div>
           </div>
-          <div className="mt-2 text-2xl font-black font-mono tabular-nums tracking-tight text-emerald-600 dark:text-emerald-400">
+          <div className="mt-2 text-xl sm:text-2xl font-black font-mono tabular-nums tracking-tight text-emerald-600 dark:text-emerald-400">
             {formatMoney({ amountInCents: orderMetrics.confirmedRevenueCents, currency: orderMetrics.currency })}
           </div>
           <div className="mt-1.5 text-[11px] text-brand-text-secondary">
@@ -441,14 +441,14 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
         </div>
 
         {/* Metric 3: Offline Pending Sync */}
-        <div className="p-4 rounded-xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-xs font-semibold text-brand-text-secondary uppercase tracking-wider">
-            <span>{language === 'th' ? 'รอซิงก์ออฟไลน์' : 'Pending Sync'}</span>
-            <div className={`p-1.5 rounded-lg ${orderMetrics.offlineCount > 0 ? 'bg-amber-500/15 text-amber-500' : 'bg-text/5 text-brand-text-secondary'}`}>
+        <div className="p-3 sm:p-4 rounded-xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between min-w-0">
+          <div className="flex items-center justify-between gap-1.5 text-xs font-semibold text-brand-text-secondary uppercase tracking-wider">
+            <span className="truncate">{language === 'th' ? 'รอซิงก์ออฟไลน์' : 'Pending Sync'}</span>
+            <div className={`p-1.5 rounded-lg shrink-0 ${orderMetrics.offlineCount > 0 ? 'bg-amber-500/15 text-amber-500' : 'bg-text/5 text-brand-text-secondary'}`}>
               <WifiOff className="h-4 w-4" />
             </div>
           </div>
-          <div className={`mt-2 text-2xl font-black font-mono tabular-nums tracking-tight ${orderMetrics.offlineCount > 0 ? 'text-amber-500' : 'text-text'}`}>
+          <div className={`mt-2 text-xl sm:text-2xl font-black font-mono tabular-nums tracking-tight ${orderMetrics.offlineCount > 0 ? 'text-amber-500' : 'text-text'}`}>
             {orderMetrics.offlineCount} <span className="text-xs font-sans font-medium text-brand-text-secondary">{language === 'th' ? 'คิว' : 'queued'}</span>
           </div>
           <div className="mt-1.5 text-[11px] text-brand-text-secondary">
@@ -457,14 +457,14 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
         </div>
 
         {/* Metric 4: Refunded / Voided */}
-        <div className="p-4 rounded-xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-xs font-semibold text-brand-text-secondary uppercase tracking-wider">
-            <span>{language === 'th' ? 'คืนเงิน / ยกเลิก' : 'Refunds & Voids'}</span>
-            <div className="p-1.5 rounded-lg bg-rose-500/10 text-rose-500">
+        <div className="p-3 sm:p-4 rounded-xl border border-border border-crisp bg-card shadow-2xs flex flex-col justify-between min-w-0">
+          <div className="flex items-center justify-between gap-1.5 text-xs font-semibold text-brand-text-secondary uppercase tracking-wider">
+            <span className="truncate">{language === 'th' ? 'คืนเงิน / ยกเลิก' : 'Refunds & Voids'}</span>
+            <div className="p-1.5 rounded-lg bg-rose-500/10 text-rose-500 shrink-0">
               <RotateCcw className="h-4 w-4" />
             </div>
           </div>
-          <div className="mt-2 text-2xl font-black font-mono tabular-nums tracking-tight text-rose-500">
+          <div className="mt-2 text-xl sm:text-2xl font-black font-mono tabular-nums tracking-tight text-rose-500">
             {orderMetrics.refundedVoidedCount} <span className="text-xs font-sans font-medium text-brand-text-secondary">{language === 'th' ? 'รายการ' : 'items'}</span>
           </div>
           <div className="mt-1.5 text-[11px] text-brand-text-secondary">
@@ -484,7 +484,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
           />
         </div>
 
-        <div className="overflow-x-auto no-scrollbar py-0.5">
+        <div className="overflow-x-auto overscroll-x-contain snap-x snap-proximity no-scrollbar py-0.5">
           <Tabs
             tabs={[
               { id: 'all', label: language === 'th' ? 'ทั้งหมด' : 'All Orders' },
@@ -503,7 +503,12 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
       <div className="flex flex-col lg:flex-row gap-6 items-start flex-1 min-h-0">
         {/* Left / Main Table View */}
         <div className={`flex flex-col gap-4 min-h-0 transition-all duration-200 ${selectedOrder ? 'w-full lg:w-[58%] xl:w-[62%]' : 'w-full'}`}>
-          <div className="w-full overflow-x-auto rounded-xl border border-border bg-card shadow-2xs flex-1 flex flex-col min-h-0">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label={language === 'th' ? 'ตารางประวัติคำสั่งซื้อ' : 'Orders history table'}
+            className="w-full overflow-x-auto overscroll-x-contain rounded-xl border border-border bg-card shadow-2xs flex-1 flex flex-col min-h-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
             <table className={`w-full text-left text-xs border-collapse ${selectedOrder ? 'min-w-0 xl:min-w-[640px]' : 'min-w-[640px]'}`}>
               <thead>
                 <tr className="border-b border-border text-text/70 bg-card font-semibold">
@@ -564,7 +569,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
                                     : language === 'th' ? 'ขยายดูสินค้าในใบเสร็จ' : 'Expand line items'
                                 }
                                 onClick={(e) => toggleOrderExpansion(order.id, e)}
-                                className={`p-1.5 min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
+                                className={`p-1.5 min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                                   isExpanded
                                     ? 'bg-primary/20 text-primary'
                                     : 'hover:bg-primary/10 text-text/60 hover:text-text'
@@ -670,7 +675,12 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
                                       </div>
 
                                       {/* Itemized Table */}
-                                      <div className="w-full overflow-x-auto rounded-lg border border-border bg-card">
+                                      <div
+                                        tabIndex={0}
+                                        role="region"
+                                        aria-label={language === 'th' ? 'ตารางรายการสินค้าในใบเสร็จ' : 'Order line items table'}
+                                        className="w-full overflow-x-auto overscroll-x-contain rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                      >
                                         <table className="w-full text-left text-xs border-collapse">
                                           <thead>
                                             <tr className="bg-card/80 text-text/70 border-b border-border text-[11px] font-semibold">
@@ -761,7 +771,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
                                             handleReorder(order);
                                           }}
                                           leftIcon={<ShoppingCart className="h-3.5 w-3.5 shrink-0" />}
-                                          className="text-xs h-8 px-2.5 font-bold cursor-pointer"
+                                          className="text-xs min-h-[44px] sm:min-h-[36px] px-3 font-bold cursor-pointer"
                                         >
                                           {t.orders.reorder || (language === 'th' ? 'สั่งซื้อซ้ำ' : 'Reorder')}
                                         </Button>
@@ -776,7 +786,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
                                               handleOrderPrint(order);
                                             }}
                                             leftIcon={printerConfig.quickPrint ? <Zap className="h-3.5 w-3.5 text-amber-500 shrink-0" /> : <Printer className="h-3.5 w-3.5 text-primary shrink-0" />}
-                                            className="text-xs h-8 px-2.5 font-bold cursor-pointer"
+                                            className="text-xs min-h-[44px] sm:min-h-[36px] px-3 font-bold cursor-pointer"
                                             isLoading={isPrinting && selectedOrder?.id === order.id}
                                           >
                                             {printerConfig.quickPrint ? (language === 'th' ? 'พิมพ์สลิปด่วน' : 'Quick Print') : t.orders.reprintReceipt}
@@ -786,13 +796,14 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
                                               type="button"
                                               variant="outline"
                                               size="sm"
+                                              aria-label={language === 'th' ? 'ดูตัวอย่างก่อนพิมพ์' : 'Preview receipt layout'}
                                               title={language === 'th' ? 'ดูตัวอย่างก่อนพิมพ์' : 'Preview receipt layout'}
                                               onClick={(e) => {
                                                 e.stopPropagation();
                                                 setSelectedOrder(order);
                                                 setIsReceiptPrintModalOpen(true);
                                               }}
-                                              className="text-xs h-8 px-2 font-bold cursor-pointer"
+                                              className="text-xs min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2 font-bold cursor-pointer"
                                             >
                                               <Eye className="h-3.5 w-3.5 text-text/60" />
                                             </Button>
@@ -809,7 +820,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
                                             setIsFullTaxModalOpen(true);
                                           }}
                                           leftIcon={<FileText className="h-3.5 w-3.5 text-primary shrink-0" />}
-                                          className="text-xs h-8 px-2.5 font-bold cursor-pointer"
+                                          className="text-xs min-h-[44px] sm:min-h-[36px] px-3 font-bold cursor-pointer"
                                         >
                                           {language === 'th' ? 'ใบกำกับภาษีเต็มรูป' : 'Tax Invoice'}
                                         </Button>
@@ -826,7 +837,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
                                                 setIsRefundModalOpen(true);
                                               }}
                                               leftIcon={<Zap className="h-3.5 w-3.5 text-amber-500 fill-amber-500/20 shrink-0" />}
-                                              className="text-xs h-8 px-2.5 font-bold cursor-pointer text-amber-600 dark:text-amber-400 border-amber-500/40 hover:bg-amber-500/10"
+                                              className="text-xs min-h-[44px] sm:min-h-[36px] px-3 font-bold cursor-pointer text-amber-600 dark:text-amber-400 border-amber-500/40 hover:bg-amber-500/10"
                                             >
                                               {t.orders.quickRefund || (language === 'th' ? 'คืนเงินด่วน' : 'Quick Refund')}
                                             </Button>
@@ -841,7 +852,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
                                                 handleInitiateVoid();
                                               }}
                                               leftIcon={<Ban className="h-3.5 w-3.5 shrink-0" />}
-                                              className="text-xs h-8 px-2.5 font-bold cursor-pointer"
+                                              className="text-xs min-h-[44px] sm:min-h-[36px] px-3 font-bold cursor-pointer"
                                             >
                                               {language === 'th' ? 'ยกเลิกบิล' : 'Void'}
                                             </Button>
@@ -897,14 +908,19 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
                 size="sm"
                 aria-label={language === 'th' ? 'ปิดรายละเอียดคำสั่งซื้อ' : 'Close order details'}
                 onClick={() => setSelectedOrder(null)}
-                className="text-brand-text-secondary hover:text-text min-h-[36px] min-w-[36px] px-2"
+                className="text-brand-text-secondary hover:text-text min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2"
               >
                 ✕
               </Button>
             </div>
 
             {/* Line Items List */}
-            <div className="w-full overflow-x-auto rounded-lg border border-border bg-card max-h-56 overflow-y-auto no-scrollbar">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label={language === 'th' ? 'รายการสินค้าในคำสั่งซื้อที่เลือก' : 'Selected order line items'}
+              className="w-full overflow-x-auto overscroll-contain rounded-lg border border-border bg-card max-h-56 overflow-y-auto no-scrollbar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-background text-text/70 font-semibold border-b border-border">
@@ -1126,7 +1142,12 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
               </div>
 
               {/* Line Items List */}
-              <div className="w-full overflow-x-auto rounded-lg border border-border bg-card">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label={language === 'th' ? 'ตารางรายการสินค้าในบิล' : 'Order line items table'}
+                className="w-full overflow-x-auto overscroll-x-contain rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+              >
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-card text-text/70 font-medium border-b border-border">

@@ -1788,11 +1788,12 @@ export function InfrastructureDashboard() {
               Live Telemetry: Active
             </div>
             <button
+              type="button"
               onClick={() => handleAuditPeripheral()}
               disabled={auditingAll}
-              className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-sm transition-all active:scale-95 cursor-pointer"
+              className="min-h-[44px] sm:min-h-[38px] flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-sm transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
             >
-              <Sparkles className={`w-3.5 h-3.5 ${auditingAll ? 'animate-spin' : ''}`} />
+              <Sparkles className={`w-3.5 h-3.5 ${auditingAll ? 'animate-spin' : ''}`} aria-hidden="true" />
               {auditingAll ? 'Antigravity กำลังตรวจสอบ...' : 'ตรวจสอบอุปกรณ์ทั้งหมดด้วย AI'}
             </button>
           </div>
@@ -1800,7 +1801,7 @@ export function InfrastructureDashboard() {
 
         {/* Device Profiles (Store Role Configurations) */}
         <div className="p-4 rounded-2xl bg-background/90 border border-border border-crisp space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
               <span className="p-1.5 rounded-xl bg-indigo-500/10 text-indigo-500">
                 <Layers className="w-4 h-4" />
@@ -1821,8 +1822,9 @@ export function InfrastructureDashboard() {
               return (
                 <button
                   key={profile.id}
+                  type="button"
                   onClick={() => handleApplyDeviceProfile(profile.id)}
-                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between space-y-1.5 ${
+                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between space-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                     isActive
                       ? 'bg-indigo-600 text-white border-indigo-500 shadow-md ring-2 ring-indigo-500/20'
                       : 'bg-card hover:bg-background border-border border-crisp text-text'
@@ -1853,9 +1855,9 @@ export function InfrastructureDashboard() {
               <Check className="w-4 h-4" />
             </span>
             <div>
-              <div className="font-bold text-text flex items-center gap-2">
+              <div className="font-bold text-text flex items-center gap-2 flex-wrap">
                 <span>Bulk Hardware Management (การจัดการฮาร์ดแวร์แบบกลุ่ม)</span>
-                <span className="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 font-mono text-[10px]">
+                <span className="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 font-mono tabular-nums text-[10px]">
                   {selectedPeripheralIds.size} เลือกแล้ว
                 </span>
               </div>
@@ -1865,8 +1867,9 @@ export function InfrastructureDashboard() {
 
           <div className="flex flex-wrap items-center gap-2">
             <button
+              type="button"
               onClick={handleSelectAllOffline}
-              className="px-3 py-1.5 rounded-xl bg-background hover:bg-card border border-border border-crisp text-text/80 font-semibold text-xs transition-all cursor-pointer"
+              className="min-h-[44px] sm:min-h-[36px] px-3 py-2 rounded-xl bg-background hover:bg-card border border-border border-crisp text-text/80 font-semibold text-xs transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
               title="เลือกอุปกรณ์ทั้งหมดที่ออฟไลน์หรือมีสถานะ Error อัตโนมัติ"
             >
               เลือกอุปกรณ์ออฟไลน์ ({peripherals.filter(p => p.connectivity.state === 'disconnected' || getPeripheralPulseState(p) === 'error').length})
@@ -1874,8 +1877,9 @@ export function InfrastructureDashboard() {
 
             {selectedPeripheralIds.size > 0 && (
               <button
+                type="button"
                 onClick={() => setSelectedPeripheralIds(new Set())}
-                className="px-2.5 py-1.5 rounded-xl bg-background hover:bg-card border border-border text-text/60 text-xs cursor-pointer"
+                className="min-h-[44px] sm:min-h-[36px] px-3 py-2 rounded-xl bg-background hover:bg-card border border-border text-text/60 text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
               >
                 ล้างการเลือก
               </button>
@@ -1884,19 +1888,21 @@ export function InfrastructureDashboard() {
             {/* Export Diagnostic Logs Buttons */}
             <div className="inline-flex rounded-xl bg-background border border-border border-crisp p-0.5">
               <button
+                type="button"
                 onClick={() => handleExportDiagnosticLogs('json')}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-text/80 hover:text-indigo-500 font-semibold text-[11px] transition-colors cursor-pointer"
+                className="min-h-[44px] sm:min-h-[34px] flex items-center gap-1 px-3 py-1.5 rounded-lg text-text/80 hover:text-indigo-500 font-semibold text-[11px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
                 title="ส่งออกไฟล์บันทึกการวินิจฉัยรูปแบบ JSON"
               >
-                <FileJson className="w-3.5 h-3.5 text-indigo-500" />
+                <FileJson className="w-3.5 h-3.5 text-indigo-500" aria-hidden="true" />
                 <span>Export JSON</span>
               </button>
               <button
+                type="button"
                 onClick={() => handleExportDiagnosticLogs('csv')}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-text/80 hover:text-emerald-500 font-semibold text-[11px] transition-colors cursor-pointer border-l border-border/60"
+                className="min-h-[44px] sm:min-h-[34px] flex items-center gap-1 px-3 py-1.5 rounded-lg text-text/80 hover:text-emerald-500 font-semibold text-[11px] transition-colors cursor-pointer border-l border-border/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
                 title="ส่งออกไฟล์บันทึกการวินิจฉัยรูปแบบ CSV"
               >
-                <FileText className="w-3.5 h-3.5 text-emerald-500" />
+                <FileText className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
                 <span>Export CSV</span>
               </button>
             </div>
@@ -1904,19 +1910,21 @@ export function InfrastructureDashboard() {
             {/* Bulk Tag Assignment */}
             <div className="relative group">
               <button
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-purple-600 dark:text-purple-400 font-bold text-xs transition-all cursor-pointer disabled:opacity-50"
+                type="button"
+                className="min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-purple-600 dark:text-purple-400 font-bold text-xs transition-all cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
                 disabled={selectedPeripheralIds.size === 0}
               >
-                <Tag className="w-3.5 h-3.5 text-purple-500" />
+                <Tag className="w-3.5 h-3.5 text-purple-500" aria-hidden="true" />
                 <span>Assign Tag</span>
-                <ChevronDown className="w-3 h-3" />
+                <ChevronDown className="w-3 h-3" aria-hidden="true" />
               </button>
               <div className="absolute right-0 mt-2 w-48 bg-card border border-border rounded-xl shadow-xl hidden group-hover:block z-50">
                 {allLocationTags.map(tag => (
                   <button
                     key={tag}
+                    type="button"
                     onClick={() => handleBulkAssignTag(tag)}
-                    className="w-full text-left px-4 py-2 text-xs text-text hover:bg-background cursor-pointer"
+                    className="w-full min-h-[44px] sm:min-h-[36px] text-left px-4 py-2 text-xs text-text hover:bg-background cursor-pointer"
                   >
                     {tag}
                   </button>
@@ -1926,18 +1934,19 @@ export function InfrastructureDashboard() {
 
             {/* Schedule Power Cycle Button */}
             <button
+              type="button"
               onClick={() => setIsScheduleModalOpen(true)}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-600 dark:text-amber-400 font-bold text-xs transition-all cursor-pointer"
+              className="min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-600 dark:text-amber-400 font-bold text-xs transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
               title="ตั้งเวลารีบูต (Power Cycle) สำหรับอุปกรณ์ทั่วไปช่วงหลังปิดร้าน"
             >
-              <Clock className="w-3.5 h-3.5 text-amber-500" />
+              <Clock className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
               <span>ตั้งเวลาช่วงปิดร้าน</span>
             </button>
 
             {/* Power Draw Threshold Setting */}
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-background border border-border border-crisp">
+            <div className="flex items-center gap-2 px-3 py-1 rounded-xl bg-background border border-border border-crisp">
               <div className="flex items-center gap-1.5 text-text/60">
-                <Zap className="w-3.5 h-3.5 text-amber-500" />
+                <Zap className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
                 <span className="font-semibold text-[11px] whitespace-nowrap">Alert Threshold:</span>
               </div>
               <div className="flex items-center gap-1">
@@ -1945,9 +1954,10 @@ export function InfrastructureDashboard() {
                   type="number"
                   min="0"
                   step="0.5"
+                  aria-label="เกณฑ์แจ้งเตือนกำลังไฟ (วัตต์)"
                   value={powerThreshold}
                   onChange={(e) => setPowerThreshold(parseFloat(e.target.value) || 0)}
-                  className="w-12 bg-transparent text-text font-bold text-xs focus:outline-none border-b border-indigo-500/50 text-center"
+                  className="w-14 min-h-[44px] sm:min-h-[32px] bg-transparent text-text font-mono tabular-nums font-bold text-base sm:text-xs focus:outline-none border-b border-indigo-500/50 text-center"
                 />
                 <span className="text-[10px] font-bold text-text/40">W</span>
               </div>
@@ -1955,12 +1965,13 @@ export function InfrastructureDashboard() {
 
             {/* Bulk Reboot Button */}
             <button
+              type="button"
               onClick={handleBulkRebootPeripherals}
               disabled={selectedPeripheralIds.size === 0 || bulkRebooting}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-bold text-xs transition-all shadow-md active:scale-95 cursor-pointer"
+              className="min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-bold text-xs transition-all shadow-md active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
               title="ส่งคำสั่งรีบูตระยะไกล (Bulk Power Cycle) ไปยังอุปกรณ์ที่เลือกพร้อมกัน"
             >
-              <RotateCcw className={`w-3.5 h-3.5 ${bulkRebooting ? 'animate-spin' : ''}`} />
+              <RotateCcw className={`w-3.5 h-3.5 ${bulkRebooting ? 'animate-spin' : ''}`} aria-hidden="true" />
               <span>{bulkRebooting ? 'กำลังรีบูตกลุ่ม...' : `รีบูตที่เลือก (${selectedPeripheralIds.size})`}</span>
             </button>
           </div>
@@ -1992,8 +2003,9 @@ export function InfrastructureDashboard() {
               </div>
             </div>
             <button
+              type="button"
               onClick={() => setScheduledJobs([])}
-              className="px-2.5 py-1 rounded-xl bg-background border border-border text-text/60 text-[11px] font-semibold hover:text-rose-500 hover:border-rose-500/40 transition-all cursor-pointer"
+              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl bg-background border border-border text-text/60 text-[11px] font-semibold hover:text-rose-500 hover:border-rose-500/40 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
             >
               ยกเลิกกำหนดการทั้งหมด
             </button>
@@ -2065,24 +2077,27 @@ export function InfrastructureDashboard() {
               ].map((tab) => (
                 <button
                   key={tab.id}
+                  type="button"
+                  aria-pressed={selectedCategory === tab.id}
                   onClick={() => setSelectedCategory(tab.id as any)}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                  className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                     selectedCategory === tab.id
                       ? 'bg-primary text-white shadow-sm'
                       : 'bg-background hover:bg-card text-text/70 border border-border border-crisp'
                   }`}
                 >
-                  {tab.label} <span className="opacity-75">({tab.count})</span>
+                  {tab.label} <span className="opacity-75 font-mono tabular-nums">({tab.count})</span>
                 </button>
               ))}
             </div>
 
             <button
+              type="button"
               onClick={handleSimulatePulseWave}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400 text-xs font-semibold transition-all shadow-sm active:scale-95 cursor-pointer"
+              className="min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400 text-xs font-semibold transition-all shadow-sm active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
               title="ส่งคำสั่งทดสอบ Health Pulse (Active Transmission) ไปยังทุกอุปกรณ์ต่อเนื่องแบบ Cascade Wave"
             >
-              <Zap className="w-3.5 h-3.5 text-amber-500" />
+              <Zap className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
               <span>Simulate Pulse Wave</span>
             </button>
           </div>
@@ -2095,7 +2110,7 @@ export function InfrastructureDashboard() {
                   <Activity className="w-4 h-4 text-indigo-500" />
                   <span>Real-Time Health Pulses:</span>
                 </div>
-                <div className="flex items-center gap-2 text-xs font-mono">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-mono tabular-nums">
                   <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-semibold">
                     <span className="relative flex h-2.5 w-2.5 items-center justify-center">
                       <span className="animate-ring-idle absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
@@ -2120,15 +2135,17 @@ export function InfrastructureDashboard() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-[11px] text-text/60 font-medium">กรองสถานะ:</span>
-                  <div className="inline-flex p-1 rounded-xl bg-card border border-border border-crisp text-xs">
+                  <div className="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-card border border-border border-crisp text-xs">
                     {(['all', 'idle', 'active', 'error'] as const).map((mode) => (
                       <button
                         key={mode}
+                        type="button"
+                        aria-pressed={selectedPulseFilter === mode}
                         onClick={() => setSelectedPulseFilter(mode)}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                        className={`min-h-[44px] min-w-[44px] sm:min-h-[32px] px-2.5 py-1.5 rounded-lg text-[11px] font-semibold font-mono tabular-nums transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                           selectedPulseFilter === mode
                             ? mode === 'error'
                               ? 'bg-rose-600 text-white shadow-sm'
@@ -2150,63 +2167,71 @@ export function InfrastructureDashboard() {
                 </div>
 
                 {/* Grid vs List View Toggle Switch */}
-                <div className="flex items-center gap-1.5 pl-2 border-l border-border/60">
+                <div className="flex items-center gap-1.5 sm:pl-2 sm:border-l border-border/60">
                   <span className="text-[11px] text-text/60 font-medium">มุมมอง:</span>
                   <div className="inline-flex p-1 rounded-xl bg-card border border-border border-crisp text-xs">
                     <button
+                      type="button"
+                      aria-pressed={viewMode === 'grid'}
                       onClick={() => setViewMode('grid')}
-                      className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                      className={`min-h-[44px] sm:min-h-[32px] flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                         viewMode === 'grid'
                           ? 'bg-indigo-600 text-white shadow-sm'
                           : 'text-text/70 hover:text-text'
                       }`}
                       title="Grid View (มุมมองตารางการ์ด)"
                     >
-                      <LayoutGrid className="w-3.5 h-3.5" />
+                      <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Grid</span>
                     </button>
                     <button
+                      type="button"
+                      aria-pressed={viewMode === 'list'}
                       onClick={() => setViewMode('list')}
-                      className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                      className={`min-h-[44px] sm:min-h-[32px] flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                         viewMode === 'list'
                           ? 'bg-indigo-600 text-white shadow-sm'
                           : 'text-text/70 hover:text-text'
                       }`}
                       title="List View (มุมมองรายการกะทัดรัด)"
                     >
-                      <List className="w-3.5 h-3.5" />
+                      <List className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>List</span>
                     </button>
                   </div>
                 </div>
 
                 {/* Group By Status Toggle */}
-                <div className="flex items-center gap-1.5 pl-2 border-l border-border/60">
+                <div className="flex items-center gap-1.5 sm:pl-2 sm:border-l border-border/60">
                   <span className="text-[11px] text-text/60 font-medium">จัดกลุ่ม:</span>
                   <button
+                    type="button"
+                    aria-pressed={groupingMode === 'status'}
                     onClick={() => setGroupingMode(groupingMode === 'status' ? 'none' : 'status')}
-                    className={`flex items-center gap-1.5 px-3 py-1 rounded-xl text-[11px] font-semibold transition-all cursor-pointer border ${
+                    className={`min-h-[44px] sm:min-h-[34px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold transition-all cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                       groupingMode === 'status'
                         ? 'bg-indigo-600 text-white border-indigo-500 shadow-sm' 
                         : 'bg-card text-text/70 border-border hover:text-text'
                     }`}
                     title="จัดกลุ่มอุปกรณ์ตามสถานะการเชื่อมต่อ (Maintenance, Offline, Online)"
                   >
-                    <Layers className="w-3.5 h-3.5" />
+                    <Layers className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>ตามสถานะ</span>
                   </button>
                 </div>
 
                 {/* Physical Store Location Filter Pills */}
-                <div className="flex items-center gap-1.5 pl-2 border-l border-border/60">
-                  <span className="text-[11px] text-text/60 font-medium flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-indigo-500" />
+                <div className="flex items-center gap-1.5 sm:pl-2 sm:border-l border-border/60 max-w-full">
+                  <span className="text-[11px] text-text/60 font-medium flex items-center gap-1 shrink-0">
+                    <MapPin className="w-3.5 h-3.5 text-indigo-500" aria-hidden="true" />
                     สถานที่:
                   </span>
-                  <div className="inline-flex p-1 rounded-xl bg-card border border-border border-crisp text-xs overflow-x-auto max-w-xs sm:max-w-md">
+                  <div className="inline-flex gap-1 p-1 rounded-xl bg-card border border-border border-crisp text-xs overflow-x-auto overscroll-x-contain max-w-full sm:max-w-md no-scrollbar">
                     <button
+                      type="button"
+                      aria-pressed={selectedLocationTag === 'all'}
                       onClick={() => setSelectedLocationTag('all')}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                      className={`min-h-[44px] sm:min-h-[32px] px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                         selectedLocationTag === 'all'
                           ? 'bg-indigo-600 text-white shadow-sm'
                           : 'text-text/70 hover:text-text'
@@ -2219,8 +2244,10 @@ export function InfrastructureDashboard() {
                       return (
                         <button
                           key={tag}
+                          type="button"
+                          aria-pressed={selectedLocationTag === tag}
                           onClick={() => setSelectedLocationTag(tag)}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                          className={`min-h-[44px] sm:min-h-[32px] px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                             selectedLocationTag === tag
                               ? 'bg-indigo-600 text-white shadow-sm'
                               : 'text-text/70 hover:text-text'
@@ -2236,7 +2263,7 @@ export function InfrastructureDashboard() {
             </div>
 
             {/* Core Peripherals Pulse Matrix: Printers, Scanners, Cash Drawers */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-2 border-t border-border border-crisp">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-2 border-t border-border">
               {/* 1. Printers Pulse Status */}
               <div className="flex items-center justify-between p-2.5 rounded-xl bg-card border border-border border-crisp text-xs">
                 <div className="flex items-center gap-2">
@@ -3395,21 +3422,23 @@ export function InfrastructureDashboard() {
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
+              type="button"
               onClick={() => handleRunStagedFirmwareUpdate()}
               disabled={updatingFirmware}
-              className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer"
+              className="min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
               title="เริ่มอัปเดตเฟิร์มแวร์อุปกรณ์ทั้งหมดแบบเป็นขั้นตอน (Staged Update Routine)"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${updatingFirmware ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${updatingFirmware ? 'animate-spin' : ''}`} aria-hidden="true" />
               <span>{updatingFirmware ? 'กำลังอัปเดตแบบ Staged...' : 'Staged Firmware Update All'}</span>
             </button>
             <button
+              type="button"
               onClick={handleBulkFirmwareCheck}
               disabled={bulkFirmwareChecking}
-              className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white px-3.5 py-2 rounded-xl text-xs font-semibold transition-all shadow-sm active:scale-95 cursor-pointer"
+              className="min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white px-3.5 py-2 rounded-xl text-xs font-semibold transition-all shadow-sm active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
               title="ตรวจสอบเวอร์ชันเฟิร์มแวร์ของอุปกรณ์ต่อพ่วงทั้งหมดพร้อมกัน"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${bulkFirmwareChecking ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${bulkFirmwareChecking ? 'animate-spin' : ''}`} aria-hidden="true" />
               <span>{bulkFirmwareChecking ? 'กำลังตรวจสอบ...' : 'Bulk Firmware Check'}</span>
             </button>
             <span className="text-xs font-semibold px-3 py-1.5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300">
@@ -3668,24 +3697,30 @@ export function InfrastructureDashboard() {
             </p>
           </div>
           <button
+            type="button"
             onClick={handleScanDevices}
             disabled={loadingScan}
-            className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white px-4 py-2 rounded-xl text-sm font-medium transition-colors"
+            className="min-h-[44px] sm:min-h-[40px] flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white px-4 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
           >
-            <RefreshCw className={`w-4 h-4 ${loadingScan ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loadingScan ? 'animate-spin' : ''}`} aria-hidden="true" />
             {loadingScan ? 'กำลังสแกนอุปกรณ์...' : 'สแกนหาอุปกรณ์ใหม่ (Scan PnP)'}
           </button>
         </div>
 
-        <div className="overflow-x-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="ตารางอุปกรณ์ฮาร์ดแวร์ Plug & Play และไดรเวอร์"
+          className="overflow-x-auto overscroll-x-contain focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+        >
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="bg-background/50 text-text/60 text-xs uppercase border-b border-border border-crisp">
-                <th className="py-3 px-6">ชื่ออุปกรณ์ / ประเภท</th>
-                <th className="py-3 px-6">พอร์ตเชื่อมต่อ</th>
-                <th className="py-3 px-6">สถานะ</th>
-                <th className="py-3 px-6">เวอร์ชันไดรเวอร์</th>
-                <th className="py-3 px-6 text-right">การจัดการ</th>
+              <tr className="bg-background/50 text-text/60 text-xs uppercase border-b border-border">
+                <th scope="col" className="py-3 px-6">ชื่ออุปกรณ์ / ประเภท</th>
+                <th scope="col" className="py-3 px-6">พอร์ตเชื่อมต่อ</th>
+                <th scope="col" className="py-3 px-6">สถานะ</th>
+                <th scope="col" className="py-3 px-6">เวอร์ชันไดรเวอร์</th>
+                <th scope="col" className="py-3 px-6 text-right">การจัดการ</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
