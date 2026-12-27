@@ -1748,9 +1748,12 @@ export const InventoryScreen: React.FC = () => {
                       const isLow = p.currentStock <= lowStockThreshold && p.currentStock > 0;
                       const isOutOfStock = p.currentStock <= 0;
                       const isHighlighted = isHighlightLowStockActive && isLow;
-                      const marginPercent = Math.round(
-                        ((p.price.amountInCents - p.costPrice.amountInCents) / p.price.amountInCents) * 100
-                      );
+                      const marginPercent =
+                        p.price.amountInCents > 0
+                          ? Math.round(
+                              ((p.price.amountInCents - p.costPrice.amountInCents) / p.price.amountInCents) * 100
+                            )
+                          : 0;
 
                       return (
                         <tr
@@ -1767,6 +1770,9 @@ export const InventoryScreen: React.FC = () => {
                             <div className="flex items-center gap-2.5">
                               <input
                                 type="checkbox"
+                                aria-label={
+                                  language === 'th' ? `เลือกสินค้า ${p.name}` : `Select product ${p.name}`
+                                }
                                 checked={selectedProductIds.includes(p.id)}
                                 onChange={(e) => {
                                   e.stopPropagation();

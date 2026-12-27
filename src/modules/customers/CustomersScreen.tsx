@@ -62,8 +62,8 @@ export const CustomersScreen: React.FC = () => {
     const newCust: Customer = {
       id: `cust-${Date.now()}`,
       name: name.trim(),
-      phone: phone.trim() || '+66 81 000 0000',
-      email: email.trim() || 'customer@example.com',
+      phone: phone.trim(),
+      email: email.trim(),
       loyaltyTier: 'Bronze',
       loyaltyPoints: 10,
     };
@@ -184,6 +184,9 @@ export const CustomersScreen: React.FC = () => {
           className="w-full overflow-x-auto overscroll-x-contain rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
         >
           <table className="w-full text-left text-xs border-collapse min-w-[600px]">
+            <caption className="sr-only">
+              {language === 'th' ? 'รายชื่อสมาชิกลูกค้าและคะแนนสะสม' : 'Registered customer profiles and loyalty points'}
+            </caption>
             <thead>
               <tr className="border-b border-border text-text/70 bg-card font-semibold">
                 <th scope="col" className="py-3.5 px-5">{t.customers.name}</th>
@@ -212,14 +215,16 @@ export const CustomersScreen: React.FC = () => {
                     <td className="py-3.5 px-5 font-bold text-text">
                       {c.name}
                     </td>
-                    <td className="py-3.5 px-4 text-text/70 font-mono tabular-nums flex items-center gap-1.5">
-                      <Phone className="h-3 w-3 text-brand-text-secondary" />
-                      <span>{c.phone}</span>
+                    <td className="py-3.5 px-4 text-text/70 font-mono tabular-nums">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Phone className="h-3 w-3 text-brand-text-secondary shrink-0" aria-hidden="true" />
+                        <span>{c.phone || '—'}</span>
+                      </span>
                     </td>
                     <td className="py-3.5 px-4 text-text/70">
-                      <span className="flex items-center gap-1.5">
-                        <Mail className="h-3 w-3 text-brand-text-secondary" />
-                        <span>{c.email}</span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Mail className="h-3 w-3 text-brand-text-secondary shrink-0" aria-hidden="true" />
+                        <span>{c.email || '—'}</span>
                       </span>
                     </td>
                     <td className="py-3.5 px-4">
@@ -248,12 +253,15 @@ export const CustomersScreen: React.FC = () => {
       >
         <form onSubmit={handleAddCustomer} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-text/80 mb-1">
+            <label htmlFor="add-customer-name" className="block text-xs font-semibold text-text/80 mb-1">
               {t.customers.name} *
             </label>
             <input
+              id="add-customer-name"
+              name="customerName"
               type="text"
               required
+              autoComplete="name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Alex Morgan"
@@ -262,11 +270,14 @@ export const CustomersScreen: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-text/80 mb-1">
+            <label htmlFor="add-customer-phone" className="block text-xs font-semibold text-text/80 mb-1">
               {t.customers.phone}
             </label>
             <input
+              id="add-customer-phone"
+              name="customerPhone"
               type="tel"
+              autoComplete="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+66 81 000 0000"
@@ -275,11 +286,14 @@ export const CustomersScreen: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-text/80 mb-1">
+            <label htmlFor="add-customer-email" className="block text-xs font-semibold text-text/80 mb-1">
               {t.customers.email}
             </label>
             <input
+              id="add-customer-email"
+              name="customerEmail"
               type="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="alex@example.com"

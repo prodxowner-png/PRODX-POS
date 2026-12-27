@@ -1099,7 +1099,7 @@ export const SettingsScreen: React.FC = () => {
     <div
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="flex-1 flex flex-col min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 lg:p-8 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:pb-28 space-y-5 sm:space-y-6 bg-background text-text no-scrollbar select-none"
+      className="flex-1 flex flex-col min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 lg:p-8 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:pb-28 space-y-5 sm:space-y-6 bg-background text-text no-scrollbar"
     >
       {/* Automated Daily Settings Export Reminder Banner */}
       {showDailyExportBanner && (
@@ -1544,7 +1544,7 @@ export const SettingsScreen: React.FC = () => {
         </aside>
 
         {/* Right Column: Active Workspace Panel */}
-        <main
+        <div
           role="tabpanel"
           id={`settings-tabpanel-${activeTab}`}
           aria-labelledby={`settings-tab-${activeTab}`}
@@ -1670,7 +1670,7 @@ export const SettingsScreen: React.FC = () => {
               </div>
             )}
           </div>
-        </main>
+        </div>
       </div>
 
       {/* Floating Sticky Action Bar for Dirty States */}

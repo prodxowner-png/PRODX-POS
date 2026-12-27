@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Keyboard,
@@ -17,6 +17,7 @@ import { playScannerSound } from '../../services/soundService';
 import { NavRoute } from '../layout/Sidebar';
 import { useRbac } from '../auth/RbacGuard';
 import { getZIndexClass } from '../../utils/ZIndexManager';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 export interface ShortcutsOverlayProps {
   isOpen: boolean;
@@ -251,16 +252,34 @@ export const ShortcutsOverlay: React.FC<ShortcutsOverlayProps> = ({
           // ignore sound errors
         }
 
-        const timer = setTimeout(() => {
+        if (highlightTimerRef.current !== null) {
+          window.clearTimeout(highlightTimerRef.current);
+        }
+        highlightTimerRef.current = window.setTimeout(() => {
           setActiveKeyHighlight(null);
+          highlightTimerRef.current = null;
         }, 900);
-        return () => clearTimeout(timer);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      if (highlightTimerRef.current !== null) {
+        window.clearTimeout(highlightTimerRef.current);
+        highlightTimerRef.current = null;
+      }
+    };
   }, [isOpen, onClose]);
+
+  const modalRef = useRef<HTMLDivElement>(null);
+  const highlightTimerRef = useRef<number | null>(null);
+
+  useFocusTrap(modalRef, {
+    isActive: isOpen,
+    onEscape: onClose,
+    returnFocus: true,
+  });
 
   // Lock scrollbar while modal is visible
   useEffect(() => {
@@ -322,8 +341,9 @@ export const ShortcutsOverlay: React.FC<ShortcutsOverlayProps> = ({
       aria-labelledby="shortcuts-overlay-title"
     >
       <div
+        ref={modalRef}
         id="shortcuts-overlay-modal"
-        className="relative w-full max-w-2xl max-h-[90vh] flex flex-col rounded-lg bg-card text-text border border-border border-crisp shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150"
+        className="relative w-full max-w-2xl max-h-[90dvh] flex flex-col rounded-lg bg-card text-text border border-border border-crisp shadow-2xl overflow-hidden"
       >
         {/* Modal Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-border border-crisp bg-card shrink-0 gap-3">
@@ -472,23 +492,16 @@ export const ShortcutsOverlay: React.FC<ShortcutsOverlayProps> = ({
                 const isHighlighted = activeKeyHighlight === item.id;
                 const canNavigate = Boolean(item.route && onNavigate);
 
-                return (
-                  <div
-                    key={item.id}
-                    onClick={() => {
-                      if (canNavigate && item.route && onNavigate) {
-                        onNavigate(item.route);
-                        onClose();
-                      }
-                    }}
-                    className={`p-3 rounded-lg border border-crisp flex items-start gap-3 transition-all duration-150 ${
-                      canNavigate ? 'cursor-pointer hover:border-primary/50 group' : ''
-                    } ${
-                      isHighlighted
-                        ? 'border-primary bg-primary/10 ring-2 ring-primary/30 shadow-xs'
-                        : 'border-border bg-background/50 hover:bg-background text-text'
-                    }`}
-                  >
+                const cardClassName = `w-full text-left p-3 min-h-[44px] rounded-lg border border-crisp flex items-start gap-3 transition-all duration-150 ${
+                  canNavigate ? 'cursor-pointer hover:border-primary/50 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta' : ''
+                } ${
+                  isHighlighted
+                    ? 'border-primary bg-primary/10 ring-2 ring-primary/30 shadow-xs'
+                    : 'border-border bg-background/50 hover:bg-background text-text'
+                }`;
+
+                const cardBody = (
+                  <>
                     {/* Key Cap Badge Container */}
                     <div className="flex items-center gap-1 shrink-0 pt-0.5">
                       {item.keyDisplay.map((k, idx) => (
@@ -516,13 +529,33 @@ export const ShortcutsOverlay: React.FC<ShortcutsOverlayProps> = ({
                           {language === 'th' ? item.labelTh : item.labelEn}
                         </div>
                         {canNavigate && (
-                          <ArrowRight className="w-3 h-3 text-brand-text-secondary group-hover:text-primary transition-colors shrink-0" />
+                          <ArrowRight className="w-3 h-3 text-brand-text-secondary group-hover:text-primary transition-colors shrink-0" aria-hidden="true" />
                         )}
                       </div>
                       <p className="text-[11px] text-text/60 line-clamp-2 mt-0.5 leading-snug">
                         {language === 'th' ? item.descTh : item.descEn}
                       </p>
                     </div>
+                  </>
+                );
+
+                return canNavigate ? (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      if (item.route && onNavigate) {
+                        onNavigate(item.route);
+                        onClose();
+                      }
+                    }}
+                    className={cardClassName}
+                  >
+                    {cardBody}
+                  </button>
+                ) : (
+                  <div key={item.id} className={cardClassName}>
+                    {cardBody}
                   </div>
                 );
               })}

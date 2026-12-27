@@ -21,13 +21,17 @@ import { useTasks } from '../../hooks/useTasks';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useOffline } from '../../context/OfflineContext';
+import { useConfirmation } from '../../context/ConfirmationDialogContext';
+import { motion, AnimatePresence } from 'motion/react';
 
 export default function TaskManagementScreen() {
   const { tasks, loading, error, addTask, updateTaskStatus, deleteTask } = useTasks();
   const { session, logout } = useAuth();
   const { addToast } = useToast();
   const { language } = useLanguage();
+  const { isOnline } = useOffline();
+  const { confirm } = useConfirmation();
   const isThai = language === 'th';
 
   const [newTitle, setNewTitle] = useState('');
@@ -37,6 +41,18 @@ export default function TaskManagementScreen() {
   const [searchQuery, setSearchQuery] = useState('');
 
   const handleSignOut = async () => {
+    const confirmed = await confirm({
+      title: isThai ? 'ยืนยันออกจากระบบ POS?' : 'Sign Out of PRODX POS?',
+      message: isThai
+        ? 'การออกจากระบบจะปิดเซสชันการทำงานปัจจุบันของเครื่อง POS นี้'
+        : 'Signing out will end your active POS session on this terminal.',
+      confirmText: isThai ? 'ออกจากระบบ' : 'Sign Out',
+      cancelText: isThai ? 'ยกเลิก' : 'Cancel',
+      variant: 'warning',
+      icon: 'warning',
+    });
+    if (!confirmed) return;
+
     try {
       await logout();
       addToast({
@@ -49,6 +65,35 @@ export default function TaskManagementScreen() {
         type: 'error',
         title: isThai ? 'ออกจากระบบไม่สำเร็จ' : 'Sign-out Failed',
         message: err.message,
+      });
+    }
+  };
+
+  const handleConfirmDeleteTask = async (taskId: string, title: string) => {
+    const confirmed = await confirm({
+      title: isThai ? 'ยืนยันลบงานนี้?' : 'Delete this task?',
+      message: isThai
+        ? `คุณต้องการลบงาน "${title}" ออกจากรายการใช่หรือไม่?`
+        : `Are you sure you want to delete "${title}"?`,
+      confirmText: isThai ? 'ลบงาน' : 'Delete Task',
+      cancelText: isThai ? 'ยกเลิก' : 'Cancel',
+      variant: 'danger',
+      icon: 'trash',
+    });
+    if (!confirmed) return;
+
+    try {
+      await deleteTask(taskId);
+      addToast({
+        type: 'info',
+        title: isThai ? 'ลบงานแล้ว' : 'Task Deleted',
+        message: title,
+      });
+    } catch (err: any) {
+      addToast({
+        type: 'error',
+        title: isThai ? 'ลบงานไม่สำเร็จ' : 'Delete Failed',
+        message: err?.message || String(err),
       });
     }
   };
@@ -142,10 +187,33 @@ export default function TaskManagementScreen() {
 
         <div className="flex items-center gap-3 shrink-0">
           <div className="hidden md:flex flex-col items-end mr-2">
-            <div className="text-[10px] font-bold text-brand-text-secondary uppercase tracking-widest leading-none mb-1">Session Data</div>
-            <div className="text-[11px] font-mono tabular-nums text-emerald-500 flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              Real-time Sync Active
+            <div className="text-[10px] font-bold text-brand-text-secondary uppercase tracking-widest leading-none mb-1">
+              {isThai ? 'สถานะการเชื่อมต่อ' : 'Sync Status'}
+            </div>
+            <div
+              className={`text-[11px] font-mono tabular-nums flex items-center gap-1 ${
+                error
+                  ? 'text-danger-text'
+                  : isOnline
+                  ? 'text-emerald-500'
+                  : 'text-amber-500'
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  error
+                    ? 'bg-danger'
+                    : isOnline
+                    ? 'bg-emerald-500 animate-pulse motion-reduce:animate-none'
+                    : 'bg-amber-500'
+                }`}
+                aria-hidden="true"
+              />
+              {error
+                ? (isThai ? 'ซิงก์ขัดข้อง' : 'Sync Error')
+                : isOnline
+                ? (isThai ? 'เชื่อมต่อปกติ' : 'Real-time Sync Active')
+                : (isThai ? 'โหมดออฟไลน์' : 'Offline Mode')}
             </div>
           </div>
           <button
@@ -252,19 +320,29 @@ export default function TaskManagementScreen() {
         </aside>
 
         {/* Right Column: Task List */}
-        <main className="lg:col-span-8 space-y-4">
+        <section aria-label={isThai ? 'รายการงาน' : 'Task list'} className="lg:col-span-8 space-y-4">
+          {error && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 p-3.5 rounded-2xl border border-danger/40 bg-danger-subtle text-danger-text text-xs font-semibold"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          )}
+
           <div className="flex items-center justify-between mb-2">
             <div className="text-xs font-bold text-brand-text-secondary uppercase tracking-widest">
               {isThai ? `พบ ${filteredTasks.length} รายการ` : `Found ${filteredTasks.length} tasks`}
             </div>
             <div className="flex items-center gap-4 text-[10px] font-mono tabular-nums text-brand-text-secondary uppercase">
               <span className="flex items-center gap-1.5">
-                <Circle className="w-2.5 h-2.5 text-brand-text-accent" />
-                {tasks.filter(t => !t.completed).length} Pending
+                <Circle className="w-2.5 h-2.5 text-brand-text-accent" aria-hidden="true" />
+                {tasks.filter(t => !t.completed).length} {isThai ? 'รอดำเนินการ' : 'Pending'}
               </span>
               <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-2.5 h-2.5 text-emerald-500" />
-                {tasks.filter(t => t.completed).length} Done
+                <CheckCircle2 className="w-2.5 h-2.5 text-emerald-500" aria-hidden="true" />
+                {tasks.filter(t => t.completed).length} {isThai ? 'เสร็จสิ้น' : 'Done'}
               </span>
             </div>
           </div>
@@ -307,7 +385,7 @@ export default function TaskManagementScreen() {
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, scale: 0.95 }}
                     className={`group bg-card p-4 sm:p-5 rounded-2xl border transition-all duration-300 flex items-start justify-between gap-3 sm:gap-4 shadow-sm hover:shadow-md ${
-                      task.completed ? 'border-border/50 bg-slate-50/50 dark:bg-slate-900/30' : 'border-border border-crisp hover:border-primary/40'
+                      task.completed ? 'border-border/50 bg-background/60 opacity-85' : 'border-border border-crisp hover:border-primary/40'
                     }`}
                   >
                     <div className="flex items-start gap-3 sm:gap-4 min-w-0">
@@ -349,7 +427,7 @@ export default function TaskManagementScreen() {
                     <button
                       type="button"
                       aria-label={isThai ? `ลบงาน ${task.title}` : `Delete task ${task.title}`}
-                      onClick={() => deleteTask(task.id)}
+                      onClick={() => void handleConfirmDeleteTask(task.id, task.title)}
                       className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 min-w-[44px] min-h-[44px] p-2 rounded-xl text-brand-text-secondary hover:text-rose-500 hover:bg-rose-500/10 transition-all cursor-pointer flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
                       title={isThai ? 'ลบงาน' : 'Delete task'}
                     >
@@ -360,7 +438,7 @@ export default function TaskManagementScreen() {
               </AnimatePresence>
             )}
           </div>
-        </main>
+        </section>
       </div>
       </div>
     </div>
