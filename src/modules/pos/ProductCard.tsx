@@ -35,6 +35,7 @@ export const ProductCard = React.memo<ProductCardProps>(({ product, onAddToCart,
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
+          e.stopPropagation();
           if (!isOutOfStock) {
             triggerHaptic('tap');
             onAddToCart(product);

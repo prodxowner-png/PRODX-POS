@@ -109,17 +109,21 @@ export const AppShell: React.FC<AppShellProps> = ({
   useEffect(() => {
     if (isLocked) return;
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing) return;
       const target = e.target as HTMLElement | null;
       const isEditable =
         target?.tagName === 'INPUT' ||
         target?.tagName === 'TEXTAREA' ||
         target?.tagName === 'SELECT' ||
         target?.isContentEditable;
+      const hasOpenDialog = Boolean(document.querySelector('[role="dialog"][aria-modal="true"]'));
 
       if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
+        if (hasOpenDialog && !isCommandPaletteOpen) return;
         e.preventDefault();
         setIsCommandPaletteOpen((prev) => !prev);
       } else if (
+        !hasOpenDialog &&
         !isEditable &&
         !e.altKey &&
         !e.shiftKey &&
@@ -129,8 +133,9 @@ export const AppShell: React.FC<AppShellProps> = ({
         e.preventDefault();
         toggleDesktopSidebar();
       } else if (
-        (e.altKey && (e.key === 's' || e.key === 'S')) ||
-        ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === 's' || e.key === 'S'))
+        !hasOpenDialog &&
+        ((e.altKey && (e.key === 's' || e.key === 'S')) ||
+          ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === 's' || e.key === 'S')))
       ) {
         e.preventDefault();
         toggleSyncActivity();
@@ -139,16 +144,24 @@ export const AppShell: React.FC<AppShellProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isLocked, toggleDesktopSidebar, toggleSyncActivity]);
+  }, [isLocked, isCommandPaletteOpen, toggleDesktopSidebar, toggleSyncActivity]);
 
   return (
-    <div className="relative flex h-[100dvh] w-full overflow-hidden bg-background text-text font-sans select-none">
+    <div className="relative flex h-[100dvh] w-full overflow-hidden bg-background text-text font-sans">
+      {/* WCAG 2.2 Bypass Blocks Skip Link for Desktop Keyboard Navigation */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[200] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-card focus:text-text focus:font-bold focus:text-xs focus:border focus:border-primary focus:shadow-lg"
+      >
+        {isThai ? 'ข้ามไปยังเนื้อหาหลัก' : 'Skip to main content'}
+      </a>
+
       {/* High-Tech Enterprise Persistent Background Mesh */}
       <BackgroundLayer />
 
       {/* Desktop Persistent Sidebar (collapsible icon rail 72px vs 236px at lg / 272px at xl+) */}
       <div
-        className={`hidden lg:block h-full shrink-0 relative border-r border-border bg-card transition-[width] duration-200 ease-out motion-reduce:transition-none ${
+        className={`hidden lg:block h-full shrink-0 relative bg-card transition-[width] duration-200 ease-out motion-reduce:transition-none ${
           isSidebarCollapsed ? 'lg:w-[72px]' : 'lg:w-[236px] xl:w-[272px]'
         }`}
       >
@@ -201,7 +214,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         <OfflineBanner />
 
         {/* Dynamic Route Content */}
-        <main className="flex-1 min-h-0 relative flex flex-col min-w-0 overflow-hidden w-full max-w-full">
+        <main id="main-content" tabIndex={-1} className="flex-1 min-h-0 relative flex flex-col min-w-0 overflow-hidden w-full max-w-full focus:outline-none">
           {isStuck ? (
             <div role="status" className="flex-1 flex flex-col items-center justify-center p-6 text-center">
               <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mb-4">

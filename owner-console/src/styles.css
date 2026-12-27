@@ -21,7 +21,7 @@
   --accent-soft: rgba(249, 115, 22, 0.14);
   --accent-border: rgba(249, 115, 22, 0.36);
   --accent-text: #fdba74;
-  --on-accent: #20242b;
+  --on-accent: #0f172a;
   --security-bg: rgba(24, 61, 50, 0.55);
   --security-border: rgba(167, 243, 208, 0.28);
   --security-text: #d1fae5;
@@ -58,7 +58,7 @@
   --accent-soft: #fff7ed;
   --accent-border: rgba(249, 115, 22, 0.35);
   --accent-text: #c2410c;
-  --on-accent: #20242b;
+  --on-accent: #0f172a;
   --security-bg: #e8f3ea;
   --security-border: #c6e5cc;
   --security-text: #183d32;
@@ -72,6 +72,10 @@
 
 * {
   box-sizing: border-box;
+}
+
+html {
+  scroll-padding-top: 96px;
 }
 
 body {
@@ -149,7 +153,7 @@ input:focus-visible {
 }
 
 .auth-brand h1 span {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .muted {
@@ -443,7 +447,7 @@ input:focus-visible {
 }
 
 .brand-lockup strong span {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .brand-lockup small {
@@ -911,7 +915,7 @@ input:focus-visible {
   }
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1023px) {
   .console-workspace-grid {
     grid-template-columns: 1fr;
   }

@@ -357,7 +357,7 @@ export const ShiftScreen: React.FC = () => {
       const closed = await closeShift(actualCounted);
       const variance = closed.variance
         ? formatMoney(closed.variance)
-        : '$0.00';
+        : formatMoney(createMoney(0, session.currentStore.currency));
 
       addToast({
         title: language === 'th' ? 'ปิดกะและกระทบยอดเรียบร้อย' : 'Shift Closed & Reconciled',
@@ -389,14 +389,15 @@ export const ShiftScreen: React.FC = () => {
     setIsSubmitting(true);
     try {
       const cents = Math.max(0, parseDecimalToCents(movementAmountDollars || '0'));
+      const movementMoney = createMoney(cents, session.currentStore.currency);
       await recordCashMovement(
         movementType,
-        createMoney(cents, session.currentStore.currency),
+        movementMoney,
         movementReason
       );
       addToast({
         title: language === 'th' ? 'บันทึกการเคลื่อนไหวเงินสดสำเร็จ' : 'Cash Drawer Movement Recorded',
-        message: `${movementType.replace('_', ' ').toUpperCase()}: $${movementAmountDollars}`,
+        message: `${movementType.replace('_', ' ').toUpperCase()}: ${formatMoney(movementMoney)}`,
         type: 'info',
       });
       setIsMovementModal(false);
@@ -413,7 +414,7 @@ export const ShiftScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 lg:p-8 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8 space-y-5 sm:space-y-6 bg-background no-scrollbar">
+    <div className="desktop-scroll-region flex-1 flex flex-col min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 lg:p-8 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8 space-y-5 sm:space-y-6 bg-background">
       {/* Header */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between pb-4 sm:pb-6 border-b border-border/50">
         <div className="min-w-0 flex-1">
@@ -488,7 +489,7 @@ export const ShiftScreen: React.FC = () => {
       {/* Active Shift Overview */}
       {currentShift ? (
         <div className="flex flex-col lg:flex-row gap-5 sm:gap-6 items-start">
-          <div className="w-full lg:w-[42%] xl:w-[40%] lg:sticky lg:top-4 flex flex-col gap-5 sm:gap-6">
+          <div className="w-full lg:w-[42%] xl:w-[40%] min-w-0 lg:sticky lg:top-4 flex flex-col gap-5 sm:gap-6">
           {/* Metrics Grid */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
             <Card className="shadow-2xs min-w-0">
@@ -536,7 +537,7 @@ export const ShiftScreen: React.FC = () => {
           </div>
 
           </div>
-          <div className="w-full lg:w-[58%] xl:w-[60%]">
+          <div className="w-full lg:w-[58%] xl:w-[60%] min-w-0">
           {/* Cash Movements Ledger */}
           <Card className="shadow-2xs flex-1">
             <CardHeader>
@@ -649,7 +650,7 @@ export const ShiftScreen: React.FC = () => {
         <div className="space-y-4">
           <div>
             <label className="block text-xs font-semibold text-text/70 mb-1.5">
-              {t.shift.openingCash} ($)
+              {t.shift.openingCash} ({session.currentStore.currency})
             </label>
             <input
               type="number"
@@ -696,7 +697,7 @@ export const ShiftScreen: React.FC = () => {
 
             <div>
               <label className="block text-xs font-semibold text-text/70 mb-1.5">
-                {t.shift.countedCash} ($)
+                {t.shift.countedCash} ({session.currentStore.currency})
               </label>
               <input
                 type="number"
@@ -729,8 +730,8 @@ export const ShiftScreen: React.FC = () => {
                   </span>
                   <span className="font-mono tabular-nums font-bold text-sm">
                     {varianceCents === 0
-                      ? `${t.shift.balanced} ($0.00)`
-                      : `${isOver ? '+' : '-'}$${centsToDecimalString(Math.abs(varianceCents))} (${isOver ? (language === 'th' ? 'เกิน' : 'Over') : (language === 'th' ? 'ขาด' : 'Short')})`}
+                      ? `${t.shift.balanced} (${formatMoney(createMoney(0, session.currentStore.currency))})`
+                      : `${isOver ? '+' : '-'}${formatMoney(createMoney(Math.abs(varianceCents), session.currentStore.currency))} (${isOver ? (language === 'th' ? 'เกิน' : 'Over') : (language === 'th' ? 'ขาด' : 'Short')})`}
                   </span>
                 </div>
               );
@@ -779,7 +780,9 @@ export const ShiftScreen: React.FC = () => {
 
           <div>
             <label className="block text-xs font-semibold text-text/70 mb-1.5">
-              {language === 'th' ? 'จำนวนเงิน' : 'Amount ($)'}
+              {language === 'th'
+                ? `จำนวนเงิน (${session.currentStore.currency})`
+                : `Amount (${session.currentStore.currency})`}
             </label>
             <input
               type="number"

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { createOrderReadApi } from '../../adapters/orderReadApiFactory';
@@ -92,24 +92,35 @@ export const KitchenDisplayScreen: React.FC = () => {
     localStorage.setItem('prodx_kds_order_states', JSON.stringify(kdsStates));
   }, [kdsStates]);
 
-  // Load orders
-  const loadOrders = useCallback(async () => {
+  // Load orders (supports silent background polling & stale-request guard)
+  const loadRequestSeqRef = useRef(0);
+  const loadOrders = useCallback(async (options?: { silent?: boolean }) => {
     if (!orderReadApi || !session) return;
-    setIsLoading(true);
+    const requestId = ++loadRequestSeqRef.current;
+    if (!options?.silent) {
+      setIsLoading(true);
+    }
     try {
       const fetched = await orderReadApi.getOrders(session.currentStore.id, 100);
+      if (requestId !== loadRequestSeqRef.current) return;
       setOrders(fetched);
     } catch (err) {
+      if (requestId !== loadRequestSeqRef.current) return;
       console.error('[KDS] Failed to load kitchen tickets:', err);
     } finally {
-      setIsLoading(false);
+      if (requestId === loadRequestSeqRef.current && !options?.silent) {
+        setIsLoading(false);
+      }
     }
   }, [orderReadApi, session]);
 
   useEffect(() => {
     void loadOrders();
-    const interval = setInterval(() => void loadOrders(), 10000); // Polling every 10s
-    return () => clearInterval(interval);
+    const interval = setInterval(() => void loadOrders({ silent: true }), 10000); // Silent polling every 10s
+    return () => {
+      loadRequestSeqRef.current += 1;
+      clearInterval(interval);
+    };
   }, [loadOrders]);
 
   // Listen for live completed orders broadcast
@@ -120,7 +131,7 @@ export const KitchenDisplayScreen: React.FC = () => {
         if (!isMuted) {
           playScannerSound('payment_success');
         }
-        void loadOrders();
+        void loadOrders({ silent: true });
       }
     };
     window.addEventListener('prodx:order-completed', handleNewOrder);
@@ -262,7 +273,7 @@ export const KitchenDisplayScreen: React.FC = () => {
     return 'bg-emerald-500/10 border-emerald-500/40 text-emerald-600 dark:text-emerald-400';
   };
 
-  const showDesktopKanbanBoard = desktopViewMode === 'board' && (filterTab === 'active' || filterTab === 'all');
+  const showDesktopKanbanBoard = desktopViewMode === 'board' && filterTab === 'active';
 
   const renderTicketCard = (ticket: Order) => {
     const state = kdsStates[ticket.id] || {
@@ -287,7 +298,7 @@ export const KitchenDisplayScreen: React.FC = () => {
         }`}
       >
         {/* Ticket Top Banner */}
-        <div className={`p-3.5 border-b border-border flex items-center justify-between ${urgencyClass}`}>
+        <div className={`p-3.5 border-b border-border flex flex-wrap items-center justify-between gap-2 ${urgencyClass}`}>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="font-mono tabular-nums font-black text-sm text-text">
@@ -343,7 +354,7 @@ export const KitchenDisplayScreen: React.FC = () => {
                     <span className="truncate">{item.product.name}</span>
                   </div>
                   {((item as any).notes || item.product.description) && (
-                    <div className="text-[10px] text-rose-500 font-bold mt-0.5 truncate">
+                    <div className="text-[10px] text-rose-700 dark:text-rose-400 font-bold mt-0.5 truncate">
                       * {(item as any).notes || item.product.description}
                     </div>
                   )}
@@ -385,15 +396,31 @@ export const KitchenDisplayScreen: React.FC = () => {
             </button>
           )}
 
-          {(state.status === 'ready' || state.status === 'served') && (
+          {state.status === 'ready' && (
             <button
               type="button"
               onClick={() => handleUpdateOrderStatus(ticket.id, 'served')}
               className="w-full min-h-[48px] sm:min-h-[44px] py-2.5 px-3 rounded-xl bg-card border border-border hover:bg-background text-text text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
             >
-              <CheckCheck className="h-4 w-4 text-emerald-500 shrink-0" aria-hidden="true" />
+              <CheckCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
               <span>{language === 'th' ? 'เสิร์ฟแล้ว (เคลียร์ตั๋ว)' : 'Mark Served (Clear)'}</span>
             </button>
+          )}
+
+          {state.status === 'served' && (
+            <div className="w-full flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-xs font-bold">
+                <CheckCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{language === 'th' ? 'เสิร์ฟแล้ว' : 'Served'}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => handleUpdateOrderStatus(ticket.id, 'ready')}
+                className="min-h-[44px] py-2 px-3 rounded-xl bg-card border border-border hover:bg-background text-text text-xs font-bold cursor-pointer transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+              >
+                {language === 'th' ? 'เปิดกลับเป็นพร้อมเสิร์ฟ' : 'Reopen to Ready'}
+              </button>
+            </div>
           )}
         </div>
       </div>
@@ -410,7 +437,7 @@ export const KitchenDisplayScreen: React.FC = () => {
               <ChefHat className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{language === 'th' ? 'ระบบจอแสดงรายการในครัว (KDS Live)' : 'Kitchen Display System'}</span>
             </span>
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-500">
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse motion-reduce:animate-none" aria-hidden="true" />
               <span>{language === 'th' ? 'อัปเดตเรียลไทม์' : 'Real-time Ticket Sync'}</span>
             </span>
@@ -609,7 +636,7 @@ export const KitchenDisplayScreen: React.FC = () => {
               <section
                 key={lane.id}
                 aria-label={lane.title}
-                className="flex flex-col rounded-2xl border border-border bg-card/50 min-h-[260px] max-h-[calc(100dvh-16rem)] overflow-hidden"
+                className="flex flex-col min-w-0 rounded-2xl border border-border bg-card/50 min-h-[260px] max-h-[calc(100dvh-16rem)] overflow-hidden"
               >
                 <header className="px-4 py-3 border-b border-border bg-card flex items-center justify-between gap-2 shrink-0">
                   <div className="flex items-center gap-2 min-w-0">
@@ -622,7 +649,12 @@ export const KitchenDisplayScreen: React.FC = () => {
                     {lane.items.length}
                   </span>
                 </header>
-                <div className="p-3 space-y-3 overflow-y-auto desktop-scroll-region flex-1">
+                <div
+                  tabIndex={0}
+                  role="region"
+                  aria-label={lane.title}
+                  className="p-3 space-y-3 overflow-y-auto desktop-scroll-region flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cta"
+                >
                   {lane.items.length === 0 ? (
                     <div className="py-10 text-center text-xs text-text/50">
                       {language === 'th' ? 'ไม่มีรายการในช่องนี้' : 'No tickets in this lane'}

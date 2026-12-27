@@ -954,6 +954,27 @@ export const SettingsScreen: React.FC = () => {
     });
   }, [initialStoreState, initialTaxState, initialCfdState, securityBaseline, addToast, language]);
 
+  // Grouped & Filtered Navigation Items
+  const filteredTabItems = useMemo(() => {
+    return TAB_ITEMS.filter((tab) => {
+      // In Quick Mode, hide non-quick tabs unless searching or user is Admin (Admin sees full org settings)
+      if (settingsMode === 'quick' && !isAdmin && !navSearchQuery && !tab.isQuickTab) {
+        return false;
+      }
+
+      const matchesCategory = categoryFilter === 'all' || tab.category === categoryFilter;
+      if (!matchesCategory) return false;
+      if (!navSearchQuery) return true;
+      const query = navSearchQuery.toLowerCase();
+      return (
+        tab.label.th.toLowerCase().includes(query) ||
+        tab.label.en.toLowerCase().includes(query) ||
+        tab.sublabel.th.toLowerCase().includes(query) ||
+        tab.sublabel.en.toLowerCase().includes(query)
+      );
+    });
+  }, [categoryFilter, navSearchQuery, settingsMode, isAdmin]);
+
   // Global Keyboard Shortcuts
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
@@ -987,11 +1008,14 @@ export const SettingsScreen: React.FC = () => {
 
       if (e.altKey && !e.ctrlKey && !e.metaKey) {
         const num = parseInt(e.key, 10);
-        if (num >= 1 && num <= TAB_ITEMS.length) {
+        if (num >= 1 && num <= filteredTabItems.length) {
           e.preventDefault();
-          const targetTab = TAB_ITEMS[num - 1];
+          const targetTab = filteredTabItems[num - 1];
+          const globalIdx = TAB_ITEMS.findIndex((t) => t.id === targetTab.id);
           setActiveTab(targetTab.id);
-          tabButtonRefs.current[num - 1]?.focus();
+          if (globalIdx !== -1) {
+            tabButtonRefs.current[globalIdx]?.focus();
+          }
           return;
         }
 
@@ -1005,37 +1029,45 @@ export const SettingsScreen: React.FC = () => {
 
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [isDirty, isSaving, handleSaveAll, isShortcutsModalOpen, isDiagnosticOverlayOpen, language, addToast]);
+  }, [isDirty, isSaving, handleSaveAll, isShortcutsModalOpen, isDiagnosticOverlayOpen, language, addToast, filteredTabItems]);
 
-  const handleTabListKeyDown = (e: React.KeyboardEvent, index: number) => {
-    let nextIndex = -1;
+  const handleTabListKeyDown = (e: React.KeyboardEvent, tabId: SettingsTabId) => {
+    const visibleTabs = filteredTabItems;
+    if (visibleTabs.length === 0) return;
+    const currentIdx = visibleTabs.findIndex((t) => t.id === tabId);
+    if (currentIdx === -1) return;
+
+    let nextVisibleIndex = -1;
     switch (e.key) {
       case 'ArrowDown':
       case 'ArrowRight':
         e.preventDefault();
-        nextIndex = (index + 1) % TAB_ITEMS.length;
+        nextVisibleIndex = (currentIdx + 1) % visibleTabs.length;
         break;
       case 'ArrowUp':
       case 'ArrowLeft':
         e.preventDefault();
-        nextIndex = (index - 1 + TAB_ITEMS.length) % TAB_ITEMS.length;
+        nextVisibleIndex = (currentIdx - 1 + visibleTabs.length) % visibleTabs.length;
         break;
       case 'Home':
         e.preventDefault();
-        nextIndex = 0;
+        nextVisibleIndex = 0;
         break;
       case 'End':
         e.preventDefault();
-        nextIndex = TAB_ITEMS.length - 1;
+        nextVisibleIndex = visibleTabs.length - 1;
         break;
       default:
         break;
     }
 
-    if (nextIndex !== -1) {
-      const nextTab = TAB_ITEMS[nextIndex];
+    if (nextVisibleIndex !== -1) {
+      const nextTab = visibleTabs[nextVisibleIndex];
+      const nextGlobalIdx = TAB_ITEMS.findIndex((t) => t.id === nextTab.id);
       setActiveTab(nextTab.id);
-      tabButtonRefs.current[nextIndex]?.focus();
+      if (nextGlobalIdx !== -1) {
+        tabButtonRefs.current[nextGlobalIdx]?.focus();
+      }
     }
   };
 
@@ -1073,27 +1105,6 @@ export const SettingsScreen: React.FC = () => {
         return SettingsIcon;
     }
   };
-
-  // Grouped & Filtered Navigation Items
-  const filteredTabItems = useMemo(() => {
-    return TAB_ITEMS.filter((tab) => {
-      // In Quick Mode, hide non-quick tabs unless searching or user is Admin (Admin sees full org settings)
-      if (settingsMode === 'quick' && !isAdmin && !navSearchQuery && !tab.isQuickTab) {
-        return false;
-      }
-
-      const matchesCategory = categoryFilter === 'all' || tab.category === categoryFilter;
-      if (!matchesCategory) return false;
-      if (!navSearchQuery) return true;
-      const query = navSearchQuery.toLowerCase();
-      return (
-        tab.label.th.toLowerCase().includes(query) ||
-        tab.label.en.toLowerCase().includes(query) ||
-        tab.sublabel.th.toLowerCase().includes(query) ||
-        tab.sublabel.en.toLowerCase().includes(query)
-      );
-    });
-  }, [categoryFilter, navSearchQuery, settingsMode, isAdmin]);
 
   return (
     <div
@@ -1375,27 +1386,16 @@ export const SettingsScreen: React.FC = () => {
             title={language === 'th' ? 'ศูนย์วินิจฉัยและสุขภาพระบบ (Alt+D)' : 'System Diagnostic & Health Telemetry (Alt+D)'}
             className="min-h-[44px] sm:min-h-[36px] px-3 rounded-xl border border-primary/30 bg-primary/10 hover:bg-primary/20 text-primary flex items-center gap-2 text-xs font-bold transition-all cursor-pointer shadow-2xs active-scale focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <Activity className="h-3.5 w-3.5 animate-pulse" />
+            <Activity className="h-3.5 w-3.5 animate-pulse motion-reduce:animate-none shrink-0" aria-hidden="true" />
             <span className="hidden sm:inline">{language === 'th' ? 'วินิจฉัยระบบ' : 'Diagnostics'}</span>
-            <span className="px-1.5 py-0.5 rounded bg-primary text-primary-foreground text-[10px] font-mono tabular-nums font-bold">
-              {isOnline ? 'HEALTH' : `${outbox.length} QUEUED`}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsDiagnosticOverlayOpen(true)}
-            title={language === 'th' ? 'คลิกเพื่อดูรายงานวินิจฉัยและสถานะซิงก์' : 'Click to inspect diagnostic & sync telemetry'}
-            className="min-h-[44px] sm:min-h-[36px] px-3 rounded-xl border border-border/80 bg-card hover:bg-card/80 flex items-center gap-2 shadow-2xs cursor-pointer transition active-scale text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
             {isOnline ? (
-              <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-bold text-[11px]">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-card border border-border text-emerald-700 dark:text-emerald-400 font-mono tabular-nums font-bold text-[10px]">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse motion-reduce:animate-none" aria-hidden="true" />
                 <span>ONLINE</span>
               </span>
             ) : (
-              <span className="flex items-center gap-1.5 text-rose-500 font-bold text-[11px] tabular-nums">
-                <span className="w-2 h-2 rounded-full bg-rose-500" />
+              <span className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-card border border-rose-500/30 text-rose-700 dark:text-rose-400 font-mono tabular-nums font-bold text-[10px]">
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-500" aria-hidden="true" />
                 <span>OFFLINE ({outbox.length})</span>
               </span>
             )}
@@ -1406,29 +1406,35 @@ export const SettingsScreen: React.FC = () => {
       {/* Main Two-Column Master-Detail Layout */}
       <div className="grid grid-cols-1 md:grid-cols-[270px_minmax(0,1fr)] lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] gap-4 sm:gap-6 items-start max-w-[1680px] mx-auto w-full">
         {/* Left Column: Categorized Navigation Sidebar (bounded scrollable sticky rail on desktop) */}
-        <aside className="space-y-3 md:sticky md:top-4 md:max-h-[calc(100dvh-9.5rem)] md:overflow-y-auto desktop-scroll-region md:pr-1">
+        <aside
+          tabIndex={0}
+          aria-label={language === 'th' ? 'แถบนำทางหมวดหมู่การตั้งค่า' : 'Settings category navigation'}
+          className="space-y-3 md:sticky md:top-4 md:max-h-[calc(100dvh-9.5rem)] md:overflow-y-auto desktop-scroll-region md:pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-2xl"
+        >
           <div className="flex items-center justify-between px-2 text-[11px] font-bold uppercase tracking-wider text-text/50">
             <span>{language === 'th' ? 'ศูนย์รวมหมวดหมู่การตั้งค่า' : 'Settings Categories'}</span>
             <span className="text-[10px] font-mono text-text/40 hidden md:inline">Alt+1..9</span>
           </div>
 
-          {/* Modern Interactive Settings Navigation Selector Hub */}
-          <SettingsMenuSelector
-            activeTab={activeTab}
-            setActiveTab={setActiveTab}
-            tabItems={filteredTabItems}
-            categories={CATEGORIES}
-            categoryFilter={categoryFilter}
-            setCategoryFilter={setCategoryFilter}
-            navSearchQuery={navSearchQuery}
-            setNavSearchQuery={setNavSearchQuery}
-            settingsMode={settingsMode}
-            isStoreDirty={isStoreDirty}
-            isCfdDirty={isCfdDirty}
-            isTaxDirty={isTaxDirty}
-            isSecurityDirty={isSecurityDirty}
-            language={language}
-          />
+          {/* Mobile Interactive Settings Navigation Selector Hub (hidden on md+ so dropdown never clips inside sticky rail) */}
+          <div className="md:hidden">
+            <SettingsMenuSelector
+              activeTab={activeTab}
+              setActiveTab={setActiveTab}
+              tabItems={filteredTabItems}
+              categories={CATEGORIES}
+              categoryFilter={categoryFilter}
+              setCategoryFilter={setCategoryFilter}
+              navSearchQuery={navSearchQuery}
+              setNavSearchQuery={setNavSearchQuery}
+              settingsMode={settingsMode}
+              isStoreDirty={isStoreDirty}
+              isCfdDirty={isCfdDirty}
+              isTaxDirty={isTaxDirty}
+              isSecurityDirty={isSecurityDirty}
+              language={language}
+            />
+          </div>
 
           {/* Desktop Categorized Navigation Sidebar */}
           <nav
@@ -1458,6 +1464,8 @@ export const SettingsScreen: React.FC = () => {
                     {catTabs.map((tab) => {
                       const globalIdx = TAB_ITEMS.findIndex((t) => t.id === tab.id);
                       const isActive = activeTab === tab.id;
+                      const isActiveVisible = filteredTabItems.some((t) => t.id === activeTab);
+                      const isFocusableTab = isActive || (!isActiveVisible && filteredTabItems[0]?.id === tab.id);
                       const hasDirtyOnThisTab =
                         (tab.id === 'general' && isStoreDirty) ||
                         (tab.id === 'appearance' && isCfdDirty) ||
@@ -1476,8 +1484,8 @@ export const SettingsScreen: React.FC = () => {
                           role="tab"
                           aria-selected={isActive}
                           aria-controls={`settings-tabpanel-${tab.id}`}
-                          tabIndex={isActive ? 0 : -1}
-                          onKeyDown={(e) => handleTabListKeyDown(e, globalIdx)}
+                          tabIndex={isFocusableTab ? 0 : -1}
+                          onKeyDown={(e) => handleTabListKeyDown(e, tab.id)}
                           type="button"
                           onClick={() => setActiveTab(tab.id)}
                           className={`w-full text-left px-3 py-2.5 rounded-xl transition-all duration-150 flex items-center justify-between gap-2.5 cursor-pointer shrink-0 select-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary ${

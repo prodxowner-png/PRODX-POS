@@ -146,35 +146,41 @@ export const GlobalSearchInput: React.FC<GlobalSearchInputProps> = ({
   // Global Keyboard listener for `/`
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing) return;
+
       // Allow Ctrl+K / Cmd+K to pass through to Command Palette and close inline dropdown
       if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
         setIsOpen(false);
         return;
       }
 
+      // Do not intercept `/` while a modal is open, on POS (POS owns `/` for catalog search), or when this input is hidden via CSS
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      if (currentRoute === 'pos') return;
+      if (!inputRef.current || inputRef.current.offsetParent === null) return;
+
       // Pressing `/` when not focused on an interactive input opens quick search
-      const activeEl = document.activeElement;
+      const activeEl = document.activeElement as HTMLElement | null;
       const isInputActive =
         activeEl?.tagName === 'INPUT' ||
         activeEl?.tagName === 'TEXTAREA' ||
-        activeEl?.getAttribute('contenteditable') === 'true';
+        activeEl?.tagName === 'SELECT' ||
+        Boolean(activeEl?.isContentEditable);
 
-      if (e.key === '/' && !isInputActive) {
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !isInputActive) {
         e.preventDefault();
-        if (inputRef.current) {
-          inputRef.current.focus();
-          inputRef.current.select();
-        }
+        inputRef.current.focus();
+        inputRef.current.select();
         setIsOpen(true);
       }
     };
 
     const handleCustomOpen = () => {
-      if (inputRef.current) {
+      if (inputRef.current && inputRef.current.offsetParent !== null) {
         inputRef.current.focus();
         inputRef.current.select();
+        setIsOpen(true);
       }
-      setIsOpen(true);
     };
 
     window.addEventListener('keydown', handleGlobalKeyDown);
@@ -184,7 +190,7 @@ export const GlobalSearchInput: React.FC<GlobalSearchInputProps> = ({
       window.removeEventListener('keydown', handleGlobalKeyDown);
       window.removeEventListener('prodx:open-global-search', handleCustomOpen);
     };
-  }, []);
+  }, [currentRoute]);
 
   // Click outside listener to close dropdown
   useEffect(() => {
@@ -499,14 +505,16 @@ export const GlobalSearchInput: React.FC<GlobalSearchInputProps> = ({
     };
   }, [allSearchableItems, query]);
 
-  // Helper highlighting function for keywords
+  // Helper highlighting function for keywords (regex-escaped to prevent SyntaxError on special characters)
   const renderHighlighted = (text: string, highlight: string) => {
-    if (!highlight.trim()) return text;
-    const parts = text.split(new RegExp(`(${highlight.trim()})`, 'gi'));
+    const trimmed = highlight.trim();
+    if (!trimmed) return text;
+    const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const parts = text.split(new RegExp(`(${escaped})`, 'gi'));
     return (
       <span>
         {parts.map((part, i) =>
-          part.toLowerCase() === highlight.toLowerCase().trim() ? (
+          part.toLowerCase() === trimmed.toLowerCase() ? (
             <mark key={i} className="bg-primary/20 text-primary font-bold rounded-xs px-0.5">
               {part}
             </mark>
@@ -594,7 +602,7 @@ export const GlobalSearchInput: React.FC<GlobalSearchInputProps> = ({
 
       {/* Dropdown Results Popover */}
       {isOpen && (
-        <div className="absolute left-0 right-0 top-full mt-2 bg-card border border-border border-crisp rounded-2xl shadow-2xl z-50 overflow-hidden flex flex-col max-h-[75vh] animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute right-0 top-full mt-2 w-[min(32rem,calc(100vw-2rem))] bg-card border border-border border-crisp rounded-2xl shadow-2xl z-50 overflow-hidden flex flex-col max-h-[75vh] animate-in fade-in zoom-in-95 duration-100">
           {/* Filter Category Tabs Header */}
           <div className="px-3 py-2 border-b border-border border-crisp bg-background/50 flex items-center gap-1.5 overflow-x-auto shrink-0 no-scrollbar">
             {(

@@ -459,7 +459,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ onNavigate }) 
   };
 
   return (
-    <div id="dashboard-screen-root" aria-busy={isLoading} className="flex-1 flex flex-col min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6 bg-background text-text no-scrollbar">
+    <div id="dashboard-screen-root" aria-busy={isLoading} className="desktop-scroll-region flex-1 flex flex-col min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6 bg-background text-text">
       {/* 1. Header & Store Context Banner */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between pb-4 sm:pb-6 border-b border-border/50">
         <div className="min-w-0 flex-1">
@@ -708,7 +708,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ onNavigate }) 
         className={
           isCustomizeMode
             ? 'space-y-6'
-            : 'grid grid-cols-1 xl:grid-cols-12 gap-5 lg:gap-6 items-start'
+            : 'grid grid-cols-1 xl:grid-cols-12 xl:grid-flow-dense gap-5 lg:gap-6 items-start'
         }
       >
         {widgetOrder.map((widgetId, index) => {

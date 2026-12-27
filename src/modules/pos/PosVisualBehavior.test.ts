@@ -160,3 +160,23 @@ test('Mobile-First POS Ergonomics: PosMobileSwipeDrawer, CartLineItem, QuickPayD
   assert.match(appShell, /<StatusBar className=\{currentRoute === 'pos' \? 'hidden tablet-landscape:flex lg:flex' : undefined\} \/>/);
   assert.match(assistant, /hidden sm:block/);
 });
+
+test('Desktop POS Polish: scannable PromptPay QRCodeSVG, WCAG AA CTA badge contrast, and Enter double-add prevention', () => {
+  const paymentModal = readFileSync(new URL('./PaymentConfirmationModal.tsx', import.meta.url), 'utf8');
+  const productCard = readFileSync(new URL('./ProductCard.tsx', import.meta.url), 'utf8');
+  const posScreen = readFileSync(new URL('./PosScreen.tsx', import.meta.url), 'utf8');
+
+  // PaymentConfirmationModal uses real scannable QRCodeSVG on explicit light surface and dark ink on orange CTA
+  assert.match(paymentModal, /import \{ QRCodeSVG \} from 'qrcode\.react'/);
+  assert.match(paymentModal, /<QRCodeSVG/);
+  assert.match(paymentModal, /bg-black\/15 px-2 py-0\.5 rounded-md text-cta-text/);
+  assert.match(paymentModal, /isDiscountSupervisorModalOpen \|\| isReceiptModalOpen \|\| isFullTaxModalOpen/);
+
+  // ProductCard stops propagation on Enter/Space so PosScreen window listener does not double-add
+  assert.match(productCard, /e\.stopPropagation\(\);/);
+
+  // PosScreen checks isInputFocused before Alt+B/Alt+P/Alt+C accelerators
+  const inputGuardIdx = posScreen.indexOf('if (isInputFocused)');
+  const altShortcutIdx = posScreen.indexOf("if (lower === 'p' && totals.totalItemsCount > 0)");
+  assert.ok(inputGuardIdx !== -1 && altShortcutIdx !== -1 && inputGuardIdx < altShortcutIdx);
+});

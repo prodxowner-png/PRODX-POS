@@ -405,6 +405,18 @@ export const PosScreen: React.FC = () => {
         activeTag === 'SELECT' ||
         (document.activeElement as HTMLElement | null)?.isContentEditable;
 
+      if (isInputFocused) {
+        if (e.key === 'ArrowDown' && document.activeElement?.id === 'pos-search-input' && filteredProducts.length > 0) {
+          e.preventDefault();
+          (document.activeElement as HTMLElement).blur();
+          setFocusedProductIndex(0);
+          setTimeout(() => {
+            document.getElementById(`product-card-0`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }, 0);
+        }
+        return;
+      }
+
       // Desktop Cashier Quick Focus & Checkout Accelerators (Alt+B / Alt+P / Alt+C)
       if (e.altKey && !e.ctrlKey && !e.metaKey) {
         const lower = e.key.toLowerCase();
@@ -425,18 +437,6 @@ export const PosScreen: React.FC = () => {
           setIsFullPaymentModalOpen(true);
           return;
         }
-      }
-
-      if (isInputFocused) {
-        if (e.key === 'ArrowDown' && document.activeElement?.id === 'pos-search-input' && filteredProducts.length > 0) {
-          e.preventDefault();
-          (document.activeElement as HTMLElement).blur();
-          setFocusedProductIndex(0);
-          setTimeout(() => {
-            document.getElementById(`product-card-0`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-          }, 0);
-        }
-        return;
       }
 
       // Quick "/" search focus for desktop cashiers

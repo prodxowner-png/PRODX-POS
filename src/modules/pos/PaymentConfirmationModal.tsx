@@ -7,6 +7,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useOfflineStatus } from '../../context/OfflineContext';
@@ -293,12 +294,16 @@ export const PaymentConfirmationModal: React.FC<PaymentConfirmationModalProps> =
 
   // Keyboard Shortcuts: [1] Cash, [2] QR, [3] Card, [Esc] Close
   useEffect(() => {
-    if (!isOpen || completedOrder) return;
+    if (!isOpen || completedOrder || isDiscountSupervisorModalOpen || isReceiptModalOpen || isFullTaxModalOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      const activeEl = document.activeElement;
+      if (e.isComposing) return;
+      const activeEl = document.activeElement as HTMLElement | null;
       const isInput =
-        activeEl?.tagName === 'INPUT' || activeEl?.tagName === 'TEXTAREA';
+        activeEl?.tagName === 'INPUT' ||
+        activeEl?.tagName === 'TEXTAREA' ||
+        activeEl?.tagName === 'SELECT' ||
+        Boolean(activeEl?.isContentEditable);
 
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -307,7 +312,7 @@ export const PaymentConfirmationModal: React.FC<PaymentConfirmationModalProps> =
         return;
       }
 
-      if (!isInput) {
+      if (!isInput && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (e.key === '1' || e.key === 'F1') {
           e.preventDefault();
           playScannerSound('click');
@@ -326,7 +331,7 @@ export const PaymentConfirmationModal: React.FC<PaymentConfirmationModalProps> =
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, completedOrder, isProcessing, onClose]);
+  }, [isOpen, completedOrder, isProcessing, isDiscountSupervisorModalOpen, isReceiptModalOpen, isFullTaxModalOpen, onClose]);
 
   if (!session) return null;
 
@@ -701,11 +706,11 @@ export const PaymentConfirmationModal: React.FC<PaymentConfirmationModalProps> =
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span className="font-mono font-black text-xs sm:text-sm bg-white/20 px-2 py-0.5 rounded-md text-white shadow-2xs">
+            <span className="font-mono tabular-nums font-black text-xs sm:text-sm bg-black/15 px-2 py-0.5 rounded-md text-cta-text shadow-2xs">
               {formatMoney(grandTotal)}
             </span>
-            <span className="hidden sm:inline px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-white/15 text-white">
-              <CornerDownLeft className="h-3 w-3 inline" />
+            <span className="hidden sm:inline px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-black/15 text-cta-text">
+              <CornerDownLeft className="h-3 w-3 inline" aria-hidden="true" />
             </span>
           </div>
         </button>
@@ -1170,15 +1175,23 @@ export const PaymentConfirmationModal: React.FC<PaymentConfirmationModalProps> =
                         </span>
                       </div>
 
-                      {/* Dynamic QR Display Graphic */}
-                      <div className="p-4 max-w-[210px] mx-auto bg-white text-slate-900 rounded-2xl border-2 border-primary/30 shadow-md space-y-2">
-                        <div className="aspect-square bg-slate-900 rounded-xl flex flex-col items-center justify-center p-3 text-white">
-                          <QrCode className="h-28 w-28 text-white" />
-                          <span className="text-[10px] font-mono tracking-wider mt-1 text-slate-300">
+                      {/* Offline-safe local PromptPay QR SVG (explicit light surface for reliable scanner & dark-mode contrast) */}
+                      <div className="p-4 max-w-[228px] mx-auto bg-[#ffffff] text-[#0f172a] rounded-2xl border-2 border-primary/30 shadow-md space-y-2.5">
+                        <div className="rounded-xl bg-[#ffffff] flex flex-col items-center justify-center p-2">
+                          <QRCodeSVG
+                            value={`00020101021229370016A000000677010111011300${config.payments?.promptPayId || '0812345678'}5802TH5303764540${(grandTotal.amountInCents / 100).toFixed(2)}6304`}
+                            size={168}
+                            level="M"
+                            bgColor="#ffffff"
+                            fgColor="#0f172a"
+                            role="img"
+                            aria-label={language === 'th' ? 'คิวอาร์โค้ดพร้อมเพย์สำหรับชำระเงิน' : 'PromptPay payment QR code'}
+                          />
+                          <span className="text-[10px] font-mono font-bold tracking-wider mt-2 text-[#475569]">
                             THAI QR • PROMPTPAY
                           </span>
                         </div>
-                        <div className="text-slate-900 font-mono font-black text-sm tabular-nums">
+                        <div className="text-[#0f172a] font-mono font-black text-sm tabular-nums">
                           {formatMoney(grandTotal)}
                         </div>
                       </div>

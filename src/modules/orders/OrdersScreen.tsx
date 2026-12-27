@@ -419,7 +419,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 lg:p-8 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8 space-y-5 sm:space-y-6 bg-background text-text no-scrollbar">
+    <div className="desktop-scroll-region flex-1 flex flex-col min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 lg:p-8 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8 space-y-5 sm:space-y-6 bg-background text-text">
       {/* Top Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-4 sm:pb-6 border-b border-border/50">
         <div className="min-w-0 flex-1">
@@ -574,7 +574,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
       {/* Balanced Master-Detail or Full-Width Workspace Layout */}
       <div className="flex flex-col lg:flex-row gap-6 items-start flex-1 min-h-0">
         {/* Left / Main Table View */}
-        <div className={`flex flex-col gap-4 min-h-0 transition-all duration-200 ${selectedOrder ? 'w-full lg:w-[58%] xl:w-[62%]' : 'w-full'}`}>
+        <div className={`flex flex-col gap-4 min-w-0 min-h-0 transition-all duration-200 ${selectedOrder ? 'w-full lg:w-[58%] xl:w-[62%]' : 'w-full'}`}>
           <div
             tabIndex={0}
             role="region"
@@ -618,8 +618,11 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
                         <tr
                           id={`order-row-${orderIndex}`}
                           tabIndex={0}
+                          data-selected={isSelected ? 'true' : undefined}
+                          aria-current={isSelected ? 'true' : undefined}
                           aria-selected={isSelected}
                           onKeyDown={(e) => {
+                            if (e.target !== e.currentTarget) return;
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
                               setSelectedOrder(order);
@@ -629,7 +632,9 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
                               const nextIdx = Math.min(orderIndex + 1, filteredOrders.length - 1);
                               const nextOrder = filteredOrders[nextIdx];
                               if (nextOrder) {
-                                setSelectedOrder(nextOrder);
+                                if (!isMobileViewport) {
+                                  setSelectedOrder(nextOrder);
+                                }
                                 document.getElementById(`order-row-${nextIdx}`)?.focus();
                               }
                             } else if (e.key === 'ArrowUp') {
@@ -637,7 +642,9 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
                               const prevIdx = Math.max(orderIndex - 1, 0);
                               const prevOrder = filteredOrders[prevIdx];
                               if (prevOrder) {
-                                setSelectedOrder(prevOrder);
+                                if (!isMobileViewport) {
+                                  setSelectedOrder(prevOrder);
+                                }
                                 document.getElementById(`order-row-${prevIdx}`)?.focus();
                               }
                             } else if (e.key === 'Escape') {
@@ -648,8 +655,10 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
                             setSelectedOrder(order);
                             toggleOrderExpansion(order.id);
                           }}
-                          className={`odd:bg-card even:bg-background/30 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cta cursor-pointer transition-colors ${
-                            isSelected ? 'bg-primary/10 border-l-4 border-primary font-semibold' : ''
+                          className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cta cursor-pointer transition-colors ${
+                            isSelected
+                              ? 'bg-primary/10 font-semibold'
+                              : 'odd:bg-card even:bg-background/30 hover:bg-primary/5'
                           }`}
                         >
                           <td className="py-3.5 px-5 font-mono font-bold text-text">
@@ -970,7 +979,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
 
         {/* Right Detail Pane (Desktop & POS display when an order is active) */}
         {selectedOrder && (
-          <div className="hidden lg:flex w-full lg:w-[42%] xl:w-[38%] flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-sm sticky top-4">
+          <div className="hidden lg:flex w-full lg:w-[42%] xl:w-[38%] min-w-0 flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-sm sticky top-4">
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <div>
                 <div className="flex items-center gap-2">

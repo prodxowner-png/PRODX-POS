@@ -25,6 +25,7 @@ import { useShift } from '../../context/ShiftContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatMoney } from '../../domain/money';
 import { ProdxLogo } from '../common/ProdxLogo';
+import { Modal } from '../common/Modal';
 import { Badge } from '../common/Badge';
 import { GraphicIcon, GraphicIconColor } from '../common/GraphicIcon';
 import { RbacGuard, useRbac } from '../auth/RbacGuard';
@@ -449,63 +450,45 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       </aside>
 
-      {/* Logout Confirmation Modal */}
-      {showLogoutConfirm && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="sidebar-logout-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm transition-opacity animate-in fade-in duration-150"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowLogoutConfirm(false);
-          }}
-        >
-          <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 text-center shadow-xl animate-in zoom-in-95 duration-150">
-            <div className="flex justify-end">
-              <button
-                type="button"
-                aria-label={language === 'th' ? 'ปิดหน้าต่างยืนยันการออกจากระบบ' : 'Close sign out confirmation'}
-                onClick={() => setShowLogoutConfirm(false)}
-                className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-brand-text-secondary hover:text-text hover:bg-background transition-colors cursor-pointer"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-            <div className="my-2 flex items-center justify-center">
-              <GraphicIcon
-                icon={LogOut}
-                color="rose"
-                variant="glow"
-                size="lg"
-              />
-            </div>
-            <h3 id="sidebar-logout-title" className="text-base font-bold text-text tracking-tight mt-3">
-              {language === 'th' ? 'ต้องการออกจากระบบหรือไม่?' : 'Sign out of POS Terminal?'}
-            </h3>
-            <p className="text-xs text-text/60 mt-1.5 leading-relaxed font-normal">
-              {language === 'th'
-                ? `คุณกำลังออกจากระบบในนาม ${session?.currentUser.name || ''} (${session?.registerId || ''}) ระบบจะล็อกหน้าจอเพื่อความปลอดภัย`
-                : `You are signed in as ${session?.currentUser.name || ''} on ${session?.registerId || ''}. Session will be safely closed.`}
-            </p>
-            <div className="grid grid-cols-2 gap-3 mt-6">
-              <button
-                type="button"
-                onClick={() => setShowLogoutConfirm(false)}
-                className="h-12 min-h-[48px] px-4 rounded-xl border border-border bg-card text-text/80 hover:bg-background text-xs font-bold cursor-pointer transition-colors active:scale-95"
-              >
-                {language === 'th' ? 'ยกเลิก' : 'Cancel'}
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmLogout}
-                className="h-12 min-h-[48px] px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer transition-colors active:scale-95"
-              >
-                {language === 'th' ? 'ยืนยันออกระบบ' : 'Confirm Sign Out'}
-              </button>
-            </div>
+      {/* Logout Confirmation Modal (portaled & focus-trapped above TopNav) */}
+      <Modal
+        isOpen={showLogoutConfirm}
+        onClose={() => setShowLogoutConfirm(false)}
+        title={language === 'th' ? 'ต้องการออกจากระบบหรือไม่?' : 'Sign out of POS Terminal?'}
+        maxWidth="sm"
+      >
+        <div className="text-center">
+          <div className="my-2 flex items-center justify-center">
+            <GraphicIcon
+              icon={LogOut}
+              color="rose"
+              variant="glow"
+              size="lg"
+            />
+          </div>
+          <p className="text-xs text-text/70 mt-2 leading-relaxed font-normal">
+            {language === 'th'
+              ? `คุณกำลังออกจากระบบในนาม ${session?.currentUser.name || ''} (${session?.registerId || ''}) ระบบจะล็อกหน้าจอเพื่อความปลอดภัย`
+              : `You are signed in as ${session?.currentUser.name || ''} on ${session?.registerId || ''}. Session will be safely closed.`}
+          </p>
+          <div className="grid grid-cols-2 gap-3 mt-6">
+            <button
+              type="button"
+              onClick={() => setShowLogoutConfirm(false)}
+              className="h-12 min-h-[48px] px-4 rounded-xl border border-border bg-card text-text/80 hover:bg-background text-xs font-bold cursor-pointer transition-colors active:scale-95"
+            >
+              {language === 'th' ? 'ยกเลิก' : 'Cancel'}
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmLogout}
+              className="h-12 min-h-[48px] px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer transition-colors active:scale-95"
+            >
+              {language === 'th' ? 'ยืนยันออกระบบ' : 'Confirm Sign Out'}
+            </button>
           </div>
         </div>
-      )}
+      </Modal>
     </>
   );
 };

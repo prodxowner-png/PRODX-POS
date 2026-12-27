@@ -181,11 +181,12 @@
   [role="link"]:focus-visible,
   [role="searchbox"]:focus-visible,
   [tabindex]:not([tabindex="-1"]):focus-visible {
-    outline: 2px solid var(--focus-ring, #ea580c) !important;
-    outline-offset: var(--focus-ring-offset, 2px) !important;
+    outline: 2px solid var(--focus-ring, #ea580c);
+    outline-offset: var(--focus-ring-offset, 2px);
   }
 
   html {
+    scroll-padding-top: 4.5rem;
     scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
   }
 
@@ -472,6 +473,22 @@
   z-index: 10;
   background-color: var(--color-card);
   border-bottom: 1px solid var(--color-border);
+}
+
+.desktop-table-sticky tbody td {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.desktop-table-sticky tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.desktop-table-sticky tbody tr[data-selected="true"] td {
+  background-color: color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+
+.desktop-table-sticky tbody tr[data-selected="true"] td:first-child {
+  box-shadow: inset 4px 0 0 0 var(--color-primary);
 }
 
 /* Scrollbars & utilities (Standard CSS scrollbar-color/width with WebKit fallback gated via @supports) */

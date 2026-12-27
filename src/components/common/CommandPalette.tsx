@@ -777,6 +777,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
   // Keyboard navigation inside palette
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.nativeEvent.isComposing) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setSelectedIndex((prev) => (prev + 1) % (filteredCommands.length || 1));
@@ -966,21 +967,22 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         onKeyDown={handleKeyDown}
       >
         {/* Search Header */}
-        <div className="p-3.5 sm:p-4 border-b border-border border-crisp bg-slate-50/80 dark:bg-slate-900/60 flex items-center gap-3 shrink-0">
+        <div className="p-3.5 sm:p-4 border-b border-border border-crisp bg-background/80 flex items-center gap-3 shrink-0">
           <div className="p-2 rounded-xl bg-primary/10 text-primary border border-primary/20 shrink-0">
-            <Search className="h-5 w-5" />
+            <Search className="h-5 w-5" aria-hidden="true" />
           </div>
 
           <input
             ref={inputRef}
             type="text"
+            aria-label={t.commandPalette.searchPlaceholder}
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
               setSelectedIndex(0);
             }}
             placeholder={t.commandPalette.searchPlaceholder}
-            className="flex-1 bg-transparent text-sm sm:text-base text-text placeholder-text/40 focus:outline-hidden font-medium"
+            className="flex-1 bg-transparent text-sm sm:text-base text-text placeholder:text-brand-text-secondary focus:outline-hidden font-medium"
             autoComplete="off"
             spellCheck="false"
           />
@@ -988,24 +990,27 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           {searchQuery && (
             <button
               type="button"
+              aria-label="Clear search"
               onClick={() => {
                 setSearchQuery('');
                 inputRef.current?.focus();
               }}
-              className="p-1 rounded-md text-text/50 hover:text-text hover:bg-background transition-colors cursor-pointer"
+              className="p-1.5 rounded-md text-text/60 hover:text-text hover:bg-card transition-colors cursor-pointer"
               title="Clear search"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
 
-          <kbd
+          <button
+            type="button"
             onClick={onClose}
-            className="hidden sm:inline-flex items-center justify-center px-2 py-1 text-[11px] font-mono rounded-md bg-background/80 dark:bg-slate-800 text-text/70 hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors cursor-pointer border border-border/60"
+            aria-label="Close command palette"
+            className="hidden sm:inline-flex items-center justify-center px-2 py-1 text-[11px] font-mono rounded-md bg-card text-text/80 hover:bg-primary/10 hover:text-text transition-colors cursor-pointer border border-border"
             title="Close (Esc)"
           >
             ESC
-          </kbd>
+          </button>
         </div>
 
         {/* Filter Category Tabs */}
@@ -1500,24 +1505,24 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         </div>
 
         {/* Footer info & keyboard shortcuts helper */}
-        <div className="px-4 py-2.5 border-t border-border border-crisp bg-slate-50/80 dark:bg-slate-900/60 flex items-center justify-between text-[11px] text-text/60 shrink-0">
+        <div className="px-4 py-2.5 border-t border-border border-crisp bg-background/80 flex items-center justify-between text-[11px] text-text/70 shrink-0">
           <div className="flex items-center gap-3 sm:gap-4 overflow-x-auto">
             <div className="flex items-center gap-1.5">
-              <kbd className="px-1.5 py-0.5 rounded bg-background dark:bg-slate-800 font-mono text-[10px] text-text/80 border border-border/50">
+              <kbd className="px-1.5 py-0.5 rounded bg-card font-mono text-[10px] text-text border border-border">
                 ↑↓
               </kbd>
               <span>{t.commandPalette.keyboardHints.navigate}</span>
             </div>
 
             <div className="flex items-center gap-1.5">
-              <kbd className="px-1.5 py-0.5 rounded bg-background dark:bg-slate-800 font-mono text-[10px] text-text/80 border border-border/50">
+              <kbd className="px-1.5 py-0.5 rounded bg-card font-mono text-[10px] text-text border border-border">
                 ↵
               </kbd>
               <span>{t.commandPalette.keyboardHints.select}</span>
             </div>
 
             <div className="hidden sm:flex items-center gap-1.5">
-              <kbd className="px-1.5 py-0.5 rounded bg-background dark:bg-slate-800 font-mono text-[10px] text-text/80 border border-border/50">
+              <kbd className="px-1.5 py-0.5 rounded bg-card font-mono text-[10px] text-text border border-border">
                 Tab
               </kbd>
               <span>Switch Category</span>

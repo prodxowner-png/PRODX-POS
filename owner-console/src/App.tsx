@@ -82,6 +82,7 @@ export default function App() {
   const [auditSearch, setAuditSearch] = useState('');
   const [auditSourceFilter, setAuditSourceFilter] = useState<'all' | 'supabase_auth' | 'owner'>('all');
   const sequence = useRef(0);
+  const auditRequestSeq = useRef(0);
   const authStateRef = useRef<OwnerAuthState>(authState);
   const pendingMfaUserId = useRef<string | null>(null);
 
@@ -224,6 +225,7 @@ export default function App() {
   }, [evaluateSession]);
 
   const loadAuditEvents = useCallback(async () => {
+    const requestId = ++auditRequestSeq.current;
     const accessToken = session?.access_token;
     if (authState !== 'signed-in' || !accessToken || !supabase) {
       setAuditEvents([]);
@@ -236,17 +238,24 @@ export default function App() {
     setAuditError('');
     try {
       const events = await fetchOwnerAuditEvents(supabase, accessToken);
+      if (requestId !== auditRequestSeq.current) return;
       setAuditEvents(events);
     } catch {
+      if (requestId !== auditRequestSeq.current) return;
       setAuditEvents([]);
       setAuditError('ไม่สามารถโหลดประวัติความปลอดภัยได้');
     } finally {
-      setAuditLoading(false);
+      if (requestId === auditRequestSeq.current) {
+        setAuditLoading(false);
+      }
     }
   }, [authState, session?.access_token]);
 
   useEffect(() => {
     void loadAuditEvents();
+    return () => {
+      auditRequestSeq.current += 1;
+    };
   }, [loadAuditEvents]);
 
   const filteredAuditEvents = useMemo(() => {
@@ -340,8 +349,12 @@ export default function App() {
   async function logout() {
     if (!supabase || busy) return;
     sequence.current += 1;
+    auditRequestSeq.current += 1;
     setBusy(true);
     setSession(null);
+    setAuditEvents([]);
+    setAuditError('');
+    setAuditLoading(false);
     resetMfaInputs();
     setPassword('');
     try {
@@ -653,25 +666,25 @@ export default function App() {
       </section>
       <section className="metric-grid">
         <article className="metric-card">
-          <Building2 />
+          <Building2 aria-hidden="true" />
           <span>Organizations</span>
           <strong>—</strong>
           <small>รอเชื่อม Owner API</small>
         </article>
         <article className="metric-card">
-          <Store />
+          <Store aria-hidden="true" />
           <span>Branches</span>
           <strong>—</strong>
           <small>รอเชื่อม Owner API</small>
         </article>
         <article className="metric-card">
-          <Users />
+          <Users aria-hidden="true" />
           <span>Staff identities</span>
           <strong>—</strong>
           <small>รอเชื่อม Owner API</small>
         </article>
         <article className="metric-card">
-          <Activity />
+          <Activity aria-hidden="true" />
           <span>Platform health</span>
           <strong>Pending</strong>
           <small>ยังไม่อ่านข้อมูล Production</small>
@@ -757,7 +770,7 @@ export default function App() {
                 : 'ไม่พบเหตุการณ์ที่ตรงกับตัวกรองปัจจุบัน'}
             </p>
           ) : (
-            <ol className="audit-list">
+            <ol className="audit-list" tabIndex={0} aria-label="รายการประวัติความปลอดภัย">
               {filteredAuditEvents.map((event) => (
                 <li key={event.event_id} className="audit-item">
                   <div className="audit-event-icon">

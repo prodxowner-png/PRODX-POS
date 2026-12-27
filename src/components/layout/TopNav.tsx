@@ -28,6 +28,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { ProdxLogo } from '../common/ProdxLogo';
+import { Modal } from '../common/Modal';
 import { StaffAvatar } from '../common/StaffAvatar';
 import { NavRoute } from './Sidebar';
 import { SyncStatusIndicator } from './SyncStatusIndicator';
@@ -218,8 +219,12 @@ export const TopNav: React.FC<TopNavProps> = ({
         {/* ========================================================================= */}
         <div className="flex items-center gap-1 sm:gap-1.5 xl:gap-2 shrink-0">
           {/* Global Search Input (Visible on wide desktop 2xl+ to prevent header crowding) */}
-          <div className="hidden 2xl:block w-56">
-            <GlobalSearchInput onNavigate={onNavigate} />
+          <div className="hidden 2xl:block w-60">
+            <GlobalSearchInput
+              currentRoute={currentRoute}
+              onNavigate={onNavigate}
+              onOpenCommandPalette={onOpenCommandPalette}
+            />
           </div>
 
           {/* Command Palette Trigger Shortcut Button (Shown up to xl; replaced by GlobalSearchInput at 2xl) */}
@@ -588,51 +593,42 @@ export const TopNav: React.FC<TopNavProps> = ({
         </div>
       </header>
 
-      {/* Logout Confirmation Modal */}
-      {showLogoutModal && (
-        <div className={`fixed inset-0 ${getZIndexClass('modal')} flex items-center justify-center p-4 bg-zinc-950/60 dark:bg-black/80 backdrop-blur-sm transition-opacity animate-in fade-in duration-150`}>
-          <div className="w-full max-w-sm rounded-2xl border border-border border-crisp bg-card p-6 text-center shadow-xl animate-in zoom-in-95 duration-150">
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => setShowLogoutModal(false)}
-                className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-brand-text-secondary hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-background transition-colors cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="my-2 flex items-center justify-center">
-              <div className="h-12 w-12 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center border border-rose-200/60 dark:border-rose-900/60">
-                <LogOut className="h-6 w-6" />
-              </div>
-            </div>
-            <h3 className="text-base font-semibold text-text tracking-tight mt-3">
-              {language === 'th' ? 'ต้องการออกจากระบบหรือไม่?' : 'Sign out of POS Terminal?'}
-            </h3>
-            <p className="text-xs text-text/60 mt-1.5 leading-relaxed">
-              {language === 'th'
-                ? `คุณกำลังออกจากระบบในนาม ${session?.currentUser.name || ''} (${session?.registerId || ''}) สาขา ${session?.currentStore.name || ''}`
-                : `You are signed in as ${session?.currentUser.name || ''} on ${session?.registerId || ''} (${session?.currentStore.name || ''}).`}
-            </p>
-            <div className="grid grid-cols-2 gap-3 mt-6">
-              <button
-                type="button"
-                onClick={() => setShowLogoutModal(false)}
-                className="h-12 min-h-[48px] px-4 rounded-xl border border-border border-crisp bg-card text-text/80 hover:bg-background text-xs font-semibold cursor-pointer transition-colors active:scale-95"
-              >
-                {language === 'th' ? 'ยกเลิก' : 'Cancel'}
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmLogout}
-                className="h-12 min-h-[48px] px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer transition-colors shadow-2xs active:scale-95"
-              >
-                {language === 'th' ? 'ยืนยันออกระบบ' : 'Confirm Sign Out'}
-              </button>
+      {/* Logout Confirmation Modal (portaled & focus-trapped above TopNav) */}
+      <Modal
+        isOpen={showLogoutModal}
+        onClose={() => setShowLogoutModal(false)}
+        title={language === 'th' ? 'ต้องการออกจากระบบหรือไม่?' : 'Sign out of POS Terminal?'}
+        maxWidth="sm"
+      >
+        <div className="text-center">
+          <div className="my-2 flex items-center justify-center">
+            <div className="h-12 w-12 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center border border-rose-200/60 dark:border-rose-900/60">
+              <LogOut className="h-6 w-6" aria-hidden="true" />
             </div>
           </div>
+          <p className="text-xs text-text/70 mt-2 leading-relaxed">
+            {language === 'th'
+              ? `คุณกำลังออกจากระบบในนาม ${session?.currentUser.name || ''} (${session?.registerId || ''}) สาขา ${session?.currentStore.name || ''}`
+              : `You are signed in as ${session?.currentUser.name || ''} on ${session?.registerId || ''} (${session?.currentStore.name || ''}).`}
+          </p>
+          <div className="grid grid-cols-2 gap-3 mt-6">
+            <button
+              type="button"
+              onClick={() => setShowLogoutModal(false)}
+              className="h-12 min-h-[48px] px-4 rounded-xl border border-border border-crisp bg-card text-text/80 hover:bg-background text-xs font-semibold cursor-pointer transition-colors active:scale-95"
+            >
+              {language === 'th' ? 'ยกเลิก' : 'Cancel'}
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmLogout}
+              className="h-12 min-h-[48px] px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer transition-colors shadow-2xs active:scale-95"
+            >
+              {language === 'th' ? 'ยืนยันออกระบบ' : 'Confirm Sign Out'}
+            </button>
+          </div>
         </div>
-      )}
+      </Modal>
 
       {/* Customer Display Launcher Modal */}
       <CustomerDisplayLauncherModal

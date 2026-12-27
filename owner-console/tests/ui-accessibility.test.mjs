@@ -45,9 +45,9 @@ test('Owner Console Contrast, Focus Outline & Session Storage Hardening', () => 
   const css = readText('../src/styles.css');
   const supabaseLib = readText('../src/lib/supabase.ts');
 
-  // Primary orange CTA must use dark ink (#20242b) instead of white for WCAG AA >= 4.5:1
+  // Primary orange CTA must use dark ink (#0f172a) instead of white for WCAG AA >= 4.5:1 across gradient
   assert.doesNotMatch(css, /--on-accent:\s*#ffffff/i);
-  assert.match(css, /--on-accent:\s*#20242b/i);
+  assert.match(css, /--on-accent:\s*#0f172a/i);
   assert.doesNotMatch(css, /\.auth-card input:focus[\s\S]*?outline:\s*none/);
 
   // Owner session storage must be scoped to sessionStorage (not localStorage)
@@ -60,9 +60,14 @@ test('Owner Console Desktop Workspace: sticky topbar, split workspace grid, audi
 
   assert.match(css, /\.topbar\s*\{[\s\S]*?position:\s*sticky;/);
   assert.match(css, /\.console-workspace-grid\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)\s*340px;/);
+  assert.match(css, /@media \(max-width:\s*1023px\)/);
+  assert.match(css, /html\s*\{[\s\S]*?scroll-padding-top:\s*96px;/);
+  assert.match(css, /\.brand-lockup strong span\s*\{[\s\S]*?color:\s*var\(--accent-text\);/);
   assert.match(css, /scrollbar-color:\s*var\(--scrollbar-thumb\)/);
   assert.match(css, /@supports not \(scrollbar-color:\s*auto\)/);
 
+  assert.match(app, /auditRequestSeq/);
+  assert.match(app, /<ol className="audit-list" tabIndex=\{0\}/);
   assert.match(app, /id="owner-audit-search"/);
   assert.match(app, /aria-label="กรองแหล่งที่มาของบันทึก"/);
   assert.match(app, /aria-label="รีเฟรชประวัติความปลอดภัย"/);
