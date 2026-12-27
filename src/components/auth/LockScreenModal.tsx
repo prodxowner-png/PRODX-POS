@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, Eye, EyeOff, Fingerprint, Lock, LogOut, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { ProdxLogo } from '../common/ProdxLogo';
 import { getZIndexClass } from '../../utils/ZIndexManager';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 export const LockScreenModal: React.FC = () => {
   const { session, unlockSystem, unlockWithBiometrics, logout, isLocked } = useAuth();
@@ -14,6 +15,12 @@ export const LockScreenModal: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState('');
   const [isUnlocking, setIsUnlocking] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useFocusTrap(dialogRef, {
+    isActive: Boolean(isLocked && session),
+    returnFocus: true,
+  });
 
   useEffect(() => {
     if (!isLocked) return;
@@ -76,6 +83,7 @@ export const LockScreenModal: React.FC = () => {
   return createPortal(
     <div className={`fixed inset-0 ${getZIndexClass('modal')} flex select-none items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm`}>
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="lock-screen-title"

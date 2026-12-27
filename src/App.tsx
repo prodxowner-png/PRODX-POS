@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { MotionConfig } from 'motion/react';
 import { Loader2 } from 'lucide-react';
 import { ThemeProvider } from './context/ThemeContext';
 import { LanguageProvider } from './context/LanguageContext';
@@ -29,7 +30,6 @@ import { AdminConsoleSection, AdminConsoleSkeleton } from './modules/admin/Admin
 
 // Optimized Lazy-Loaded Admin Components (Reduced main-bundle impact for standard staff)
 const AdminLoginScreen = React.lazy(() => import('./modules/admin/AdminLoginScreen').then(m => ({ default: m.AdminLoginScreen })));
-const AdminConfigDashboard = React.lazy(() => import('./modules/admin/AdminConfigDashboard').then(m => ({ default: m.AdminConfigDashboard })));
 const OrganizationManagementModule = React.lazy(() => import('./modules/admin/OrganizationManagementModule').then(m => ({ default: m.OrganizationManagementModule })));
 const AdminConsoleLayout = React.lazy(() => import('./modules/admin/AdminConsoleLayout').then(m => ({ default: m.AdminConsoleLayout })));
 const InfrastructureDashboard = React.lazy(() => import('./components/admin/InfrastructureDashboard').then(m => ({ default: m.InfrastructureDashboard })));
@@ -75,7 +75,7 @@ const checkIsDedicatedAdminLoginPath = () => {
 };
 
 const MainApplication: React.FC = () => {
-  const { session, isInitializing } = useAuth();
+  const { session, isInitializing, isLocked } = useAuth();
   const { currentShift, isLoading: isShiftLoading } = useShift();
   const [isStartShiftModalOpen, setIsStartShiftModalOpen] = useState(false);
   const autoShiftPromptKeyRef = React.useRef<string | null>(null);
@@ -136,9 +136,17 @@ const MainApplication: React.FC = () => {
 
   // Register operational keyboard shortcuts (F1 = POS, F2 = Dashboard, F9 = Shortcuts Overlay, etc.)
   useEffect(() => {
-    if (isAdminMode || isAdminLoginRoute) return;
+    if (isAdminMode || isAdminLoginRoute || isLocked) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Allow F9 to toggle the shortcuts overlay from anywhere
+      // Do not hijack modal-local function keys (e.g., F1-F3 payment selector in PaymentConfirmationModal)
+      const hasOpenModalDialog = Boolean(
+        document.querySelector('[role="dialog"][aria-modal="true"], dialog[open]')
+      );
+      if (hasOpenModalDialog) {
+        return;
+      }
+
+      // Allow F9 to toggle the shortcuts overlay when no modal is blocking
       if (e.key === 'F9') {
         e.preventDefault();
         setIsShortcutsOverlayOpen((prev) => !prev);
@@ -201,7 +209,7 @@ const MainApplication: React.FC = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isAdminMode, isAdminLoginRoute, session]);
+  }, [isAdminMode, isAdminLoginRoute, isLocked, session]);
 
   const enterAdminConsole = (section: AdminConsoleSection = 'overview') => {
     if (typeof window !== 'undefined') {
@@ -542,7 +550,8 @@ export default function App() {
   }
 
   return (
-    <ErrorBoundary isGlobal moduleName="PRODX POS Core Engine">
+    <MotionConfig reducedMotion="user">
+      <ErrorBoundary isGlobal moduleName="PRODX POS Core Engine">
       <GlobalErrorRecoveryProvider>
         <SettingsProvider>
           <ThemeProvider>
@@ -576,6 +585,7 @@ export default function App() {
         </SettingsProvider>
       </GlobalErrorRecoveryProvider>
     </ErrorBoundary>
+    </MotionConfig>
   );
 }
 

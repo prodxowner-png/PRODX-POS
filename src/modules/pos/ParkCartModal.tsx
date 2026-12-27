@@ -55,19 +55,24 @@ export const ParkCartModal: React.FC<ParkCartModalProps> = ({
     >
       <div className="space-y-4">
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-text/70">
+          <label htmlFor="park-cart-reference-input" className="text-xs font-semibold text-text/70">
             {language === 'th' ? 'ชื่ออ้างอิง / โต๊ะ / ลูกค้า' : 'Reference / Table / Customer'}
           </label>
           <input
+            id="park-cart-reference-input"
             ref={inputRef}
             type="text"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') handleConfirm();
+              if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleConfirm();
+              }
             }}
             placeholder={language === 'th' ? 'เช่น โต๊ะ 5, คุณสมชาย' : 'e.g., Table 5, John Doe'}
-            className="w-full min-h-[44px] bg-card border-crisp border border-border rounded-lg px-3 py-2 text-sm text-text placeholder-text/40 focus:outline-none focus:ring-2 focus:ring-primary transition-shadow shadow-2xs"
+            className="w-full min-h-[44px] bg-card border-crisp border border-border rounded-lg px-3 py-2 text-base sm:text-sm text-text placeholder-text/40 focus:outline-none focus:ring-2 focus:ring-primary transition-shadow shadow-2xs"
           />
         </div>
       </div>

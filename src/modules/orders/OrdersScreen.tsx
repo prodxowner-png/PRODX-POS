@@ -96,13 +96,26 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [isVoiding, setIsVoiding] = useState(false);
   const [expandedOrderIds, setExpandedOrderIds] = useState<Record<string, boolean>>({});
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return false;
+    return window.matchMedia('(max-width: 1023px)').matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 1023px)');
+    const handleChange = (e: MediaQueryListEvent) => setIsMobileViewport(e.matches);
+    setIsMobileViewport(mq.matches);
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
+  }, []);
 
   // Synchronize Orders navigation depth with global breadcrumbs
   useEffect(() => {
     const levels: BreadcrumbLevel[] = [];
 
     let filterLabel = { th: 'บิลทั้งหมด', en: 'All Receipts' };
-    if (activeFilter === 'completed') filterLabel = { th: 'ชำระสำเร็จ', en: 'Completed' };
+    if (activeFilter === 'confirmed') filterLabel = { th: 'ชำระสำเร็จ', en: 'Completed' };
     if (activeFilter === 'voided') filterLabel = { th: 'ยกเลิกแล้ว', en: 'Voided' };
     if (activeFilter === 'refunded') filterLabel = { th: 'คืนเงินแล้ว', en: 'Refunded' };
 
@@ -248,9 +261,74 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
     return matchesFilter && matchesSearch;
   });
 
-  const handleInitiateVoid = () => {
-    if (!selectedOrder) return;
+  const handleInitiateVoid = (orderOverride?: Order) => {
+    const targetOrder = orderOverride ?? selectedOrder;
+    if (!targetOrder) return;
+    if (orderOverride) {
+      setSelectedOrder(orderOverride);
+    }
     setIsSupervisorVoidModalOpen(true);
+  };
+
+  const handleExportOrdersCsv = () => {
+    if (filteredOrders.length === 0) {
+      addToast({
+        title: language === 'th' ? 'ไม่มีรายการสำหรับส่งออก' : 'Nothing to Export',
+        message: language === 'th' ? 'ไม่พบรายการคำสั่งซื้อตามเงื่อนไขที่เลือก' : 'No orders match the current filter.',
+        type: 'warning',
+      });
+      return;
+    }
+
+    const escapeCsvCell = (value: unknown): string => {
+      const raw = String(value ?? '');
+      // Neutralize spreadsheet formula injection (=, +, -, @)
+      const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
+
+    const headers = [
+      'Order Number',
+      'Status',
+      'Created At',
+      'Register',
+      'Customer',
+      'Items Count',
+      'Grand Total',
+      'Currency',
+      'Payment Methods',
+    ];
+    const rows = filteredOrders.map((order) => [
+      order.orderNumber,
+      order.status,
+      order.createdAt,
+      order.registerId,
+      order.customer?.name ?? 'Walk-in',
+      order.totals.totalItemsCount,
+      (order.totals.grandTotal.amountInCents / 100).toFixed(2),
+      order.totals.grandTotal.currency,
+      order.payments.map((p) => p.method).join('; '),
+    ]);
+
+    const csvBody = [headers, ...rows]
+      .map((row) => row.map(escapeCsvCell).join(','))
+      .join('\r\n');
+    const blob = new Blob([`\uFEFF${csvBody}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `PRODX_ORDERS_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+
+    addToast({
+      title: language === 'th' ? 'ส่งออกรายงาน CSV สำเร็จ' : 'Orders Exported',
+      message:
+        language === 'th'
+          ? `ดาวน์โหลดไฟล์ CSV (${filteredOrders.length} รายการ) เรียบร้อยแล้ว`
+          : `Downloaded CSV report with ${filteredOrders.length} orders.`,
+      type: 'success',
+    });
   };
 
   const handleSupervisorVoidAuthorized = async (supervisor: User, reasonNotes?: string, proof?: string) => {
@@ -391,13 +469,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
           <Button
             variant="secondary"
             size="md"
-            onClick={() => {
-              addToast({
-                title: language === 'th' ? 'ส่งออกข้อมูล' : 'Export Orders',
-                message: language === 'th' ? 'ส่งออกรายการคำสั่งซื้อเรียบร้อย' : 'Orders exported successfully',
-                type: 'success',
-              });
-            }}
+            onClick={handleExportOrdersCsv}
             leftIcon={<FileText className="h-4 w-4 text-primary" />}
             className="min-h-[44px] whitespace-nowrap"
           >
@@ -848,8 +920,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
                                               size="sm"
                                               onClick={(e) => {
                                                 e.stopPropagation();
-                                                setSelectedOrder(order);
-                                                handleInitiateVoid();
+                                                handleInitiateVoid(order);
                                               }}
                                               leftIcon={<Ban className="h-3.5 w-3.5 shrink-0" />}
                                               className="text-xs min-h-[44px] sm:min-h-[36px] px-3 font-bold cursor-pointer"
@@ -1015,7 +1086,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
                   <Button
                     variant="danger"
                     size="sm"
-                    onClick={handleInitiateVoid}
+                    onClick={() => handleInitiateVoid()}
                     isLoading={isVoiding}
                     leftIcon={<Ban className="h-3.5 w-3.5" />}
                   >
@@ -1028,26 +1099,25 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
         )}
       </div>
 
-      {/* Order Detail Modal for Mobile & Small Screens */}
-      {selectedOrder && (
-        <div className="block lg:hidden">
-          <Modal
-            isOpen={Boolean(selectedOrder)}
-            onClose={() => setSelectedOrder(null)}
-            title={`${t.orders.orderNumber}: ${selectedOrder.orderNumber}`}
-            description={`${language === 'th' ? 'สร้างเมื่อ' : 'Created at'} ${new Date(selectedOrder.createdAt).toLocaleString()} ${language === 'th' ? 'บนเครื่อง' : 'on Register'} ${selectedOrder.registerId}`}
-            maxWidth="lg"
-            footer={
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 w-full">
-                <div className="flex items-center gap-2">
-                  {selectedOrder.status !== 'voided' && selectedOrder.status !== 'refunded' && (
-                    <>
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        onClick={handleInitiateVoid}
-                        isLoading={isVoiding}
-                        leftIcon={<Ban className="h-3.5 w-3.5" />}
+      {/* Order Detail Modal strictly for Mobile & Tablet (< lg) — prevents desktop double-overlay via Portal */}
+      {selectedOrder && isMobileViewport && (
+        <Modal
+          isOpen={Boolean(selectedOrder) && isMobileViewport}
+          onClose={() => setSelectedOrder(null)}
+          title={`${t.orders.orderNumber}: ${selectedOrder.orderNumber}`}
+          description={`${language === 'th' ? 'สร้างเมื่อ' : 'Created at'} ${new Date(selectedOrder.createdAt).toLocaleString()} ${language === 'th' ? 'บนเครื่อง' : 'on Register'} ${selectedOrder.registerId}`}
+          maxWidth="lg"
+          footer={
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 w-full">
+              <div className="flex items-center gap-2">
+                {selectedOrder.status !== 'voided' && selectedOrder.status !== 'refunded' && (
+                  <>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={() => handleInitiateVoid()}
+                      isLoading={isVoiding}
+                      leftIcon={<Ban className="h-3.5 w-3.5" />}
                       >
                         {language === 'th' ? 'ยกเลิกบิล' : 'Void'}
                       </Button>
@@ -1189,7 +1259,6 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
               </div>
             </div>
           </Modal>
-        </div>
       )}
 
       {/* Thermal Receipt Reprint & Preview Modal */}

@@ -385,19 +385,19 @@ export const SettingsScreen: React.FC = () => {
         window.localStorage.removeItem('prodx_pos_theme_preset');
         window.localStorage.removeItem('prodx_custom_accent_color');
 
-        const configStr = window.localStorage.getItem('PRODX_STORE_CONFIG_STATE');
+        const configStr = window.localStorage.getItem('prodx_enterprise_config_v1');
         if (configStr) {
           try {
             const config = JSON.parse(configStr);
             if (config.theme) {
-              config.theme.presetId = 'enterprise_obsidian';
+              config.theme.presetId = 'prodx_signature';
               config.theme.mode = 'system';
             }
             if (config.branding) {
               config.branding.customAccentColor = null;
               config.branding.customLogo = null;
             }
-            window.localStorage.setItem('PRODX_STORE_CONFIG_STATE', JSON.stringify(config));
+            window.localStorage.setItem('prodx_enterprise_config_v1', JSON.stringify(config));
           } catch {
             // ignore
           }

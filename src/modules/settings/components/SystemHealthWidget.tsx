@@ -52,7 +52,7 @@ export const SystemHealthWidget: React.FC = () => {
   const handleClearCache = () => {
     try {
       // keep essential config, clear scratchpad / temporary cache
-      const keysToKeep = ['PRODX_STORE_CONFIG_STATE', 'prodx_auth_session'];
+      const keysToKeep = ['prodx_enterprise_config_v1', 'prodx_pos_language'];
       const saved: Record<string, string> = {};
       keysToKeep.forEach((k) => {
         const val = localStorage.getItem(k);

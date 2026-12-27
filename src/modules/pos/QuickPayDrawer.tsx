@@ -7,6 +7,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'motion/react';
+import { QRCodeSVG } from 'qrcode.react';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useOffline } from '../../context/OfflineContext';
@@ -63,6 +64,7 @@ import {
   KeyRound,
   Check,
   Tag,
+  WifiOff,
 } from 'lucide-react';
 
 export interface QuickPayDrawerProps {
@@ -439,35 +441,60 @@ export const QuickPayDrawer: React.FC<QuickPayDrawerProps> = ({
           {/* 1. STATE A: TRANSACTION COMPLETED VIEW                                    */}
           {/* ========================================================================= */}
           {completedOrder ? (
-            <div className="flex-1 flex flex-col justify-between py-2 animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex-1 flex flex-col justify-between py-2">
               <div className="space-y-4">
-                {/* Success Banner */}
-                <div className="p-4 rounded-2xl bg-emerald-500/10 border-2 border-emerald-500/40 text-center space-y-2 shadow-sm">
-                  <div className="mx-auto w-12 h-12 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md motion-safe:animate-in motion-safe:zoom-in-95 duration-200">
-                    <CheckCircle2 className="h-7 w-7" />
+                {/* Completion Banner — explicitly distinguishes offline-queued orders from server-confirmed orders */}
+                {completedOrder.status === 'pending_sync_offline' ? (
+                  <div
+                    role="status"
+                    className="p-4 rounded-2xl bg-warning-subtle border-2 border-warning/50 text-center space-y-2 shadow-sm"
+                  >
+                    <div className="mx-auto w-12 h-12 rounded-full bg-warning text-brand-on-solid flex items-center justify-center shadow-md">
+                      <WifiOff className="h-6 w-6" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <span className="text-caption font-bold text-warning-text uppercase tracking-wider">
+                        {language === 'th' ? 'บันทึกในคิวออฟไลน์แล้ว (รอซิงก์เซิร์ฟเวอร์)' : 'Queued Offline — Pending Server Sync'}
+                      </span>
+                      <h3 className="text-xl font-black font-mono text-text">
+                        {completedOrder.orderNumber}
+                      </h3>
+                    </div>
+                    <Badge variant="warning" size="sm" className="font-mono font-bold">
+                      {language === 'th' ? 'รอซิงก์ขึ้นเซิร์ฟเวอร์เมื่อออนไลน์' : 'PENDING SERVER CONFIRMATION'}
+                    </Badge>
                   </div>
-                  <div>
-                    <span className="text-caption font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
-                      {language === 'th' ? 'บันทึกคำสั่งซื้อสำเร็จ' : 'Transaction Completed'}
-                    </span>
-                    <h3 className="text-xl font-black font-mono text-text">
-                      {completedOrder.orderNumber}
-                    </h3>
+                ) : (
+                  <div
+                    role="status"
+                    className="p-4 rounded-2xl bg-emerald-500/10 border-2 border-emerald-500/40 text-center space-y-2 shadow-sm"
+                  >
+                    <div className="mx-auto w-12 h-12 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md">
+                      <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <span className="text-caption font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
+                        {language === 'th' ? 'บันทึกคำสั่งซื้อสำเร็จ' : 'Transaction Completed'}
+                      </span>
+                      <h3 className="text-xl font-black font-mono text-text">
+                        {completedOrder.orderNumber}
+                      </h3>
+                    </div>
+                    <Badge variant="success" size="sm" className="font-mono font-bold">
+                      {completedOrder.payments[0]?.method === 'cash'
+                        ? language === 'th'
+                          ? 'ชำระด้วยเงินสด (Cash)'
+                          : 'Paid with Cash'
+                        : completedOrder.payments[0]?.method === 'card'
+                        ? language === 'th'
+                          ? 'ชำระด้วยบัตร (Card)'
+                          : 'Paid with Card'
+                        : language === 'th'
+                        ? 'สแกนจ่าย QR (PromptPay)'
+                        : 'Paid via PromptPay QR'}
+                    </Badge>
                   </div>
-                  <Badge variant="success" size="sm" className="font-mono font-bold">
-                    {completedOrder.payments[0]?.method === 'cash'
-                      ? language === 'th'
-                        ? '💵 ชำระด้วยเงินสด (Cash)'
-                        : '💵 Paid with Cash'
-                      : completedOrder.payments[0]?.method === 'card'
-                      ? language === 'th'
-                        ? '💳 ชำระด้วยบัตร (Card)'
-                        : '💳 Paid with Card'
-                      : language === 'th'
-                      ? '📱 สแกนจ่าย QR (PromptPay)'
-                      : '📱 Paid via PromptPay QR'}
-                  </Badge>
-                </div>
+                )}
 
                 {/* Financial Summary Card */}
                 <div className="p-4 rounded-2xl border border-crisp border-border bg-card/60 space-y-3 shadow-2xs">
@@ -640,6 +667,9 @@ export const QuickPayDrawer: React.FC<QuickPayDrawerProps> = ({
                       <div className="relative flex-1">
                         <input
                           type="password"
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          aria-label={language === 'th' ? 'รหัส PIN ผู้จัดการ' : 'Manager PIN'}
                           maxLength={6}
                           value={pinInput}
                           onChange={(e) => {
@@ -647,10 +677,14 @@ export const QuickPayDrawer: React.FC<QuickPayDrawerProps> = ({
                             setPinError(null);
                           }}
                           onKeyDown={(e) => {
-                            if (e.key === 'Enter') handleVerifyPin();
+                            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleVerifyPin();
+                            }
                           }}
                           placeholder="••••"
-                          className="w-full h-9 px-3 rounded-lg border-crisp border border-border bg-card text-center font-mono text-sm tracking-widest text-text focus:outline-none focus:ring-2 focus:ring-amber-500"
+                          className="w-full min-h-[44px] h-11 px-3 rounded-lg border-crisp border border-border bg-card text-center font-mono text-base sm:text-sm tracking-widest text-text focus:outline-none focus:ring-2 focus:ring-amber-500"
                         />
                       </div>
                       <Button
@@ -665,8 +699,8 @@ export const QuickPayDrawer: React.FC<QuickPayDrawerProps> = ({
                     </div>
 
                     {pinError && (
-                      <p className="text-[11px] text-rose-600 dark:text-rose-400 font-bold flex items-center gap-1">
-                        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                      <p role="alert" className="text-[11px] text-rose-600 dark:text-rose-400 font-bold flex items-center gap-1">
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>{pinError}</span>
                       </p>
                     )}
@@ -826,7 +860,7 @@ export const QuickPayDrawer: React.FC<QuickPayDrawerProps> = ({
                         )}
                       </div>
 
-                      <div className="grid grid-cols-4 gap-1.5">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                         {cashDenominations.map((denom, idx) => (
                           <button
                             key={idx}
@@ -836,7 +870,7 @@ export const QuickPayDrawer: React.FC<QuickPayDrawerProps> = ({
                               setCustomCashTenderCents(denom.amountCents);
                               handleExecuteQuickPay('cash', denom.amountCents);
                             }}
-                            className={`min-h-[38px] py-1.5 px-1 rounded-lg border text-xs font-mono font-bold flex flex-col items-center justify-center transition-all cursor-pointer active-scale ${
+                            className={`min-h-[44px] py-1.5 px-2 rounded-lg border text-xs font-mono font-bold flex flex-col items-center justify-center transition-all cursor-pointer active-scale ${
                               effectiveCashTenderCents === denom.amountCents
                                 ? 'bg-emerald-500 text-white border-emerald-600 shadow-xs'
                                 : 'bg-card border-border hover:border-emerald-500 hover:bg-emerald-500/10 text-text'
@@ -905,27 +939,27 @@ export const QuickPayDrawer: React.FC<QuickPayDrawerProps> = ({
                     transition={{ duration: 0.2, delay: 0.25 }}
                     className="p-3.5 rounded-2xl border-2 border-blue-500/30 bg-blue-500/5 hover:border-blue-500/60 transition-all space-y-2.5 shadow-2xs group"
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <div className="p-2 rounded-xl bg-blue-600 text-white shadow-xs">
-                          <QrCode className="h-5 w-5" />
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="p-2 rounded-xl bg-blue-600 text-white shadow-xs shrink-0">
+                          <QrCode className="h-5 w-5" aria-hidden="true" />
                         </div>
-                        <div>
-                          <span className="font-black text-sm text-text block">
+                        <div className="min-w-0">
+                          <span className="font-black text-sm text-text block truncate">
                             {language === 'th' ? 'พร้อมเพย์ QR Code' : 'PromptPay QR'}
                           </span>
-                          <span className="text-[11px] text-text/60">
+                          <span className="text-[11px] text-text/60 block truncate">
                             {language === 'th' ? 'สแกนจ่ายดิจิทัลพร้อมบันทึก' : 'Instant digital QR confirmation'}
                           </span>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                         <button
                           type="button"
                           onClick={() => setShowQrPreview(!showQrPreview)}
                           title={language === 'th' ? 'แสดง QR บนจอ' : 'Show QR on screen'}
-                          className="min-h-[44px] px-2.5 rounded-xl border border-blue-500/40 bg-card hover:bg-blue-500/10 text-blue-600 dark:text-blue-400 font-bold text-xs transition-colors cursor-pointer"
+                          className="min-h-[44px] px-3 rounded-xl border border-blue-500/40 bg-card hover:bg-blue-500/10 text-blue-600 dark:text-blue-400 font-bold text-xs transition-colors cursor-pointer whitespace-nowrap"
                         >
                           {showQrPreview ? (language === 'th' ? 'ซ่อน QR' : 'Hide QR') : (language === 'th' ? 'ดู QR' : 'Show QR')}
                         </button>
@@ -935,17 +969,17 @@ export const QuickPayDrawer: React.FC<QuickPayDrawerProps> = ({
                           id="quickpay-btn-qr"
                           disabled={!isAuthorized || isProcessing}
                           onClick={() => handleExecuteQuickPay('qr_digital')}
-                          className={`min-h-[44px] px-4 rounded-xl font-black text-xs sm:text-sm flex items-center gap-1.5 transition-all cursor-pointer active-scale shadow-sm ${
+                          className={`min-h-[44px] px-4 rounded-xl font-black text-xs sm:text-sm flex items-center gap-1.5 transition-all cursor-pointer active-scale shadow-sm whitespace-nowrap ${
                             !isAuthorized || isProcessing
                               ? 'bg-muted text-text/40 cursor-not-allowed'
                               : 'bg-blue-600 hover:bg-blue-500 text-white'
                           }`}
                         >
                           {isProcessing && processingMethod === 'qr_digital' ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                           ) : (
                             <>
-                              <Check className="h-4 w-4" />
+                              <Check className="h-4 w-4" aria-hidden="true" />
                               <span>{language === 'th' ? 'ยืนยัน QR' : 'Confirm QR'}</span>
                             </>
                           )}
@@ -953,17 +987,18 @@ export const QuickPayDrawer: React.FC<QuickPayDrawerProps> = ({
                       </div>
                     </div>
 
-                    {/* Expandable PromptPay QR Image Preview */}
+                    {/* Offline-safe local PromptPay QR SVG Preview (zero external QR API dependency or data leak) */}
                     {showQrPreview && (
-                      <div className="p-3 rounded-xl bg-brand-surface-muted text-center space-y-2 border border-brand-border shadow-xs animate-in fade-in duration-200">
-                        <div className="p-2.5 rounded-xl bg-white text-slate-900 inline-flex flex-col items-center gap-1.5 border border-slate-200 shadow-2xs">
-                          <img
-                            src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=00020101021229370016A000000677010111011300${config.payments?.promptPayId || '0812345678'}5802TH5303764540${(grandTotalCents / 100).toFixed(2)}6304`}
-                            alt="PromptPay QR Code"
-                            referrerPolicy="no-referrer"
-                            className="w-40 h-40 object-contain rounded-lg"
+                      <div className="p-3 rounded-xl bg-brand-surface-muted text-center space-y-2 border border-brand-border shadow-xs">
+                        <div className="p-3 rounded-xl bg-white text-zinc-900 inline-flex flex-col items-center gap-2 border border-zinc-200 shadow-2xs">
+                          <QRCodeSVG
+                            value={`00020101021229370016A000000677010111011300${config.payments?.promptPayId || '0812345678'}5802TH5303764540${(grandTotalCents / 100).toFixed(2)}6304`}
+                            size={160}
+                            level="M"
+                            role="img"
+                            aria-label={language === 'th' ? 'คิวอาร์โค้ดพร้อมเพย์สำหรับชำระเงิน' : 'PromptPay payment QR code'}
                           />
-                          <div className="text-slate-900 font-bold text-xs tabular-nums">
+                          <div className="text-zinc-900 font-bold text-xs tabular-nums">
                             {language === 'th' ? 'ยอดชำระ: ' : 'Total: '}
                             <span className="font-mono font-black">
                               {formatMoney(totals.grandTotal)}
@@ -971,6 +1006,13 @@ export const QuickPayDrawer: React.FC<QuickPayDrawerProps> = ({
                           </div>
                         </div>
                         <p className="text-[11px] text-brand-text-secondary">
+                          {!isOnline && (
+                            <span className="block font-bold text-warning-text mb-1">
+                              {language === 'th'
+                                ? 'โหมดออฟไลน์: กรุณาตรวจสอบสลิปลูกค้าก่อนกดยืนยัน'
+                                : 'Offline mode: verify customer transfer slip before confirming.'}
+                            </span>
+                          )}
                           {language === 'th' ? 'ลูกค้าสแกนเสร็จ แตะ "ยืนยัน QR" ด้านบน' : 'Customer scans, then tap "Confirm QR"'}
                         </p>
                       </div>

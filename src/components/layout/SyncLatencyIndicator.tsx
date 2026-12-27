@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useOffline, SyncLatencyQuality, computeLatencyQuality } from '../../context/OfflineContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { getZIndexClass } from '../../utils/ZIndexManager';
 import {
   Activity,
   Zap,
@@ -50,11 +52,35 @@ export const SyncLatencyIndicator: React.FC<SyncLatencyIndicatorProps> = ({
   const { language, t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
+  const flyoutRef = useRef<HTMLDivElement>(null);
+  const [flyoutCoords, setFlyoutCoords] = useState<{ bottom: number; right: number }>({
+    bottom: 44,
+    right: 12,
+  });
+
+  // Compute anchored position above StatusBar so portal escapes footer overflow-hidden
+  useEffect(() => {
+    if (!isOpen || typeof window === 'undefined') return;
+    const updatePosition = () => {
+      const rect = popoverRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      setFlyoutCoords({
+        bottom: Math.max(40, window.innerHeight - rect.top + 8),
+        right: Math.max(12, window.innerWidth - rect.right),
+      });
+    };
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    return () => window.removeEventListener('resize', updatePosition);
+  }, [isOpen]);
 
   // Close when clicking outside or pressing Escape
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (popoverRef.current && !popoverRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      const inTrigger = popoverRef.current?.contains(target);
+      const inFlyout = flyoutRef.current?.contains(target);
+      if (!inTrigger && !inFlyout) {
         setIsOpen(false);
       }
     };
@@ -233,12 +259,14 @@ export const SyncLatencyIndicator: React.FC<SyncLatencyIndicatorProps> = ({
         )}
       </button>
 
-      {/* Interactive Diagnostics Popover / Flyout (Opens upward from footer) */}
-      {isOpen && (
+      {/* Interactive Diagnostics Popover / Flyout (Portaled to escape StatusBar overflow-hidden) */}
+      {isOpen && typeof document !== 'undefined' && createPortal(
         <div
+          ref={flyoutRef}
           role="dialog"
           aria-label={t.syncLatency.title}
-          className="absolute bottom-full right-0 mb-2 w-[340px] sm:w-[380px] max-w-[calc(100vw-1.5rem)] rounded-xl border border-border border-crisp bg-card/95 backdrop-blur-md shadow-2xl z-50 p-4 text-xs font-sans text-text animate-in fade-in zoom-in-95 duration-150"
+          style={{ bottom: `${flyoutCoords.bottom}px`, right: `${flyoutCoords.right}px` }}
+          className={`fixed w-[340px] sm:w-[380px] max-w-[calc(100vw-1.5rem)] rounded-xl border border-border border-crisp bg-card/95 backdrop-blur-md shadow-2xl ${getZIndexClass('dropdown')} p-4 text-xs font-sans text-text`}
         >
           {/* Header */}
           <div className="flex items-center justify-between pb-3 border-b border-border">
@@ -443,7 +471,8 @@ export const SyncLatencyIndicator: React.FC<SyncLatencyIndicatorProps> = ({
               {isSimulatedOffline ? (language === 'th' ? 'ยกเลิกออฟไลน์' : 'Go Online') : (language === 'th' ? 'ลองตัดเน็ต' : 'Test Offline')}
             </Button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

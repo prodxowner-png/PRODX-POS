@@ -4,7 +4,7 @@
  * Completely harmonized with semantic brand tokens and legacy runtime CSS variables.
  */
 
-import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from 'react';
 import ConfigPersistenceManager from '../services/configPersistenceManager';
 import { THEME_PRESETS, resolveLegacyPresetId, type ThemePreset } from './themePresets';
 import { buildThemeVariables } from './themeTokenAdapter';
@@ -71,7 +71,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'PRODX_STORE_CONFIG_STATE') {
+      if (e.key === 'prodx_enterprise_config_v1') {
         const config = ConfigPersistenceManager.getConfig();
         if (config.theme?.presetId && config.theme.presetId !== activePresetId) {
           setActivePresetId(resolveLegacyPresetId(config.theme.presetId));
@@ -108,6 +108,27 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } else {
       root.classList.remove('dark');
     }
+    root.dataset.theme = isDarkMode ? 'dark' : 'light';
+
+    // Synchronize <meta name="color-scheme"> and <meta name="theme-color"> for native UA surfaces & mobile browser chrome
+    if (typeof document !== 'undefined') {
+      const colorSchemeContent = themeMode === 'system' ? 'light dark' : themeMode;
+      let colorSchemeMeta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+      if (!colorSchemeMeta) {
+        colorSchemeMeta = document.createElement('meta');
+        colorSchemeMeta.name = 'color-scheme';
+        document.head.appendChild(colorSchemeMeta);
+      }
+      colorSchemeMeta.content = colorSchemeContent;
+
+      let themeColorMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+      if (!themeColorMeta) {
+        themeColorMeta = document.createElement('meta');
+        themeColorMeta.name = 'theme-color';
+        document.head.appendChild(themeColorMeta);
+      }
+      themeColorMeta.content = themeVars['--bg-color'] || (isDarkMode ? '#12171a' : '#f7f1e8');
+    }
 
     // Persist current visual settings via the unified config manager
     ConfigPersistenceManager.updateConfig({
@@ -115,30 +136,36 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       branding: { customLogo, customAccentColor },
     });
 
-    localStorage.setItem('prodx_pos_theme_mode', themeMode);
-    localStorage.setItem('prodx_pos_theme_preset', activePresetId);
-    if (customAccentColor) {
-      localStorage.setItem('prodx_custom_accent_color', customAccentColor);
-    } else {
-      localStorage.removeItem('prodx_custom_accent_color');
+    try {
+      localStorage.setItem('prodx_pos_theme_mode', themeMode);
+      localStorage.setItem('prodx_pos_theme_preset', activePresetId);
+      if (customAccentColor) {
+        localStorage.setItem('prodx_custom_accent_color', customAccentColor);
+      } else {
+        localStorage.removeItem('prodx_custom_accent_color');
+      }
+    } catch {
+      // Ignore storage quota or private-mode access errors
     }
   }, [theme, themeMode, activePresetId, customAccentColor, customLogo, currentPreset]);
 
-  const setThemeMode = (mode: ThemeMode) => {
+  const setThemeMode = useCallback((mode: ThemeMode) => {
     setThemeModeState(mode);
-  };
+  }, []);
 
-  const toggleTheme = () => {
-    const nextTheme: Theme = theme === 'dark' ? 'light' : 'dark';
-    setThemeMode(nextTheme);
-  };
+  const toggleTheme = useCallback(() => {
+    setThemeModeState((prev) => {
+      const resolved = prev === 'system' ? (systemIsDark ? 'dark' : 'light') : prev;
+      return resolved === 'dark' ? 'light' : 'dark';
+    });
+  }, [systemIsDark]);
 
-  const setTheme = (newTheme: Theme) => {
-    setThemeMode(newTheme);
-  };
+  const setTheme = useCallback((newTheme: Theme) => {
+    setThemeModeState(newTheme);
+  }, []);
 
   // 1-Click Preset Activation: activates colors, surfaces, borders, button style, and matching native mode
-  const setPreset = (id: string) => {
+  const setPreset = useCallback((id: string) => {
     const resolvedId = resolveLegacyPresetId(id);
     const nextPreset = THEME_PRESETS.find((p) => p.id === resolvedId);
     if (nextPreset) {
@@ -146,41 +173,58 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setCustomAccentColorState(null); // Clean slate for full preset fidelity
       setThemeModeState(nextPreset.isDark ? 'dark' : 'light');
     }
-  };
+  }, []);
 
-  const setCustomAccentColor = (color: string | null) => {
+  const setCustomAccentColor = useCallback((color: string | null) => {
     setCustomAccentColorState(color);
-  };
+  }, []);
 
-  const setCustomLogo = (logo: string | null) => {
+  const setCustomLogo = useCallback((logo: string | null) => {
     setCustomLogoState(logo);
-  };
+  }, []);
 
-  const resetAllThemeSettings = () => {
+  const resetAllThemeSettings = useCallback(() => {
     setActivePresetId('prodx_signature');
     setCustomAccentColorState(null);
     setCustomLogoState(null);
     setThemeModeState('light');
-  };
+  }, []);
+
+  const contextValue = useMemo<ThemeContextType>(
+    () => ({
+      theme,
+      themeMode,
+      setThemeMode,
+      toggleTheme,
+      setTheme,
+      activePresetId,
+      currentPreset,
+      setPreset,
+      customAccentColor,
+      setCustomAccentColor,
+      customLogo,
+      setCustomLogo,
+      resetAllThemeSettings,
+    }),
+    [
+      theme,
+      themeMode,
+      setThemeMode,
+      toggleTheme,
+      setTheme,
+      activePresetId,
+      currentPreset,
+      setPreset,
+      customAccentColor,
+      setCustomAccentColor,
+      customLogo,
+      setCustomLogo,
+      resetAllThemeSettings,
+    ]
+  );
 
   return (
-    <ThemeContext.Provider
-      value={{
-        theme,
-        themeMode,
-        setThemeMode,
-        toggleTheme,
-        setTheme,
-        activePresetId,
-        currentPreset,
-        setPreset,
-        customAccentColor,
-        setCustomAccentColor,
-        customLogo,
-        setCustomLogo,
-        resetAllThemeSettings,
-      }}
-    >
+    <ThemeContext.Provider value={contextValue}>
       {children}
     </ThemeContext.Provider>
   );
