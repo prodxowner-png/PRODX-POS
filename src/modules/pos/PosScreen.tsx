@@ -40,7 +40,10 @@ import {
   Layers,
   Bot,
   Keyboard,
+  LayoutGrid,
 } from 'lucide-react';
+
+const POS_CATALOG_DENSITY_KEY = 'prodx_pos_catalog_density';
 
 export const PosScreen: React.FC = () => {
   const { session } = useAuth();
@@ -129,6 +132,27 @@ export const PosScreen: React.FC = () => {
   const [bulkBarcodeInput, setBulkBarcodeInput] = useState<string>('');
   const [isBulkAdding, setIsBulkAdding] = useState<boolean>(false);
   const [focusedProductIndex, setFocusedProductIndex] = useState<number>(-1);
+  const [catalogDensity, setCatalogDensity] = useState<'comfortable' | 'compact'>(() => {
+    if (typeof window === 'undefined') return 'comfortable';
+    try {
+      return window.localStorage.getItem(POS_CATALOG_DENSITY_KEY) === 'compact' ? 'compact' : 'comfortable';
+    } catch {
+      return 'comfortable';
+    }
+  });
+  const catalogGridRef = React.useRef<HTMLDivElement | null>(null);
+
+  const toggleCatalogDensity = useCallback(() => {
+    setCatalogDensity((prev) => {
+      const next = prev === 'comfortable' ? 'compact' : 'comfortable';
+      try {
+        window.localStorage.setItem(POS_CATALOG_DENSITY_KEY, next);
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
 
   // Connection monitoring and enabling state
   const [isWindowFocused, setIsWindowFocused] = useState<boolean>(true);
@@ -347,17 +371,64 @@ export const PosScreen: React.FC = () => {
     setFocusedProductIndex(-1);
   }, [filteredProducts]);
 
-  // Keyboard navigation for product grid
+  // Keyboard navigation for 2D desktop product grid + cashier workstation accelerators
   useEffect(() => {
+    const getGridColumnCount = (): number => {
+      const el = catalogGridRef.current;
+      if (!el || typeof window === 'undefined') return 1;
+      const cols = window.getComputedStyle(el).gridTemplateColumns;
+      if (!cols || cols === 'none') return 1;
+      const count = cols.trim().split(/\s+/).filter(Boolean).length;
+      return Math.max(1, count);
+    };
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ignore if a modal is open or keyboard nav is disabled
-      if (isBulkAddModalOpen || isScannerModalOpen || isMobileCartOpen || !isKeyboardNavEnabled) return;
+      // Ignore if a modal/drawer is open, keyboard nav is disabled, or IME composing
+      if (
+        isBulkAddModalOpen ||
+        isScannerModalOpen ||
+        isMobileCartOpen ||
+        isQuickPayOpen ||
+        isFullPaymentModalOpen ||
+        isAiModalOpen ||
+        !isKeyboardNavEnabled ||
+        e.isComposing
+      ) {
+        return;
+      }
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
 
       const activeTag = document.activeElement?.tagName;
-      const isInputFocused = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+      const isInputFocused =
+        activeTag === 'INPUT' ||
+        activeTag === 'TEXTAREA' ||
+        activeTag === 'SELECT' ||
+        (document.activeElement as HTMLElement | null)?.isContentEditable;
+
+      // Desktop Cashier Quick Focus & Checkout Accelerators (Alt+B / Alt+P / Alt+C)
+      if (e.altKey && !e.ctrlKey && !e.metaKey) {
+        const lower = e.key.toLowerCase();
+        if (lower === 'b') {
+          e.preventDefault();
+          document.getElementById('pos-barcode-input')?.focus();
+          return;
+        }
+        if (lower === 'p' && totals.totalItemsCount > 0) {
+          e.preventDefault();
+          playClick();
+          setIsQuickPayOpen(true);
+          return;
+        }
+        if (lower === 'c' && totals.totalItemsCount > 0) {
+          e.preventDefault();
+          playClick();
+          setIsFullPaymentModalOpen(true);
+          return;
+        }
+      }
 
       if (isInputFocused) {
-        if (e.key === 'ArrowDown' && document.activeElement?.id === 'pos-search-input') {
+        if (e.key === 'ArrowDown' && document.activeElement?.id === 'pos-search-input' && filteredProducts.length > 0) {
           e.preventDefault();
           (document.activeElement as HTMLElement).blur();
           setFocusedProductIndex(0);
@@ -368,24 +439,55 @@ export const PosScreen: React.FC = () => {
         return;
       }
 
-      if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+      // Quick "/" search focus for desktop cashiers
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
-        
-        if (focusedProductIndex === -1) {
+        document.getElementById('pos-search-input')?.focus();
+        return;
+      }
+
+      if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
+        if (filteredProducts.length === 0) return;
+        e.preventDefault();
+
+        if (e.key === 'Home') {
           setFocusedProductIndex(0);
+          setTimeout(() => {
+            document.getElementById('product-card-0')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }, 0);
+          return;
+        }
+        if (e.key === 'End') {
+          const last = filteredProducts.length - 1;
+          setFocusedProductIndex(last);
+          setTimeout(() => {
+            document.getElementById(`product-card-${last}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }, 0);
           return;
         }
 
+        if (focusedProductIndex === -1) {
+          setFocusedProductIndex(0);
+          setTimeout(() => {
+            document.getElementById('product-card-0')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }, 0);
+          return;
+        }
+
+        const cols = getGridColumnCount();
         setFocusedProductIndex((prev) => {
           let next = prev;
-          if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          if (e.key === 'ArrowRight') {
             next = Math.min(prev + 1, filteredProducts.length - 1);
-          } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          } else if (e.key === 'ArrowLeft') {
             next = Math.max(prev - 1, 0);
+          } else if (e.key === 'ArrowDown') {
+            next = Math.min(prev + cols, filteredProducts.length - 1);
+          } else if (e.key === 'ArrowUp') {
+            next = Math.max(prev - cols, 0);
           }
-          
+
           if (next !== prev) {
-            // Give React a tick to update state, then scroll (or just scroll immediately based on the ID we predict)
             setTimeout(() => {
               document.getElementById(`product-card-${next}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             }, 0);
@@ -408,12 +510,25 @@ export const PosScreen: React.FC = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [filteredProducts, focusedProductIndex, addItem, isBulkAddModalOpen, isScannerModalOpen, isMobileCartOpen, isKeyboardNavEnabled]);
+  }, [
+    filteredProducts,
+    focusedProductIndex,
+    addItem,
+    playClick,
+    totals.totalItemsCount,
+    isBulkAddModalOpen,
+    isScannerModalOpen,
+    isMobileCartOpen,
+    isQuickPayOpen,
+    isFullPaymentModalOpen,
+    isAiModalOpen,
+    isKeyboardNavEnabled,
+  ]);
 
   return (
     <div
       data-layout-mode="pos-adaptive-grid"
-      className="flex-1 grid grid-cols-1 grid-rows-[auto_minmax(0,1fr)] tablet-landscape:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_330px] xl:grid-cols-[minmax(0,62%)_minmax(380px,38%)] h-full max-h-[100dvh] [@media(max-height:460px)]:max-h-none w-full min-h-0 min-w-0 overflow-hidden [@media(max-height:460px)]:flex [@media(max-height:460px)]:flex-col [@media(max-height:460px)]:overflow-y-auto bg-brand-bg"
+      className="flex-1 grid grid-cols-1 grid-rows-[auto_minmax(0,1fr)] tablet-landscape:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_350px] xl:grid-cols-[minmax(0,1fr)_400px] 2xl:grid-cols-[minmax(0,1fr)_440px] h-full max-h-[100dvh] [@media(max-height:460px)]:max-h-none w-full min-h-0 min-w-0 overflow-hidden [@media(max-height:460px)]:flex [@media(max-height:460px)]:flex-col [@media(max-height:460px)]:overflow-y-auto bg-brand-bg"
     >
       {/* ========================================================================= */}
       {/* GRID AREA 1: POS Controls, Barcode Scanner & Category Toolbar             */}
@@ -567,6 +682,46 @@ export const PosScreen: React.FC = () => {
                 className="min-h-[44px] min-w-[44px] px-2.5 rounded-xl bg-card hover:bg-background border-crisp border border-border text-text/70 hover:text-text transition-colors cursor-pointer flex items-center justify-center shrink-0 active:scale-95 shadow-2xs"
               >
                 <Clipboard className="h-4 w-4" aria-hidden="true" />
+              </button>
+
+              {/* Desktop Catalog Density Toggle (Comfortable vs Compact SKU Grid) */}
+              <button
+                type="button"
+                aria-pressed={catalogDensity === 'compact'}
+                onClick={() => {
+                  playScannerSound('click');
+                  toggleCatalogDensity();
+                }}
+                title={
+                  catalogDensity === 'compact'
+                    ? language === 'th'
+                      ? 'สลับเป็นตารางสินค้าขนาดปกติ (Comfortable)'
+                      : 'Switch to Comfortable Product Grid'
+                    : language === 'th'
+                    ? 'สลับเป็นตารางสินค้าความหนาแน่นสูง (Compact)'
+                    : 'Switch to Compact High-Density Grid'
+                }
+                aria-label={
+                  catalogDensity === 'compact'
+                    ? language === 'th'
+                      ? 'มุมมองแคตตาล็อกแบบกระชับเปิดอยู่ คลิกเพื่อสลับเป็นปกติ'
+                      : 'Compact catalog view active; switch to comfortable'
+                    : language === 'th'
+                    ? 'สลับเป็นมุมมองแคตตาล็อกแบบกระชับ'
+                    : 'Switch to compact catalog view'
+                }
+                className={`hidden lg:flex min-h-[44px] min-w-[44px] px-2.5 rounded-xl border-crisp border transition-colors cursor-pointer items-center justify-center gap-1.5 shrink-0 active:scale-95 shadow-2xs text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
+                  catalogDensity === 'compact'
+                    ? 'bg-primary/10 border-primary/35 text-primary'
+                    : 'bg-card hover:bg-background border-border text-text/70 hover:text-text'
+                }`}
+              >
+                <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="hidden 2xl:inline whitespace-nowrap">
+                  {catalogDensity === 'compact'
+                    ? language === 'th' ? 'กระชับ' : 'Compact'
+                    : language === 'th' ? 'ปกติ' : 'Standard'}
+                </span>
               </button>
 
               {/* Keyboard Nav Toggle (44px+ touch target) */}
@@ -759,7 +914,7 @@ export const PosScreen: React.FC = () => {
         }`}
       >
         {/* Product Catalog Grid Scroll Area */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain [@media(max-height:460px)]:overflow-visible p-2 sm:p-4 pb-[calc(9.5rem+env(safe-area-inset-bottom,0px))] scroll-pb-[calc(9.5rem+env(safe-area-inset-bottom,0px))] tablet-landscape:pb-6 tablet-landscape:scroll-pb-6 lg:pb-16 lg:scroll-pb-16 [@media(max-height:460px)]:pb-6 no-scrollbar">
+        <div className="pos-catalog-container desktop-scroll-region flex-1 min-h-0 overflow-y-auto overscroll-y-contain [@media(max-height:460px)]:overflow-visible p-2 sm:p-4 pb-[calc(9.5rem+env(safe-area-inset-bottom,0px))] scroll-pb-[calc(9.5rem+env(safe-area-inset-bottom,0px))] tablet-landscape:pb-6 tablet-landscape:scroll-pb-6 lg:pb-16 lg:scroll-pb-16 [@media(max-height:460px)]:pb-6">
           {isLoading ? (
             <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(175px,1fr))] gap-2 sm:gap-3 content-start items-stretch">
               {Array.from({ length: 8 }).map((_, i) => (
@@ -798,12 +953,20 @@ export const PosScreen: React.FC = () => {
               className="my-8 max-w-md mx-auto"
             />
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(175px,1fr))] gap-2 sm:gap-3 content-start items-stretch">
+            <div
+              ref={catalogGridRef}
+              className={`grid grid-cols-2 content-start items-stretch ${
+                catalogDensity === 'compact'
+                  ? 'sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2'
+                  : 'sm:grid-cols-[repeat(auto-fill,minmax(175px,1fr))] xl:grid-cols-[repeat(auto-fill,minmax(184px,1fr))] gap-2 sm:gap-3'
+              }`}
+            >
               {filteredProducts.map((product, index) => (
                 <ProductCard
                   key={product.id}
                   id={`product-card-${index}`}
                   product={product}
+                  density={catalogDensity}
                   isFocused={index === focusedProductIndex}
                   onAddToCart={(p) => {
                     playScannerSound('click');
@@ -911,10 +1074,12 @@ export const PosScreen: React.FC = () => {
       >
         <form onSubmit={handleBulkAdd} className="space-y-4">
           <div className="space-y-1.5 text-left">
-            <label className="text-xs font-bold text-text/70 uppercase tracking-wider">
+            <label htmlFor="pos-bulk-barcodes-input" className="text-xs font-bold text-text/70 uppercase tracking-wider">
               {language === 'th' ? 'รายการรหัสบาร์โค้ด' : 'Barcode Entries List'}
             </label>
             <textarea
+              id="pos-bulk-barcodes-input"
+              name="bulkBarcodes"
               rows={6}
               value={bulkBarcodeInput}
               onChange={(e) => setBulkBarcodeInput(e.target.value)}

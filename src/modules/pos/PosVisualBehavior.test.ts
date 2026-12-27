@@ -129,3 +129,34 @@ test('CartPanel & PaymentConfirmationModal: payment action uses orange CTA, dest
   // Manager Quick-Pay is distinct from standard checkout
   assert.match(cartPanelSource, /bg-amber-500 hover:bg-amber-400 text-black/);
 });
+
+test('Mobile-First POS Ergonomics: PosMobileSwipeDrawer, CartLineItem, QuickPayDrawer, AppShell & FrontendAssistant', () => {
+  const swipeDrawer = readFileSync(new URL('./PosMobileSwipeDrawer.tsx', import.meta.url), 'utf8');
+  const lineItem = readFileSync(new URL('./CartLineItem.tsx', import.meta.url), 'utf8');
+  const quickPay = readFileSync(new URL('./QuickPayDrawer.tsx', import.meta.url), 'utf8');
+  const appShell = readFileSync(new URL('../../components/layout/AppShell.tsx', import.meta.url), 'utf8');
+  const assistant = readFileSync(new URL('../../components/ai/FrontendAssistant.tsx', import.meta.url), 'utf8');
+
+  // PosMobileSwipeDrawer: auto-collapse after checkout, valid aria-controls, keyboard arrows, live status, currency formatting
+  assert.match(swipeDrawer, /prodx:order-completed/);
+  assert.match(swipeDrawer, /aria-controls=\{isExpanded \? 'pos-mobile-drawer-panel' : undefined\}/);
+  assert.match(swipeDrawer, /e\.key === 'ArrowRight'/);
+  assert.match(swipeDrawer, /role="status" aria-atomic="true"/);
+  assert.match(swipeDrawer, /touch-pan-y/);
+  assert.doesNotMatch(swipeDrawer, /฿\$\{preset\.toLocaleString\(\)\}/);
+
+  // CartLineItem: safe snap-to-reveal delete button, 44px reset price target, wrappable mobile controls
+  assert.match(lineItem, /Confirm delete/);
+  assert.match(lineItem, /min-h-\[44px\] px-2 flex items-center gap-1/);
+  assert.match(lineItem, /flex flex-wrap items-center justify-between gap-2/);
+
+  // QuickPayDrawer: 44px accordion with aria-expanded, wrappable Cash & Card rows, WCAG AA emerald-700
+  assert.match(quickPay, /aria-expanded=\{showItemsBreakdown\}/);
+  assert.match(quickPay, /w-full min-h-\[44px\] px-3 py-2/);
+  assert.match(quickPay, /bg-emerald-700 text-white border-emerald-700/);
+  assert.doesNotMatch(quickPay, /denom\.changeCents \/ 100/);
+
+  // Mobile portrait POS clears bottom StatusBar and floating AI FAB to avoid card occlusion
+  assert.match(appShell, /<StatusBar className=\{currentRoute === 'pos' \? 'hidden tablet-landscape:flex lg:flex' : undefined\} \/>/);
+  assert.match(assistant, /hidden sm:block/);
+});

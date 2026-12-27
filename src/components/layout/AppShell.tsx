@@ -36,6 +36,8 @@ export interface AppShellProps {
   children: React.ReactNode;
 }
 
+const SIDEBAR_COLLAPSE_STORAGE_KEY = 'prodx_desktop_sidebar_collapsed';
+
 export const AppShell: React.FC<AppShellProps> = ({
   currentRoute,
   onNavigate,
@@ -49,6 +51,35 @@ export const AppShell: React.FC<AppShellProps> = ({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isHoldModalOpen, setIsHoldModalOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem(SIDEBAR_COLLAPSE_STORAGE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleDesktopSidebar = React.useCallback(() => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_COLLAPSE_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage quota / privacy mode restrictions
+      }
+      return next;
+    });
+  }, []);
+
+  // Sync desktop sidebar collapse state to root attribute so floating desktop widgets stay aligned
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.dataset.desktopSidebar = isSidebarCollapsed ? 'collapsed' : 'expanded';
+    return () => {
+      delete document.documentElement.dataset.desktopSidebar;
+    };
+  }, [isSidebarCollapsed]);
   
   // Health Monitoring & Recovery State
   const [hasRenderError, setHasRenderError] = useState(false);
@@ -74,13 +105,29 @@ export const AppShell: React.FC<AppShellProps> = ({
     }
   }, [children, currentRoute, isFirstRenderDone, loadingStartTime]);
 
-  // Global accelerators: Ctrl+K / Cmd+K (Palette) and Alt+S / Ctrl+Shift+S (Sync Activity)
+  // Global accelerators: Ctrl+K / Cmd+K (Palette), Ctrl+B / Cmd+B (Desktop Sidebar Rail), Alt+S / Ctrl+Shift+S (Sync Activity)
   useEffect(() => {
     if (isLocked) return;
     const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isEditable =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.tagName === 'SELECT' ||
+        target?.isContentEditable;
+
       if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
         e.preventDefault();
         setIsCommandPaletteOpen((prev) => !prev);
+      } else if (
+        !isEditable &&
+        !e.altKey &&
+        !e.shiftKey &&
+        (e.metaKey || e.ctrlKey) &&
+        (e.key === 'b' || e.key === 'B')
+      ) {
+        e.preventDefault();
+        toggleDesktopSidebar();
       } else if (
         (e.altKey && (e.key === 's' || e.key === 'S')) ||
         ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === 's' || e.key === 'S'))
@@ -92,19 +139,25 @@ export const AppShell: React.FC<AppShellProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isLocked, toggleSyncActivity]);
+  }, [isLocked, toggleDesktopSidebar, toggleSyncActivity]);
 
   return (
     <div className="relative flex h-[100dvh] w-full overflow-hidden bg-background text-text font-sans select-none">
       {/* High-Tech Enterprise Persistent Background Mesh */}
       <BackgroundLayer />
 
-      {/* Desktop Persistent Sidebar (compact 236px at 1024px POS screens, 280px at xl+) */}
-      <div className="hidden lg:block h-full shrink-0 relative lg:w-[236px] xl:w-[280px] border-r border-border bg-card">
+      {/* Desktop Persistent Sidebar (collapsible icon rail 72px vs 236px at lg / 272px at xl+) */}
+      <div
+        className={`hidden lg:block h-full shrink-0 relative border-r border-border bg-card transition-[width] duration-200 ease-out motion-reduce:transition-none ${
+          isSidebarCollapsed ? 'lg:w-[72px]' : 'lg:w-[236px] xl:w-[272px]'
+        }`}
+      >
         <Sidebar
           currentRoute={currentRoute}
           onNavigate={onNavigate}
           onOpenAdminConsole={onOpenAdminConsole}
+          isCollapsed={isSidebarCollapsed}
+          onToggleCollapse={toggleDesktopSidebar}
         />
       </div>
 
@@ -150,26 +203,38 @@ export const AppShell: React.FC<AppShellProps> = ({
         {/* Dynamic Route Content */}
         <main className="flex-1 min-h-0 relative flex flex-col min-w-0 overflow-hidden w-full max-w-full">
           {isStuck ? (
-            <div className="flex-1 flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-500">
+            <div role="status" className="flex-1 flex flex-col items-center justify-center p-6 text-center">
               <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mb-4">
-                <div className="w-8 h-8 rounded-full border-4 border-amber-500 border-t-transparent animate-spin" />
+                <div className="w-8 h-8 rounded-full border-4 border-amber-500 border-t-transparent animate-spin motion-reduce:animate-none" aria-hidden="true" />
               </div>
-              <h2 className="text-lg font-bold text-text mb-2">กำลังรอการโหลดข้อมูล...</h2>
+              <h2 className="text-lg font-bold text-text mb-2">
+                {isThai ? 'กำลังรอการโหลดข้อมูล...' : 'Waiting for view to load...'}
+              </h2>
               <p className="text-sm text-text/60 max-w-md mb-6">
-                ระบบกำลังพยายามโหลดหน้า <span className="font-mono tabular-nums font-bold text-amber-500 uppercase">{currentRoute}</span> หากค้างนานเกินไป โปรดลองกดปุ่มรีเซ็ตด้านล่าง
+                {isThai ? (
+                  <>
+                    ระบบกำลังพยายามโหลดหน้า <span className="font-mono tabular-nums font-bold text-amber-500 uppercase">{currentRoute}</span> หากค้างนานเกินไป โปรดลองกดปุ่มรีเซ็ตด้านล่าง
+                  </>
+                ) : (
+                  <>
+                    Loading <span className="font-mono tabular-nums font-bold text-amber-500 uppercase">{currentRoute}</span> is taking longer than expected. Use an option below to recover.
+                  </>
+                )}
               </p>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center justify-center gap-3">
                 <button
+                  type="button"
                   onClick={() => window.location.reload()}
-                  className="px-6 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-sm shadow-md hover:bg-primary-dark transition-all cursor-pointer active:scale-95"
+                  className="min-h-[44px] px-6 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-sm shadow-md hover:bg-primary-dark transition-all cursor-pointer active:scale-95"
                 >
-                  โหลดหน้าเว็บใหม่ (Reload)
+                  {isThai ? 'โหลดหน้าเว็บใหม่ (Reload)' : 'Reload Application'}
                 </button>
                 <button
+                  type="button"
                   onClick={() => onNavigate('pos')}
-                  className="px-6 py-2.5 rounded-xl border border-border bg-card text-text/80 font-bold text-sm hover:bg-background transition-all cursor-pointer active:scale-95"
+                  className="min-h-[44px] px-6 py-2.5 rounded-xl border border-border bg-card text-text/80 font-bold text-sm hover:bg-background transition-all cursor-pointer active:scale-95"
                 >
-                  กลับหน้าขาย (POS)
+                  {isThai ? 'กลับหน้าขาย (POS)' : 'Return to POS'}
                 </button>
               </div>
             </div>
@@ -223,7 +288,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                     : 'text-text/60 hover:text-text font-semibold'
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0" />
+                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="text-[10px] leading-tight truncate max-w-[70px]">
                   {tab.label}
                 </span>
@@ -235,15 +300,15 @@ export const AppShell: React.FC<AppShellProps> = ({
             onClick={() => setIsMobileMenuOpen(true)}
             className="flex-1 min-h-[44px] py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-text/60 hover:text-text font-semibold transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
-            <Menu className="h-4 w-4 shrink-0" />
+            <Menu className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="text-[10px] leading-tight">
               {isThai ? 'เมนูทั้งหมด' : 'More'}
             </span>
           </button>
         </nav>
 
-        {/* Bottom Diagnostics Bar */}
-        <StatusBar />
+        {/* Bottom Diagnostics Bar (hidden on mobile portrait POS where PosMobileSwipeDrawer owns the bottom dock) */}
+        <StatusBar className={currentRoute === 'pos' ? 'hidden tablet-landscape:flex lg:flex' : undefined} />
       </div>
 
       {/* Global Command Palette (Ctrl+K / ⌘K) */}

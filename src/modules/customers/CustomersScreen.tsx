@@ -181,14 +181,14 @@ export const CustomersScreen: React.FC = () => {
           tabIndex={0}
           role="region"
           aria-label={language === 'th' ? 'ตารางรายชื่อสมาชิกลูกค้า' : 'Customer profiles table'}
-          className="w-full overflow-x-auto overscroll-x-contain rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+          className="desktop-scroll-region scroll-pt-12 w-full overflow-x-auto overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-20rem)] rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
         >
-          <table className="w-full text-left text-xs border-collapse min-w-[600px]">
+          <table className="desktop-table-sticky w-full text-left text-xs min-w-[600px]">
             <caption className="sr-only">
               {language === 'th' ? 'รายชื่อสมาชิกลูกค้าและคะแนนสะสม' : 'Registered customer profiles and loyalty points'}
             </caption>
             <thead>
-              <tr className="border-b border-border text-text/70 bg-card font-semibold">
+              <tr className="text-text/70 bg-card font-semibold">
                 <th scope="col" className="py-3.5 px-5">{t.customers.name}</th>
                 <th scope="col" className="py-3.5 px-4">{t.customers.phone}</th>
                 <th scope="col" className="py-3.5 px-4">{t.customers.email}</th>

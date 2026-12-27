@@ -5,7 +5,11 @@ import { useSettings } from '../../context/SettingsContext';
 import { Terminal, Shield, Database, Cpu, Keyboard } from 'lucide-react';
 import { SyncLatencyIndicator } from './SyncLatencyIndicator';
 
-export const StatusBar: React.FC = () => {
+export interface StatusBarProps {
+  className?: string;
+}
+
+export const StatusBar: React.FC<StatusBarProps> = ({ className = '' }) => {
   const { session, operationalScope } = useAuth();
   const { isOnline, pendingCount, openSyncActivity } = useOfflineStatus();
   const { config } = useSettings();
@@ -15,7 +19,7 @@ export const StatusBar: React.FC = () => {
   const activeScope = session.operationalScope ?? operationalScope;
 
   return (
-    <footer className="h-8 w-full max-w-full overflow-hidden border-t border-border border-crisp bg-card/80 px-3 sm:px-5 flex items-center justify-between gap-2 text-[10px] text-text/60 font-mono shrink-0 select-none z-20 whitespace-nowrap [@media(max-height:460px)]:hidden">
+    <footer className={`h-8 w-full max-w-full overflow-hidden border-t border-border border-crisp bg-card/80 px-3 sm:px-5 flex items-center justify-between gap-2 text-[10px] text-text/60 font-mono shrink-0 select-none z-20 whitespace-nowrap [@media(max-height:460px)]:hidden ${className}`}>
       {/* Left items */}
       <div className="flex items-center gap-2.5 sm:gap-3.5 uppercase tracking-wider font-semibold min-w-0 overflow-hidden">
         <span
@@ -82,13 +86,13 @@ export const StatusBar: React.FC = () => {
           className="flex items-center gap-1.5 px-2 py-0.5 rounded-lg border border-border border-crisp bg-background hover:bg-card text-text/80 hover:text-text transition-all duration-150 cursor-pointer active:scale-95 shrink-0 whitespace-nowrap"
           title="Open Sync Activity Panel (ประวัติการซิงก์ข้อมูล Local Cache ↔ Cloud DB) [Alt+S]"
         >
-          <Database className="h-3 w-3 text-primary shrink-0" />
+          <Database className="h-3 w-3 text-primary shrink-0" aria-hidden="true" />
           <span className="hidden sm:inline text-text/60">OUTBOX:</span>
-          <span className={`font-bold ${pendingCount > 0 ? 'text-warning-text animate-pulse' : 'text-text/80'}`}>
+          <span className={`font-bold ${pendingCount > 0 ? 'text-warning-text animate-pulse motion-reduce:animate-none' : 'text-text/80'}`}>
             {pendingCount}
           </span>
-          <span className="text-text/30">|</span>
-          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isOnline ? 'bg-success' : 'bg-warning'}`} />
+          <span className="text-text/30" aria-hidden="true">|</span>
+          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isOnline ? 'bg-success' : 'bg-warning'}`} aria-hidden="true" />
           <span className={isOnline ? 'text-success-text font-bold' : 'text-warning-text font-bold'}>
             {isOnline ? 'LIVE' : 'OFFLINE'}
           </span>

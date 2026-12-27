@@ -80,9 +80,10 @@ export const CartLineItem = React.memo<CartLineItemProps>(({
   const handleTouchEnd = () => {
     setIsSwiping(false);
     setSwipeLocked('none');
-    if (offsetX < -92) {
-      triggerHaptic('medium');
-      onRemove(item.lineId);
+    // Snap open to reveal explicit Delete action instead of instant destructive delete on release
+    if (offsetX < -56) {
+      triggerHaptic('light');
+      setOffsetX(-104);
     } else {
       setOffsetX(0);
     }
@@ -100,20 +101,35 @@ export const CartLineItem = React.memo<CartLineItemProps>(({
 
   return (
     <div className="relative overflow-hidden rounded-xl">
-      {/* Swipe Delete Action Reveal Background */}
-      <div className="absolute inset-y-0 right-0 w-28 bg-rose-600 rounded-xl flex items-center justify-end pr-4 text-white font-bold text-xs gap-1.5 z-0 shadow-inner">
-        <Trash2 className="h-4 w-4" />
+      {/* Swipe Delete Action Reveal Button (explicit tap prevents accidental swipe deletion) */}
+      <button
+        type="button"
+        tabIndex={offsetX < -50 ? 0 : -1}
+        aria-label={language === 'th' ? `ยืนยันลบ ${item.product.name}` : `Confirm delete ${item.product.name}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          triggerHaptic('medium');
+          setOffsetX(0);
+          onRemove(item.lineId);
+        }}
+        className="absolute inset-y-0 right-0 w-28 bg-danger hover:brightness-110 rounded-xl flex items-center justify-end pr-4 text-brand-on-solid font-bold text-xs gap-1.5 z-0 shadow-inner cursor-pointer"
+      >
+        <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>{language === 'th' ? 'ลบรายการ' : 'Delete'}</span>
-      </div>
+      </button>
 
       {/* Main Draggable / Swipable Item Card with Theme Primary Highlighting & Scan Flash */}
       <div
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        onClick={(e) => {
+        onClick={() => {
+          if (Math.abs(offsetX) >= 5) {
+            setOffsetX(0);
+            return;
+          }
           // If not swiping and offset is negligible, open the context-aware discount modal
-          if (!isSwiping && Math.abs(offsetX) < 5) {
+          if (!isSwiping) {
             onRequestDiscount();
           }
         }}
@@ -166,7 +182,7 @@ export const CartLineItem = React.memo<CartLineItemProps>(({
                   className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold tracking-tight bg-primary text-primary-foreground shadow-2xs"
                   title={`${language === 'th' ? 'ส่วนลดรายการ' : 'Line Discount'}: ${item.discountBps / 100}%`}
                 >
-                  <Tag className="h-2.5 w-2.5" />
+                  <Tag className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                   <span>-{item.discountBps / 100}% {language === 'th' ? 'ลด' : 'OFF'}</span>
                 </span>
               )}
@@ -176,7 +192,7 @@ export const CartLineItem = React.memo<CartLineItemProps>(({
                   className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold tracking-tight bg-primary/15 text-primary border border-primary/30"
                   title={`${language === 'th' ? 'ราคาแคตตาล็อก' : 'Catalog Price'}: ${formatMoney(item.product.price)}`}
                 >
-                  <Sparkles className="h-2.5 w-2.5" />
+                  <Sparkles className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                   <span>
                     {priceDiffCents < 0
                       ? (language === 'th' ? 'ปรับลดราคา' : 'Price Reduced')
@@ -212,7 +228,7 @@ export const CartLineItem = React.memo<CartLineItemProps>(({
                 <span className="text-[10px] font-sans text-text/60">
                   {language === 'th' ? '/ ชิ้น' : 'each'}
                 </span>
-                <Edit2 className="h-2.5 w-2.5 opacity-60 ml-0.5" />
+                <Edit2 className="h-2.5 w-2.5 opacity-60 ml-0.5" aria-hidden="true" />
               </button>
 
               {/* Instant Reset Button if Price Was Modified */}
@@ -223,10 +239,10 @@ export const CartLineItem = React.memo<CartLineItemProps>(({
                     e.stopPropagation();
                     setItemPrice(item.lineId, item.product.price);
                   }}
-                  className="text-[10px] text-brand-text-secondary hover:text-primary min-h-[28px] px-1 flex items-center gap-0.5 cursor-pointer underline hover:no-underline"
+                  className="text-xs text-brand-text-secondary hover:text-primary min-h-[44px] px-2 flex items-center gap-1 cursor-pointer underline hover:no-underline rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
                   title={language === 'th' ? 'คืนค่าราคามาตรฐานเดิม' : 'Reset to catalog price'}
                 >
-                  <RotateCcw className="h-2.5 w-2.5" />
+                  <RotateCcw className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span>{language === 'th' ? 'คืนราคาเดิม' : 'Reset'}</span>
                 </button>
               )}
@@ -258,7 +274,7 @@ export const CartLineItem = React.memo<CartLineItemProps>(({
         </div>
 
         {/* Controls & Quantity adjustment */}
-        <div className="relative flex items-center justify-between pt-2.5 border-t border-border border-crisp pl-0.5">
+        <div className="relative flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-border border-crisp pl-0.5">
           {/* Discount Toggle Button with Theme Primary Indicator */}
           <div className="relative">
             <button
@@ -274,7 +290,7 @@ export const CartLineItem = React.memo<CartLineItemProps>(({
                   : 'border-border bg-transparent text-text/70 hover:text-text hover:border-primary/50'
               }`}
             >
-              <Tag className="h-3.5 w-3.5" />
+              <Tag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>
                 {item.discountBps > 0 ? (
                   <span className="font-mono">-{item.discountBps / 100}%</span>
@@ -282,12 +298,12 @@ export const CartLineItem = React.memo<CartLineItemProps>(({
                   t.pos.discount
                 )}
               </span>
-              <ChevronDown className="h-3.5 w-3.5" />
+              <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             </button>
           </div>
 
           {/* Quantity Controls and Trash */}
-          <div className="flex items-center gap-1 sm:gap-1.5">
+          <div className="flex items-center gap-1 sm:gap-1.5 ml-auto">
             <button
               type="button"
               onClick={(e) => {
@@ -298,7 +314,7 @@ export const CartLineItem = React.memo<CartLineItemProps>(({
               className="min-h-[44px] min-w-[44px] h-11 w-11 theme-btn-radius active-scale border-crisp border border-border bg-card text-text flex items-center justify-center hover:bg-background cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
               aria-label="Decrease quantity"
             >
-              <Minus className="h-4 w-4" />
+              <Minus className="h-4 w-4" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -322,7 +338,7 @@ export const CartLineItem = React.memo<CartLineItemProps>(({
               className="min-h-[44px] min-w-[44px] h-11 w-11 theme-btn-radius active-scale border-crisp border border-border bg-card text-text flex items-center justify-center hover:bg-background cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
               aria-label="Increase quantity"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -334,7 +350,7 @@ export const CartLineItem = React.memo<CartLineItemProps>(({
               className="min-h-[44px] min-w-[44px] h-11 w-11 ml-0.5 theme-btn-radius border border-transparent text-brand-text-secondary hover:border-rose-200 dark:hover:border-rose-900 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/20 flex items-center justify-center cursor-pointer transition-colors active-scale focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
               aria-label="Remove item from cart"
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </div>

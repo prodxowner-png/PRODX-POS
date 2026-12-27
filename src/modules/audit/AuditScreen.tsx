@@ -230,11 +230,14 @@ export const AuditScreen: React.FC = () => {
               tabIndex={0}
               role="region"
               aria-label={language === 'th' ? 'ตารางบันทึกการตรวจสอบความปลอดภัย' : 'Security audit log table'}
-              className="w-full overflow-x-auto overscroll-x-contain rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+              className="desktop-scroll-region scroll-pt-12 w-full overflow-x-auto overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-22rem)] rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
             >
-              <table className="w-full text-left text-xs border-collapse min-w-[620px]">
+              <table className="desktop-table-sticky w-full text-left text-xs min-w-[620px]">
+                <caption className="sr-only">
+                  {language === 'th' ? 'บันทึกเหตุการณ์ความปลอดภัยและการทำงานของร้าน' : 'Store security and operational audit trail'}
+                </caption>
                 <thead>
-                  <tr className="border-b border-border text-text/70 bg-card font-semibold">
+                  <tr className="text-text/70 bg-card font-semibold">
                     <th scope="col" className="py-3.5 px-5">{t.audit.timestamp}</th>
                     <th scope="col" className="py-3.5 px-4">{t.audit.action}</th>
                     <th scope="col" className="py-3.5 px-4">{t.audit.user}</th>
@@ -254,13 +257,38 @@ export const AuditScreen: React.FC = () => {
                       </td>
                     </tr>
                   ) : (
-                    filtered.map((log) => {
+                    filtered.map((log, logIndex) => {
                       const isSelected = selectedLog?.id === log.id;
                       return (
                         <tr
                           key={log.id}
+                          id={`audit-row-${logIndex}`}
+                          tabIndex={0}
+                          aria-selected={isSelected}
                           onClick={() => setSelectedLog(log)}
-                          className={`odd:bg-card even:bg-background/30 hover:bg-primary/5 cursor-pointer transition-colors ${
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setSelectedLog(log);
+                            } else if (e.key === 'ArrowDown') {
+                              e.preventDefault();
+                              const nextIdx = Math.min(logIndex + 1, filtered.length - 1);
+                              if (filtered[nextIdx]) {
+                                setSelectedLog(filtered[nextIdx]);
+                                document.getElementById(`audit-row-${nextIdx}`)?.focus();
+                              }
+                            } else if (e.key === 'ArrowUp') {
+                              e.preventDefault();
+                              const prevIdx = Math.max(logIndex - 1, 0);
+                              if (filtered[prevIdx]) {
+                                setSelectedLog(filtered[prevIdx]);
+                                document.getElementById(`audit-row-${prevIdx}`)?.focus();
+                              }
+                            } else if (e.key === 'Escape') {
+                              setSelectedLog(null);
+                            }
+                          }}
+                          className={`odd:bg-card even:bg-background/30 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cta cursor-pointer transition-colors ${
                             isSelected ? 'bg-primary/10 border-l-4 border-primary font-semibold' : ''
                           }`}
                         >
@@ -315,8 +343,9 @@ export const AuditScreen: React.FC = () => {
               <Button
                 variant="ghost"
                 size="sm"
+                aria-label={language === 'th' ? 'ปิดหน้าต่างตรวจสอบบันทึก' : 'Close audit log inspector'}
                 onClick={() => setSelectedLog(null)}
-                className="h-8 px-2 text-brand-text-secondary hover:text-text"
+                className="min-h-[36px] min-w-[36px] px-2 text-brand-text-secondary hover:text-text"
               >
                 ✕
               </Button>

@@ -753,20 +753,21 @@ export const QuickPayDrawer: React.FC<QuickPayDrawerProps> = ({
                 >
                   <button
                     type="button"
+                    aria-expanded={showItemsBreakdown}
                     onClick={() => setShowItemsBreakdown(!showItemsBreakdown)}
-                    className="w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-text/70 hover:text-text hover:bg-muted/40 transition-colors cursor-pointer"
+                    className="w-full min-h-[44px] px-3 py-2 flex items-center justify-between text-xs font-bold text-text/70 hover:text-text hover:bg-muted/40 transition-colors cursor-pointer"
                   >
                     <span className="flex items-center gap-1.5">
-                      <ShoppingBag className="h-3.5 w-3.5 text-primary" />
+                      <ShoppingBag className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
                       <span>
                         {language === 'th' ? 'ดูรายการสินค้าในบิล' : 'View Cart Items'}{' '}
                         ({items.length})
                       </span>
                     </span>
                     {showItemsBreakdown ? (
-                      <ChevronUp className="h-3.5 w-3.5 text-text/50" />
+                      <ChevronUp className="h-3.5 w-3.5 text-text/50 shrink-0" aria-hidden="true" />
                     ) : (
-                      <ChevronDown className="h-3.5 w-3.5 text-text/50" />
+                      <ChevronDown className="h-3.5 w-3.5 text-text/50 shrink-0" aria-hidden="true" />
                     )}
                   </button>
 
@@ -797,7 +798,7 @@ export const QuickPayDrawer: React.FC<QuickPayDrawerProps> = ({
                     className="flex items-center justify-between"
                   >
                     <span className="text-xs font-black uppercase tracking-wider text-text/70 flex items-center gap-1.5">
-                      <Zap className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
+                      <Zap className="h-3.5 w-3.5 text-amber-500 fill-amber-500 shrink-0" aria-hidden="true" />
                       <span>{language === 'th' ? 'เลือกช่องทางชำระเงินด่วน (แตะครั้งเดียว)' : 'Select Quick-Pay Type (1-Tap)'}</span>
                     </span>
                   </motion.div>
@@ -809,16 +810,16 @@ export const QuickPayDrawer: React.FC<QuickPayDrawerProps> = ({
                     transition={{ duration: 0.2, delay: 0.19 }}
                     className="p-3.5 rounded-2xl border-2 border-emerald-500/30 bg-emerald-500/5 hover:border-emerald-500/60 transition-all space-y-2.5 shadow-2xs group"
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <div className="p-2 rounded-xl bg-emerald-500 text-white shadow-xs">
-                          <Banknote className="h-5 w-5" />
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="p-2 rounded-xl bg-emerald-700 text-white shadow-xs shrink-0">
+                          <Banknote className="h-5 w-5" aria-hidden="true" />
                         </div>
-                        <div>
-                          <span className="font-black text-sm text-text block">
+                        <div className="min-w-0">
+                          <span className="font-black text-sm text-text block truncate">
                             {language === 'th' ? 'เงินสด (Cash)' : 'Cash'}
                           </span>
-                          <span className="text-[11px] text-text/60">
+                          <span className="text-[11px] text-text/60 block truncate">
                             {language === 'th' ? 'ชำระเงินสด เปิดลิ้นชักทันที' : 'Single-tap cash receipt & drawer kick'}
                           </span>
                         </div>
@@ -829,17 +830,17 @@ export const QuickPayDrawer: React.FC<QuickPayDrawerProps> = ({
                         id="quickpay-btn-cash-exact"
                         disabled={!isAuthorized || isProcessing}
                         onClick={() => handleExecuteQuickPay('cash', effectiveCashTenderCents)}
-                        className={`min-h-[44px] px-4 rounded-xl font-black text-xs sm:text-sm flex items-center gap-1.5 transition-all cursor-pointer active-scale shadow-sm ${
+                        className={`min-h-[44px] px-4 rounded-xl font-black text-xs sm:text-sm flex items-center gap-1.5 transition-all cursor-pointer active-scale shadow-sm shrink-0 ml-auto whitespace-nowrap ${
                           !isAuthorized || isProcessing
                             ? 'bg-muted text-text/40 cursor-not-allowed'
-                            : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                            : 'bg-emerald-700 hover:bg-emerald-600 text-white'
                         }`}
                       >
                         {isProcessing && processingMethod === 'cash' ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                         ) : (
                           <>
-                            <Check className="h-4 w-4" />
+                            <Check className="h-4 w-4" aria-hidden="true" />
                             <span>
                               {language === 'th' ? 'ชำระพอดี' : 'Pay Exact'}
                             </span>
@@ -860,7 +861,7 @@ export const QuickPayDrawer: React.FC<QuickPayDrawerProps> = ({
                         )}
                       </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         {cashDenominations.map((denom, idx) => (
                           <button
                             key={idx}
@@ -870,17 +871,17 @@ export const QuickPayDrawer: React.FC<QuickPayDrawerProps> = ({
                               setCustomCashTenderCents(denom.amountCents);
                               handleExecuteQuickPay('cash', denom.amountCents);
                             }}
-                            className={`min-h-[44px] py-1.5 px-2 rounded-lg border text-xs font-mono font-bold flex flex-col items-center justify-center transition-all cursor-pointer active-scale ${
+                            className={`min-h-[44px] py-1.5 px-2 rounded-lg border text-xs font-mono tabular-nums font-bold flex flex-col items-center justify-center transition-all cursor-pointer active-scale ${
                               effectiveCashTenderCents === denom.amountCents
-                                ? 'bg-emerald-500 text-white border-emerald-600 shadow-xs'
-                                : 'bg-card border-border hover:border-emerald-500 hover:bg-emerald-500/10 text-text'
+                                ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
+                                : 'bg-card border-border hover:border-emerald-600 hover:bg-emerald-500/10 text-text'
                             }`}
                           >
                             <span className="truncate">{denom.label}</span>
                             {denom.changeCents > 0 && (
-                              <span className="text-[9px] opacity-80 font-normal">
+                              <span className="text-[10px] opacity-90 font-normal tabular-nums">
                                 {language === 'th' ? 'ทอน ' : 'chg '}
-                                {denom.changeCents / 100}
+                                {formatMoney(createMoney(denom.changeCents, currency))}
                               </span>
                             )}
                           </button>
@@ -894,17 +895,17 @@ export const QuickPayDrawer: React.FC<QuickPayDrawerProps> = ({
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.2, delay: 0.22 }}
-                    className="p-3.5 rounded-2xl border-2 border-primary/30 bg-brand-surface-selected/50 hover:border-primary/60 transition-all flex items-center justify-between shadow-2xs group"
+                    className="p-3.5 rounded-2xl border-2 border-primary/30 bg-brand-surface-selected/50 hover:border-primary/60 transition-all flex flex-wrap items-center justify-between gap-2 shadow-2xs group"
                   >
-                    <div className="flex items-center gap-2.5">
-                      <div className="p-2 rounded-xl bg-primary text-primary-foreground shadow-xs">
-                        <CreditCard className="h-5 w-5" />
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="p-2 rounded-xl bg-primary text-primary-foreground shadow-xs shrink-0">
+                        <CreditCard className="h-5 w-5" aria-hidden="true" />
                       </div>
-                      <div>
-                        <span className="font-black text-sm text-text block">
+                      <div className="min-w-0">
+                        <span className="font-black text-sm text-text block truncate">
                           {language === 'th' ? 'บัตรเครดิต / เดบิต' : 'Credit / Debit Card'}
                         </span>
-                        <span className="text-[11px] text-text/60">
+                        <span className="text-[11px] text-text/60 block truncate">
                           {language === 'th' ? 'อนุมัติผ่าน EDC อัตโนมัติ' : 'Auto Auth-Code (EDC / Verifone)'}
                         </span>
                       </div>
@@ -915,17 +916,17 @@ export const QuickPayDrawer: React.FC<QuickPayDrawerProps> = ({
                       id="quickpay-btn-card"
                       disabled={!isAuthorized || isProcessing}
                       onClick={() => handleExecuteQuickPay('card')}
-                      className={`min-h-[44px] px-4 rounded-xl font-black text-xs sm:text-sm flex items-center gap-1.5 transition-all cursor-pointer active-scale shadow-sm ${
+                      className={`min-h-[44px] px-4 rounded-xl font-black text-xs sm:text-sm flex items-center gap-1.5 transition-all cursor-pointer active-scale shadow-sm shrink-0 ml-auto whitespace-nowrap ${
                         !isAuthorized || isProcessing
                           ? 'bg-muted text-text/40 cursor-not-allowed'
                           : 'bg-primary hover:bg-primary/90 text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta'
                       }`}
                     >
                       {isProcessing && processingMethod === 'card' ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                       ) : (
                         <>
-                          <Zap className="h-4 w-4 fill-current" />
+                          <Zap className="h-4 w-4 fill-current" aria-hidden="true" />
                           <span>{language === 'th' ? 'ชำระผ่านบัตร' : 'Tap Card'}</span>
                         </>
                       )}

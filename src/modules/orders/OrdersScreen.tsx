@@ -579,11 +579,14 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
             tabIndex={0}
             role="region"
             aria-label={language === 'th' ? 'ตารางประวัติคำสั่งซื้อ' : 'Orders history table'}
-            className="w-full overflow-x-auto overscroll-x-contain rounded-xl border border-border bg-card shadow-2xs flex-1 flex flex-col min-h-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="desktop-scroll-region scroll-pt-12 w-full overflow-x-auto overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-21rem)] rounded-xl border border-border bg-card shadow-2xs flex-1 flex flex-col min-h-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <table className={`w-full text-left text-xs border-collapse ${selectedOrder ? 'min-w-0 xl:min-w-[640px]' : 'min-w-[640px]'}`}>
+            <table className={`desktop-table-sticky w-full text-left text-xs ${selectedOrder ? 'min-w-0 xl:min-w-[640px]' : 'min-w-[640px]'}`}>
+              <caption className="sr-only">
+                {language === 'th' ? 'ประวัติคำสั่งซื้อและใบเสร็จของสาขา' : 'Store orders and receipts history'}
+              </caption>
               <thead>
-                <tr className="border-b border-border text-text/70 bg-card font-semibold">
+                <tr className="text-text/70 bg-card font-semibold">
                   <th scope="col" className="py-3.5 px-5">{t.orders.orderNumber}</th>
                   <th scope="col" className={`py-3.5 px-4 ${selectedOrder ? 'hidden xl:table-cell' : ''}`}>{t.orders.dateTime}</th>
                   <th scope="col" className={`py-3.5 px-4 ${selectedOrder ? 'hidden xl:table-cell' : ''}`}>{language === 'th' ? 'เครื่องขาย' : 'Register'}</th>
@@ -607,12 +610,13 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
                     </td>
                   </tr>
                 ) : (
-                  filteredOrders.map((order) => {
+                  filteredOrders.map((order, orderIndex) => {
                     const isSelected = selectedOrder?.id === order.id;
                     const isExpanded = !!expandedOrderIds[order.id];
                     return (
                       <React.Fragment key={order.id}>
                         <tr
+                          id={`order-row-${orderIndex}`}
                           tabIndex={0}
                           aria-selected={isSelected}
                           onKeyDown={(e) => {
@@ -620,6 +624,24 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigate }) => {
                               e.preventDefault();
                               setSelectedOrder(order);
                               toggleOrderExpansion(order.id);
+                            } else if (e.key === 'ArrowDown') {
+                              e.preventDefault();
+                              const nextIdx = Math.min(orderIndex + 1, filteredOrders.length - 1);
+                              const nextOrder = filteredOrders[nextIdx];
+                              if (nextOrder) {
+                                setSelectedOrder(nextOrder);
+                                document.getElementById(`order-row-${nextIdx}`)?.focus();
+                              }
+                            } else if (e.key === 'ArrowUp') {
+                              e.preventDefault();
+                              const prevIdx = Math.max(orderIndex - 1, 0);
+                              const prevOrder = filteredOrders[prevIdx];
+                              if (prevOrder) {
+                                setSelectedOrder(prevOrder);
+                                document.getElementById(`order-row-${prevIdx}`)?.focus();
+                              }
+                            } else if (e.key === 'Escape') {
+                              setSelectedOrder(null);
                             }
                           }}
                           onClick={() => {

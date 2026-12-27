@@ -488,7 +488,7 @@ export const ShiftScreen: React.FC = () => {
       {/* Active Shift Overview */}
       {currentShift ? (
         <div className="flex flex-col lg:flex-row gap-5 sm:gap-6 items-start">
-          <div className="w-full lg:w-[45%] flex flex-col gap-5 sm:gap-6">
+          <div className="w-full lg:w-[42%] xl:w-[40%] lg:sticky lg:top-4 flex flex-col gap-5 sm:gap-6">
           {/* Metrics Grid */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
             <Card className="shadow-2xs min-w-0">
@@ -536,7 +536,7 @@ export const ShiftScreen: React.FC = () => {
           </div>
 
           </div>
-          <div className="w-full lg:w-[55%]">
+          <div className="w-full lg:w-[58%] xl:w-[60%]">
           {/* Cash Movements Ledger */}
           <Card className="shadow-2xs flex-1">
             <CardHeader>
@@ -553,11 +553,14 @@ export const ShiftScreen: React.FC = () => {
               tabIndex={0}
               role="region"
               aria-label={language === 'th' ? 'ตารางประวัติความเคลื่อนไหวเงินสดในลิ้นชัก' : 'Shift cash drawer movements table'}
-              className="w-full overflow-x-auto overscroll-x-contain rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="desktop-scroll-region scroll-pt-12 w-full overflow-x-auto overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-20rem)] rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
-              <table className="w-full text-left text-xs border-collapse">
+              <table className="desktop-table-sticky w-full text-left text-xs">
+                <caption className="sr-only">
+                  {language === 'th' ? 'รายการความเคลื่อนไหวเงินสดในลิ้นชักของกะปัจจุบัน' : 'Current shift cash drawer activity ledger'}
+                </caption>
                 <thead>
-                  <tr className="border-b border-border text-text/70 bg-card font-medium">
+                  <tr className="text-text/70 bg-card font-medium">
                     <th scope="col" className="py-3 px-4 sm:px-5 whitespace-nowrap">{t.audit.timestamp}</th>
                     <th scope="col" className="py-3 px-4 whitespace-nowrap">{language === 'th' ? 'ประเภทรายการ' : 'Action Type'}</th>
                     <th scope="col" className="py-3 px-4 whitespace-nowrap">{t.shift.cashier}</th>
