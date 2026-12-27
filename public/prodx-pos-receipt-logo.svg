@@ -1,26 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 96" fill="none">
-  <!-- High-Contrast Monochrome Vector Emblem & Lockup for 58mm / 80mm Thermal Receipt Printers -->
-  <!-- Left Vector Monogram Badge -->
+  <!-- High-Contrast Monochrome Emblem & Lockup for 58mm / 80mm Thermal Receipt Printers -->
   <rect x="6" y="8" width="80" height="80" rx="16" fill="#000000" />
   <rect x="11" y="13" width="70" height="70" rx="12" stroke="#FFFFFF" stroke-width="1.5" stroke-dasharray="3 2" />
-
-  <!-- Bold 'P' + 'X' Vector Monogram in Negative Space -->
-  <path d="M26 26 H47 C56.3888 26 64 32.7157 64 41 C64 49.2843 56.3888 56 47 56 H36 V70 H26 V26 Z" fill="#FFFFFF" />
-  <path d="M36 35 V47 H46.5 C50.6421 47 54 44.3137 54 41 C54 37.6863 50.6421 35 46.5 35 H36 Z" fill="#000000" />
-  <path d="M51 46 L68 70" stroke="#FFFFFF" stroke-width="7.5" stroke-linecap="round" />
-  <path d="M68 26 L44 60" stroke="#000000" stroke-width="11" stroke-linecap="round" />
-  <path d="M68 26 L44 60" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" />
-  <circle cx="68" cy="70" r="4" fill="#FFFFFF" />
-
-  <!-- Right Wordmark & Thermal Header Lockup -->
-  <text x="100" y="46" fill="#000000" font-family="ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="32" font-weight="900" letter-spacing="-1">PRODX</text>
-  <rect x="218" y="21" width="66" height="30" rx="6" fill="#000000" />
-  <text x="251" y="42" fill="#FFFFFF" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="20" font-weight="900" text-anchor="middle" letter-spacing="1">POS</text>
-
-  <!-- Crisp Thermal Divider Line -->
-  <line x1="100" y1="58" x2="310" y2="58" stroke="#000000" stroke-width="2" />
-  <line x1="100" y1="62" x2="310" y2="62" stroke="#000000" stroke-width="1" stroke-dasharray="4 3" />
-
-  <!-- Subtitle Tagline -->
-  <text x="100" y="77" fill="#000000" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="800" letter-spacing="2.2">ENTERPRISE RETAIL TERMINAL</text>
+  <image href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAABsCAMAAAD0fmhCAAAAP1BMVEX///8AAAD///////////////////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC+TCOxAAAAEHRSTlP9AAUvTG3Qr48AAAAAAAAAxGunjgAABlFJREFUeNrNXNeWJSEIxOz/f/HeONMKUhh6zvo0oUOpJYWATc45v9fctxkvgw0+h9x+80Yo7tR1D9A+7LUPau/Uq7yxcx4BelxB3nnaazm+4HiX1MtKtKB+dL2oj6lP0PBlhpY+qPXXkQG1dxGM0JPV9ORQ2UUdXrPqA7gMLsfHOFveRJaXYYa84MA5K2CoH0/JBMnxth7/DUG8q5bBeYOGHTQTxO8QBBL6/ZaPncZUMhMkrhMEd7l+7ibbvBwjSBqjhvfm7zyRcQXYCZJNM7xBjh8Zx3ecIkge0BqT43cVk7hwi03AY8UEyTaCYLW4LAeSTWQ0+kqJmYZ+xKoPsWCC9KsqlxTzyPDQQIy80SErbCx6gjwcqhaQRJDefsV+QBoTT5f7rlflhFvohzVKBHlibFdnZUPdX5GYTDe2kiY0VLRfBoII4+hVcvB+tqpEM96KtKCbh1eRIJE5Ch1BOKN6irfdpBnpl+xX29MvQSrDWMbC2E9NYuPXEYqmnCyRIJUb6+5BheG6jlzfo8zu75cuzYkSVykvE4STOI4I0nOHk6M3kjTnG4omP/IXSCSuMkFwB5m1oUktPUaQH2GUrsy6XadZr0VykQ0E4YsrfDfxSV+0goISk6Z0D0GCZIwt5BB2OyR4iCXPGmuBIFgYn4MviKUmhSPQH68YtNITRHD3vIEg0uhnuEGjtfiVNxGE61zqpQlcIm+FaT4C+IoCxv7JpZUHZ/Sc5qRQA22JXpUOTpAIAj2n1nZ7bO22QLd4aj+twds8J12BRnGS1VBvD9K1C6h8CQI8p0kp3ATNCSK6e1AYtf+N9sAboLmZq9xUYe2YksJd0AJBvEiQZCMI7844rrMBugWZJTsoEMTLBKmMHEoEbSPn0k19Hak5F8Yoh3CKNVa5kyjqWBy6sQqyBQmS126UwhOg+VpMAic7b0LYagtSqMbf/wR0AMJocfzP0SNq9uPHYllca+GSW0ALO5bUIZF3+ZwgxSiFJ6xH1Zymy0rCBEm5DyLcA7p7b3BSNHKwiQOeUwBZMDpIjjg2s4JrPfacEkqS0jlyeOXFgtwNPacMc6R0hhyDvcs4NqEQJMBsNB0hB98lssGSVLosZtBpYYPo2RYDkGOGIMWZ6j2WSkkCiHzglJviOU2C9saRDhmHEFAuKHjBczIVhdBcichENA/WGGQhIF5N5Tc0V25hj5uKqMOOb3csE/CxbsGYSK4EY06zI71WYhNs5JDCyBkkYwyg1/LjVd6G25LfdRxrt4FeyAKM97NiWDPLSpJIlyUV9FLNxyByACMOQ4JYaE1/RY6BYSqiTTGCXiMH9dGwNCTHyDBFMY5tBH2GHN5q7RTPyeyaMsfA1DwLfYwGWuFelWoQLKB7coQ1r1ohR0tkW7YOgXZdYY/Zr84m/e4VBHhOiCAkli58a5RivPwotbxCjj47VhwuY2GgFy3HqNQPkUMO6oYJD5WWfQ577ZqD2YCAylh4pfp+TZ5OjgSjBzzpCQKQd5NDmPgk2j27MNKJOlOVHHyJBTJ5TkomYP9MACAHqgNbEEY6UIasUBDXgRnKWG4Cba16Tcqqn/CczoAekwOoyBpBToAuRmunZ5kFggzTzA3o9NDrS08V/f5tP0eKoLXj5Kjg/6OEfvPkZzFtvnR967QVTowXWJE3KJ1oQTePLbPH5HTHn5URkSUZYwDtGtBu4jzeghRGQyGcXA50F2gshc+/SDKIPaf7QCMp/NbllXmC3AUaS2Ew1jkJwngTaDsWQ4U4L9u8CTSa9V+1g3VOQoHsLaCt5LAlYxhBbgGNK5euOHAyhhV93wDaIoXeqyqkhxRuAQ2r8bocNOxkf5DhPGhsD3qSYs+qJch50BIVUDoI1jm1BLkBNKOCgyXR3CA6LeZ0HLQwsR5XvbLcXPBtnLA9cNbsxvdBsyhKyab8JguG5JKGrvVx0OaDsrM3Xg9RnqXHxEFZQ8ZuVHBzFvTMmxf6+52jo6BxnloLl2NmfXX0LGh4sidsHXb/TtNJ0DiEoqeA7J8VOAcak6OAwh3zBxwOgoYxY5QgxN1+T9U50HhycQLZ+lGSU6Dt34zYWsrvz780Gn9NG2djQdHlddrc2r6z83yMzpD4+tDOtT7Msd/mFqIaOzN+rumPPh61E6UUUVtKJw6NtDv0lS78nH+bwEJHMoUjJQAAAABJRU5ErkJggg==" x="15" y="27" width="62" height="42" preserveAspectRatio="xMidYMid meet" />
+  <text x="102" y="49" fill="#000000" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="30" font-weight="900" letter-spacing="1.5">PRODX POS</text>
+  <line x1="102" y1="59" x2="306" y2="59" stroke="#000000" stroke-width="2" />
+  <text x="102" y="77" fill="#000000" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" letter-spacing="2.2">ENTERPRISE POINT OF SALE</text>
 </svg>
