@@ -234,5 +234,127 @@ test('Shared Modal & Auth/Sync/POS/Tax/Admin Dialogs: unique IDs, dialog ARIA, d
   assert.match(terminalDialogSource, /id="terminal-form-branch-id"/);
 });
 
+test('Desktop Workspace Ergonomics: collapsible sidebar rail, 2D POS grid, sticky data tables, and Bento dashboard', () => {
+  const appShellSource = readSource('./AppShell.tsx');
+  const sidebarSource = readSource('./Sidebar.tsx');
+  const posSource = readSource('../../modules/pos/PosScreen.tsx');
+  const cartPanelSource = readSource('../../modules/pos/CartPanel.tsx');
+  const dashboardSource = readSource('../../modules/dashboard/DashboardScreen.tsx');
+  const ordersSource = readSource('../../modules/orders/OrdersScreen.tsx');
+  const inventorySource = readSource('../../modules/inventory/InventoryScreen.tsx');
+  const auditSource = readSource('../../modules/audit/AuditScreen.tsx');
+  const cssSource = readSource('../../index.css');
+
+  // Collapsible desktop sidebar rail with Ctrl+B accelerator & root sync
+  assert.match(appShellSource, /SIDEBAR_COLLAPSE_STORAGE_KEY/);
+  assert.match(appShellSource, /lg:w-\[72px\]/);
+  assert.match(appShellSource, /dataset\.desktopSidebar/);
+  assert.match(sidebarSource, /PanelLeftClose/);
+  assert.match(sidebarSource, /<Modal[\s\S]*?isOpen=\{showLogoutConfirm\}/);
+
+  // Desktop POS workstation proportions, container query, compact density toggle, 2D arrow navigation, and cashier shortcuts
+  assert.match(posSource, /xl:grid-cols-\[minmax\(0,1fr\)_400px\] 2xl:grid-cols-\[minmax\(0,1fr\)_440px\]/);
+  assert.match(posSource, /pos-catalog-container/);
+  assert.match(posSource, /getGridColumnCount/);
+  assert.match(posSource, /POS_CATALOG_DENSITY_KEY/);
+  assert.match(posSource, /e\.key === '\/'/);
+  assert.match(cartPanelSource, /Alt\+P/);
+  assert.match(cartPanelSource, /Alt\+C/);
+
+  // Desktop Bento grid & sticky table headers + standard accessible scrollbar styling
+  assert.match(dashboardSource, /xl:grid-cols-12/);
+  assert.match(dashboardSource, /xl:col-span-8/);
+  assert.match(dashboardSource, /xl:col-span-4/);
+  assert.match(ordersSource, /desktop-table-sticky/);
+  assert.match(ordersSource, /e\.key === 'ArrowDown'/);
+  assert.match(inventorySource, /min-width: 1024px[\s\S]*?return 'table'/);
+  assert.match(inventorySource, /desktop-table-sticky/);
+  assert.match(auditSource, /desktop-table-sticky/);
+  assert.match(auditSource, /e\.key === 'ArrowDown'/);
+  assert.match(cssSource, /scrollbar-color: var\(--scrollbar-thumb\)/);
+  assert.match(cssSource, /@supports not \(scrollbar-color: auto\)/);
+  assert.match(cssSource, /\.desktop-table-sticky thead th/);
+  assert.match(cssSource, /scrollbar-gutter: stable/);
+});
+
+test('Desktop Wave 2: KDS 3-column Kanban expedite board and Settings bounded sticky split-view', () => {
+  const kdsSource = readSource('../../modules/kds/KitchenDisplayScreen.tsx');
+  const settingsSource = readSource('../../modules/settings/SettingsScreen.tsx');
+
+  // KDS desktop multi-column board switcher, keyboard expedite shortcuts, and WCAG AA button contrast
+  assert.match(kdsSource, /KDS_VIEW_MODE_KEY/);
+  assert.match(kdsSource, /lg:grid lg:grid-cols-3/);
+  assert.match(kdsSource, /e\.key\.toLowerCase\(\) === 'v'/);
+  assert.match(kdsSource, /bg-amber-500 hover:bg-amber-400 text-slate-950/);
+  assert.match(kdsSource, /bg-emerald-700 hover:bg-emerald-800 text-white/);
+
+  // Settings bounded scrollable sticky left rail, desktop Swipe toggle declutter, and readable detail max-w
+  assert.match(settingsSource, /md:sticky md:top-4 md:max-h-\[calc\(100dvh-9\.5rem\)\] md:overflow-y-auto desktop-scroll-region/);
+  assert.match(settingsSource, /lg:hidden min-h-\[44px\]/);
+  assert.match(settingsSource, /max-w-\[1680px\] mx-auto w-full/);
+  assert.match(settingsSource, /max-w-5xl/);
+});
+
+test('Desktop Wave 3 Polish: Skip Link, sticky table cell borders, portaled logout modals, regex-safe search, KDS all-tickets fallback, and Settings filtered nav', () => {
+  const appShellSource = readSource('./AppShell.tsx');
+  const topNavSource = readSource('./TopNav.tsx');
+  const globalSearchSource = readSource('./GlobalSearchInput.tsx');
+  const commandPaletteSource = readSource('../common/CommandPalette.tsx');
+  const cssSource = readSource('../../index.css');
+  const auditSource = readSource('../../modules/audit/AuditScreen.tsx');
+  const ordersSource = readSource('../../modules/orders/OrdersScreen.tsx');
+  const kdsSource = readSource('../../modules/kds/KitchenDisplayScreen.tsx');
+  const settingsSource = readSource('../../modules/settings/SettingsScreen.tsx');
+  const quickActionsSource = readSource('../../modules/dashboard/components/DashboardQuickActions.tsx');
+  const inventorySource = readSource('../../modules/inventory/InventoryScreen.tsx');
+  const shiftSource = readSource('../../modules/shift/ShiftScreen.tsx');
+
+  // AppShell: Skip Link to #main-content, text selection restored on desktop, modal/IME-guarded accelerators
+  assert.match(appShellSource, /href="#main-content"/);
+  assert.match(appShellSource, /<main id="main-content" tabIndex=\{-1\}/);
+  assert.doesNotMatch(appShellSource, /bg-background text-text font-sans select-none/);
+  assert.match(appShellSource, /if \(e\.isComposing\) return;/);
+
+  // TopNav: portaled Modal for logout confirmation & passes currentRoute to GlobalSearchInput
+  assert.match(topNavSource, /<Modal[\s\S]*?isOpen=\{showLogoutModal\}/);
+  assert.match(topNavSource, /<GlobalSearchInput[\s\S]*?currentRoute=\{currentRoute\}/);
+
+  // GlobalSearchInput: regex metacharacter escaping, visible-only `/` shortcut, wide popover
+  assert.ok(globalSearchSource.includes("trimmed.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')"));
+  assert.match(globalSearchSource, /offsetParent === null/);
+  assert.match(globalSearchSource, /w-\[min\(32rem,calc\(100vw-2rem\)\)\]/);
+
+  // CommandPalette: no dark-mode-inverted bg-slate-900, IME composing guard, semantic close button
+  assert.doesNotMatch(commandPaletteSource, /dark:bg-slate-900\/60/);
+  assert.match(commandPaletteSource, /e\.nativeEvent\.isComposing/);
+  assert.match(commandPaletteSource, /aria-label="Close command palette"/);
+
+  // Sticky table cell borders & selected accent bar + no !important focus-ring double collision
+  assert.match(cssSource, /\.desktop-table-sticky tbody td/);
+  assert.match(cssSource, /\.desktop-table-sticky tbody tr\[data-selected="true"\] td:first-child/);
+  assert.doesNotMatch(cssSource, /outline: 2px solid var\(--focus-ring, #ea580c\) !important/);
+
+  // AuditScreen & OrdersScreen: viewport-gated mobile modal & data-selected styling
+  assert.match(auditSource, /isMobileViewport/);
+  assert.match(auditSource, /\{selectedLog && isMobileViewport && \(/);
+  assert.match(auditSource, /data-selected=\{isSelected \? 'true' : undefined\}/);
+  assert.match(ordersSource, /data-selected=\{isSelected \? 'true' : undefined\}/);
+  assert.match(ordersSource, /if \(e\.target !== e\.currentTarget\) return;/);
+
+  // KDS: Kanban only on active filter so All Tickets displays served tickets + silent polling
+  assert.match(kdsSource, /showDesktopKanbanBoard = desktopViewMode === 'board' && filterTab === 'active'/);
+  assert.match(kdsSource, /Reopen to Ready/);
+  assert.match(kdsSource, /loadOrders\(\{ silent: true \}\)/);
+
+  // Settings: mobile selector hidden on md+ sticky rail, filtered tab keyboard navigation, consolidated diagnostics
+  assert.match(settingsSource, /<div className="md:hidden">[\s\S]*?<SettingsMenuSelector/);
+  assert.match(settingsSource, /const visibleTabs = filteredTabItems;/);
+
+  // Dashboard QuickActions responsive column stack + Inventory safe margin + Shift dynamic currency
+  assert.match(quickActionsSource, /xl:grid-cols-1 2xl:grid-cols-2/);
+  assert.doesNotMatch(inventorySource, /Active active variants/);
+  assert.doesNotMatch(shiftSource, /\$0\.00/);
+});
+
 
 

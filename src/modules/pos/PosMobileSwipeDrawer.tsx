@@ -65,6 +65,16 @@ export const PosMobileSwipeDrawer: React.FC<PosMobileSwipeDrawerProps> = ({
   const [cashReasonInput, setCashReasonInput] = useState<string>('');
   const [isSubmittingShift, setIsSubmittingShift] = useState<boolean>(false);
 
+  // Auto-collapse drawer when a sale completes so cashiers return cleanly to the product grid
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleOrderCompleted = () => {
+      setIsExpanded(false);
+    };
+    window.addEventListener('prodx:order-completed', handleOrderCompleted);
+    return () => window.removeEventListener('prodx:order-completed', handleOrderCompleted);
+  }, []);
+
   // Prevent background scroll bleed and allow Escape dismissal while the sheet is expanded
   useEffect(() => {
     if (!isExpanded || typeof document === 'undefined') return;
@@ -206,7 +216,7 @@ export const PosMobileSwipeDrawer: React.FC<PosMobileSwipeDrawerProps> = ({
             : isThai
             ? 'บันทึกนำเงินออกสำเร็จ'
             : 'Cash Pay-Out Recorded',
-        message: `฿${parsed.toLocaleString()}`,
+        message: formatMoney(createMoney(Math.round(parsed * 100), currency)),
         type: 'success',
       });
     } catch {
@@ -251,7 +261,7 @@ export const PosMobileSwipeDrawer: React.FC<PosMobileSwipeDrawerProps> = ({
         <button
           type="button"
           aria-expanded={isExpanded}
-          aria-controls="pos-mobile-drawer-panel"
+          aria-controls={isExpanded ? 'pos-mobile-drawer-panel' : undefined}
           aria-label={
             isThai
               ? 'ปัดขึ้นหรือแตะเพื่อเปิด/ปิดถาดควบคุม POS ด่วน'
@@ -346,7 +356,7 @@ export const PosMobileSwipeDrawer: React.FC<PosMobileSwipeDrawerProps> = ({
               onDragEnd={handleHorizontalDragEnd}
               className={`${
                 activeTab === 'cart' ? 'max-h-[calc(100dvh-9.5rem)]' : 'max-h-[calc(100dvh-10rem)]'
-              } overflow-hidden flex flex-col border-b border-brand-border`}
+              } overflow-hidden flex flex-col border-b border-brand-border touch-pan-y`}
             >
               {/* Panel 1: Products & Categories Quick Filter */}
               {activeTab === 'products' && (
@@ -382,7 +392,7 @@ export const PosMobileSwipeDrawer: React.FC<PosMobileSwipeDrawerProps> = ({
                         setIsExpanded(false);
                         onOpenAiAssistant();
                       }}
-                      className="min-h-[48px] px-3 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-brand-primary-text text-xs font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] motion-reduce:active:scale-100 cursor-pointer whitespace-nowrap shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+                      className="min-h-[48px] px-3 rounded-xl bg-primary hover:bg-primary-dark text-primary-foreground text-xs font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] motion-reduce:active:scale-100 cursor-pointer whitespace-nowrap shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
                     >
                       <Sparkles className="h-4 w-4 text-cta shrink-0" aria-hidden="true" />
                       <span className="truncate">
@@ -515,8 +525,8 @@ export const PosMobileSwipeDrawer: React.FC<PosMobileSwipeDrawerProps> = ({
                             ? 'ยังไม่ได้เปิดกะแคชเชียร์ (Shift Closed)'
                             : 'Cashier Shift Currently Closed'}
                         </span>
-                        <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded border border-warning/30 bg-warning-subtle text-warning-text shrink-0">
-                          Action Required
+                        <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded border border-warning/30 bg-warning-subtle text-warning-text shrink-0 whitespace-nowrap">
+                          {isThai ? 'ต้องเปิดกะ' : 'Action Required'}
                         </span>
                       </div>
                       <p className="text-xs text-brand-text leading-relaxed">
@@ -533,7 +543,7 @@ export const PosMobileSwipeDrawer: React.FC<PosMobileSwipeDrawerProps> = ({
                             onClick={() => void handleQuickOpenShift(preset)}
                             className="min-h-[46px] px-2 rounded-xl bg-brand-surface border border-brand-border hover:border-primary text-xs font-black font-mono tabular-nums text-brand-text hover:text-primary flex items-center justify-center transition-all active:scale-[0.98] motion-reduce:active:scale-100 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
                           >
-                            ฿{preset.toLocaleString()}
+                            {formatMoney(createMoney(preset * 100, totals.grandTotal.currency))}
                           </button>
                         ))}
                       </div>
@@ -546,8 +556,8 @@ export const PosMobileSwipeDrawer: React.FC<PosMobileSwipeDrawerProps> = ({
                         <LockOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
                         <span className="truncate">
                           {isThai
-                            ? 'เปิดกะด้วยเงินทอนมาตรฐาน (฿2,000)'
-                            : 'Open Shift with Standard Float (฿2,000)'}
+                            ? `เปิดกะด้วยเงินทอนมาตรฐาน (${formatMoney(createMoney(200000, totals.grandTotal.currency))})`
+                            : `Open Shift with Standard Float (${formatMoney(createMoney(200000, totals.grandTotal.currency))})`}
                         </span>
                       </button>
                     </div>
@@ -567,7 +577,7 @@ export const PosMobileSwipeDrawer: React.FC<PosMobileSwipeDrawerProps> = ({
                           </div>
                         </div>
                         <span className="shrink-0 whitespace-nowrap font-mono text-[10px] font-bold px-2 py-0.5 rounded border border-success/30 bg-brand-surface text-success-text">
-                          ACTIVE
+                          {isThai ? 'เปิดอยู่' : 'ACTIVE'}
                         </span>
                       </div>
 
@@ -640,17 +650,40 @@ export const PosMobileSwipeDrawer: React.FC<PosMobileSwipeDrawerProps> = ({
           )}
         </AnimatePresence>
 
+        {/* Contextual live announcement for screen readers on cart count changes */}
+        <span role="status" aria-atomic="true" className="sr-only">
+          {isThai
+            ? `สินค้าในตะกร้า ${totals.totalItemsCount} รายการ ยอดรวม ${formatMoney(totals.grandTotal)}`
+            : `${totals.totalItemsCount} items in cart, total ${formatMoney(totals.grandTotal)}`}
+        </span>
+
         {/* Persistent 4-Action Touch Bar — Strictly >= 48px height & >= 44px width per button */}
         <div
           role="tablist"
           aria-label="POS Mobile Quick Actions"
+          onKeyDown={(e) => {
+            const idx = tabOrder.indexOf(activeTab);
+            if (e.key === 'ArrowRight') {
+              e.preventDefault();
+              handleSelectAction(tabOrder[(idx + 1) % tabOrder.length]);
+            } else if (e.key === 'ArrowLeft') {
+              e.preventDefault();
+              handleSelectAction(tabOrder[(idx - 1 + tabOrder.length) % tabOrder.length]);
+            } else if (e.key === 'Home') {
+              e.preventDefault();
+              handleSelectAction(tabOrder[0]);
+            } else if (e.key === 'End') {
+              e.preventDefault();
+              handleSelectAction(tabOrder[tabOrder.length - 1]);
+            }
+          }}
           className="px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] pl-[max(0.5rem,env(safe-area-inset-left,0px))] pr-[max(0.5rem,env(safe-area-inset-right,0px))] grid grid-cols-4 gap-2 bg-brand-surface"
         >
           {/* 1. Products Action Button */}
           <button
             type="button"
             role="tab"
-            aria-controls="pos-mobile-drawer-panel"
+            aria-controls={isExpanded ? 'pos-mobile-drawer-panel' : undefined}
             aria-selected={
               (!isExpanded && activeView === 'catalog') ||
               (isExpanded && activeTab === 'products')
@@ -673,7 +706,7 @@ export const PosMobileSwipeDrawer: React.FC<PosMobileSwipeDrawerProps> = ({
           <button
             type="button"
             role="tab"
-            aria-controls="pos-mobile-drawer-panel"
+            aria-controls={isExpanded ? 'pos-mobile-drawer-panel' : undefined}
             aria-selected={isExpanded && activeTab === 'cart'}
             onClick={() => handleSelectAction('cart')}
             className={`relative min-h-[48px] min-w-[44px] px-2 py-1.5 rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer active:scale-[0.97] motion-reduce:active:scale-100 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
@@ -685,7 +718,10 @@ export const PosMobileSwipeDrawer: React.FC<PosMobileSwipeDrawerProps> = ({
             <div className="relative flex items-center justify-center">
               <ShoppingCart className="h-4 w-4 shrink-0" aria-hidden="true" />
               {totals.totalItemsCount > 0 && (
-                <span className="absolute -top-1.5 -right-3 bg-danger text-brand-on-solid text-[10px] font-mono font-black tabular-nums h-4 min-w-[16px] px-1 rounded-full flex items-center justify-center shadow-2xs">
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-1.5 -right-3 bg-danger text-brand-on-solid text-[10px] font-mono font-black tabular-nums h-4 min-w-[16px] px-1 rounded-full flex items-center justify-center shadow-2xs"
+                >
                   {totals.totalItemsCount}
                 </span>
               )}
@@ -699,7 +735,7 @@ export const PosMobileSwipeDrawer: React.FC<PosMobileSwipeDrawerProps> = ({
           <button
             type="button"
             role="tab"
-            aria-controls="pos-mobile-drawer-panel"
+            aria-controls={isExpanded ? 'pos-mobile-drawer-panel' : undefined}
             aria-selected={isExpanded && activeTab === 'payment'}
             onClick={() => handleSelectAction('payment')}
             className={`min-h-[48px] min-w-[44px] px-2 py-1.5 rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer active:scale-[0.97] motion-reduce:active:scale-100 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
@@ -720,7 +756,7 @@ export const PosMobileSwipeDrawer: React.FC<PosMobileSwipeDrawerProps> = ({
           <button
             type="button"
             role="tab"
-            aria-controls="pos-mobile-drawer-panel"
+            aria-controls={isExpanded ? 'pos-mobile-drawer-panel' : undefined}
             aria-selected={isExpanded && activeTab === 'shift'}
             onClick={() => handleSelectAction('shift')}
             className={`min-h-[48px] min-w-[44px] px-2 py-1.5 rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer active:scale-[0.97] motion-reduce:active:scale-100 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${

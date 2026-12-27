@@ -9,13 +9,15 @@ export interface ProductCardProps {
   product: Product;
   onAddToCart: (product: Product) => void;
   isFocused?: boolean;
+  density?: 'comfortable' | 'compact';
   id?: string;
 }
 
-export const ProductCard = React.memo<ProductCardProps>(({ product, onAddToCart, isFocused = false, id }) => {
+export const ProductCard = React.memo<ProductCardProps>(({ product, onAddToCart, isFocused = false, density = 'comfortable', id }) => {
   const { t } = useLanguage();
   const isLowStock = product.currentStock <= product.reorderPoint;
   const isOutOfStock = product.currentStock <= 0;
+  const isCompact = density === 'compact';
 
   return (
     <div
@@ -33,13 +35,16 @@ export const ProductCard = React.memo<ProductCardProps>(({ product, onAddToCart,
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
+          e.stopPropagation();
           if (!isOutOfStock) {
             triggerHaptic('tap');
             onAddToCart(product);
           }
         }
       }}
-      className={`group relative h-full min-h-[136px] sm:min-h-[144px] w-full min-w-0 theme-btn-radius border-crisp border p-3 sm:p-4 text-left transition-[transform,border-color,background-color,box-shadow] duration-150 motion-reduce:transition-none select-none flex flex-col justify-between shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-brand-surface ${
+      className={`group relative h-full w-full min-w-0 theme-btn-radius border-crisp border text-left transition-[transform,border-color,background-color,box-shadow] duration-150 motion-reduce:transition-none select-none flex flex-col justify-between shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-brand-surface ${
+        isCompact ? 'min-h-[112px] p-2.5 sm:p-3' : 'min-h-[136px] sm:min-h-[144px] p-3 sm:p-4'
+      } ${
         isOutOfStock
           ? 'opacity-55 border-brand-border bg-brand-surface/60 cursor-not-allowed'
           : isFocused
@@ -71,11 +76,11 @@ export const ProductCard = React.memo<ProductCardProps>(({ product, onAddToCart,
           )}
         </div>
 
-        <h3 className="text-heading-4 text-brand-text line-clamp-2 min-h-[2.5rem] leading-snug break-words group-hover:text-primary transition-colors">
+        <h3 className={`text-heading-4 text-brand-text line-clamp-2 leading-snug break-words group-hover:text-primary transition-colors ${isCompact ? 'min-h-[2.2rem] text-[13px]' : 'min-h-[2.5rem]'}`}>
           {product.name}
         </h3>
 
-        {product.description && (
+        {product.description && !isCompact && (
           <p className="mt-1 text-caption-sm text-brand-text-muted line-clamp-1 sm:line-clamp-2 leading-snug">
             {product.description}
           </p>
@@ -83,14 +88,14 @@ export const ProductCard = React.memo<ProductCardProps>(({ product, onAddToCart,
       </div>
 
       {/* Bottom Price & Add Action */}
-      <div className="mt-3 pt-2 border-t border-brand-border flex items-center justify-between gap-2 min-w-0">
+      <div className={`${isCompact ? 'mt-2 pt-1.5' : 'mt-3 pt-2'} border-t border-brand-border flex items-center justify-between gap-2 min-w-0`}>
         <div className="text-mono-md font-mono tabular-nums font-bold text-primary truncate min-w-0">
           {formatMoney(product.price)}
         </div>
 
         <div
           aria-hidden="true"
-          className={`h-9 w-9 sm:h-10 sm:w-10 theme-btn-radius border-crisp border flex items-center justify-center transition-colors shrink-0 shadow-2xs ${
+          className={`${isCompact ? 'h-8 w-8' : 'h-9 w-9 sm:h-10 sm:w-10'} theme-btn-radius border-crisp border flex items-center justify-center transition-colors shrink-0 shadow-2xs ${
             isOutOfStock
               ? 'bg-brand-bg/50 border-brand-border/60 text-brand-text-muted'
               : 'bg-brand-bg border-brand-border text-brand-text-secondary group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary'

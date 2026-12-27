@@ -70,7 +70,12 @@ export const InventoryScreen: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedStockFilter, setSelectedStockFilter] = useState<'all' | 'in_stock' | 'low_stock' | 'out_of_stock' | 'velocity_risk'>('all');
-  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>(() => {
+    if (typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1024px)').matches) {
+      return 'table';
+    }
+    return 'grid';
+  });
   const [activeTab, setActiveTab] = useState<'catalog' | 'ledger' | 'restock'>('catalog');
   const [isShelfLabelModalOpen, setIsShelfLabelModalOpen] = useState(false);
   const [isBulkUploadModalOpen, setIsBulkUploadModalOpen] = useState(false);
@@ -801,7 +806,7 @@ export const InventoryScreen: React.FC = () => {
   });
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 lg:p-8 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8 space-y-5 sm:space-y-6 bg-background text-text no-scrollbar">
+    <div className="desktop-scroll-region flex-1 flex flex-col min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 lg:p-8 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8 space-y-5 sm:space-y-6 bg-background text-text">
       {/* 1. Header & Navigation Tabs */}
       <div className="flex flex-col gap-3 pb-4 sm:pb-6 border-b border-border/50">
         <div className="min-w-0">
@@ -920,7 +925,7 @@ export const InventoryScreen: React.FC = () => {
             {inventoryMetrics.totalSKUs} <span className="text-xs font-sans font-medium text-text/60">SKUs</span>
           </div>
           <div className="mt-1.5 text-[11px] text-text/60">
-            {language === 'th' ? 'ควบคุมสต็อกทุกสาขา' : 'Active active variants'}
+            {language === 'th' ? 'ควบคุมสต็อกทุกสาขา' : 'Active catalog variants'}
           </div>
         </div>
 
@@ -1529,9 +1534,12 @@ export const InventoryScreen: React.FC = () => {
                 const isLow = p.currentStock <= lowStockThreshold && p.currentStock > 0;
                 const isOutOfStock = p.currentStock <= 0;
                 const isHighlighted = isHighlightLowStockActive && isLow;
-                const marginPercent = Math.round(
-                  ((p.price.amountInCents - p.costPrice.amountInCents) / p.price.amountInCents) * 100
-                );
+                const marginPercent =
+                  p.price.amountInCents > 0
+                    ? Math.round(
+                        ((p.price.amountInCents - p.costPrice.amountInCents) / p.price.amountInCents) * 100
+                      )
+                    : 0;
 
                 // Stock progress ratio against 2x reorder point
                 const maxStockGauge = Math.max(p.reorderPoint * 3, 50);
@@ -1661,7 +1669,18 @@ export const InventoryScreen: React.FC = () => {
 
                         <div className="flex items-center justify-between text-[10px] text-text/60 pt-0.5">
                           <span>{t.inventory.minAlert}: <strong className="font-mono tabular-nums">{p.reorderPoint}</strong></span>
-                          <span>Margin: <strong className="font-mono tabular-nums text-emerald-600 dark:text-emerald-400">+{marginPercent}%</strong></span>
+                          <span>
+                            Margin:{' '}
+                            <strong
+                              className={`font-mono tabular-nums ${
+                                marginPercent < 0
+                                  ? 'text-rose-600 dark:text-rose-400'
+                                  : 'text-emerald-600 dark:text-emerald-400'
+                              }`}
+                            >
+                              {marginPercent >= 0 ? `+${marginPercent}%` : `${marginPercent}%`}
+                            </strong>
+                          </span>
                         </div>
 
                         {/* Average Daily Sales Velocity & Stockout Forecast */}
@@ -1717,18 +1736,22 @@ export const InventoryScreen: React.FC = () => {
                 tabIndex={0}
                 role="region"
                 aria-label={language === 'th' ? 'ตารางรายการสินค้าคงคลัง' : 'Inventory catalog table'}
-                className="w-full overflow-x-auto overscroll-x-contain rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+                className="desktop-scroll-region scroll-pt-12 w-full overflow-x-auto overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-22rem)] rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
               >
-                <table className="w-full text-left text-xs border-collapse">
+                <table className="desktop-table-sticky w-full text-left text-xs">
+                  <caption className="sr-only">
+                    {language === 'th' ? 'รายการสินค้าคงคลัง ราคา และสถานะสต็อก' : 'Inventory catalog products, pricing, and stock levels'}
+                  </caption>
                   <thead>
-                    <tr className="border-b border-border text-text/60 bg-background font-medium">
+                    <tr className="text-text/60 bg-background font-medium">
                       <th scope="col" className="py-3.5 px-5">
                         <div className="flex items-center gap-2.5">
                           <input
                             type="checkbox"
+                            aria-label={language === 'th' ? 'เลือกสินค้าทั้งหมด' : 'Select all inventory items'}
                             checked={selectedProductIds.length > 0 && selectedProductIds.length === filteredProducts.length}
                             onChange={handleToggleSelectAll}
-                            className="rounded border-border text-primary focus:ring-primary h-4 w-4"
+                            className="rounded border-border text-primary focus:ring-primary h-4 w-4 cursor-pointer"
                           />
                           <span>{t.inventory.sku} / Barcode</span>
                         </div>
@@ -1806,8 +1829,14 @@ export const InventoryScreen: React.FC = () => {
                           <td className="py-3.5 px-4 font-mono tabular-nums text-text/60">
                             {formatMoney(p.costPrice)}
                           </td>
-                          <td className="py-3.5 px-4 font-mono tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">
-                            +{marginPercent}%
+                          <td
+                            className={`py-3.5 px-4 font-mono tabular-nums font-semibold ${
+                              marginPercent < 0
+                                ? 'text-rose-600 dark:text-rose-400'
+                                : 'text-emerald-600 dark:text-emerald-400'
+                            }`}
+                          >
+                            {marginPercent >= 0 ? `+${marginPercent}%` : `${marginPercent}%`}
                           </td>
                           <td className="py-3.5 px-4">
                             <div className="flex items-center gap-2">
@@ -1940,11 +1969,11 @@ export const InventoryScreen: React.FC = () => {
             tabIndex={0}
             role="region"
             aria-label={language === 'th' ? 'ตารางประวัติการเคลื่อนไหวสต็อก' : 'Stock ledger table'}
-            className="hidden lg:block w-full overflow-x-auto overscroll-x-contain rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+            className="hidden lg:block desktop-scroll-region scroll-pt-12 w-full overflow-x-auto overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-22rem)] rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
           >
-            <table className="w-full text-left text-xs border-collapse">
+            <table className="desktop-table-sticky w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-border text-text/60 bg-background font-medium">
+                <tr className="text-text/60 bg-background font-medium">
                   <th scope="col" className="py-3.5 px-5">{t.audit.timestamp}</th>
                   <th scope="col" className="py-3.5 px-4">{language === 'th' ? 'สินค้า' : 'Product'}</th>
                   <th scope="col" className="py-3.5 px-4">{language === 'th' ? 'ประเภทการเคลื่อนไหว' : 'Movement Reason'}</th>
@@ -2238,14 +2267,15 @@ export const InventoryScreen: React.FC = () => {
               tabIndex={0}
               role="region"
               aria-label={language === 'th' ? 'ตารางรายการเติมสต็อกแนะนำ' : 'Smart restock suggestions table'}
-              className="hidden lg:block w-full overflow-x-auto overscroll-x-contain rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+              className="hidden lg:block desktop-scroll-region scroll-pt-12 w-full overflow-x-auto overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-22rem)] rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
             >
-              <table className="w-full text-left text-xs border-collapse">
+              <table className="desktop-table-sticky w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-border text-text/60 bg-background font-medium">
+                  <tr className="text-text/60 bg-background font-medium">
                     <th scope="col" className="py-3.5 px-5 w-12">
                       <input
                         type="checkbox"
+                        aria-label={language === 'th' ? 'เลือกรายการเติมสต็อกทั้งหมด' : 'Select all restock suggestions'}
                         checked={restockSuggestions.length > 0 && selectedRestockIds.length === restockSuggestions.length}
                         onChange={() => {
                           if (selectedRestockIds.length === restockSuggestions.length) {
@@ -2550,7 +2580,9 @@ export const InventoryScreen: React.FC = () => {
             <div>
               <label className="block text-xs font-bold text-text/80 mb-1.5">
                 {bulkPriceChangeType === 'set_amount'
-                  ? (language === 'th' ? 'กำหนดราคาขาย ($)' : 'Exact Price Amount ($)')
+                  ? (language === 'th'
+                      ? `กำหนดราคาขาย (${session?.currentStore.currency || 'THB'})`
+                      : `Exact Price Amount (${session?.currentStore.currency || 'THB'})`)
                   : (language === 'th' ? 'อัตราเปอร์เซ็นต์ (%)' : 'Percentage Value (%)')}
               </label>
               <input

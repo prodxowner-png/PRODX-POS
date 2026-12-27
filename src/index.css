@@ -99,6 +99,9 @@
   :root {
     color-scheme: light dark;
     accent-color: var(--brand-primary, #183d32);
+    --desktop-sidebar-fab-left: 248px;
+    --scrollbar-thumb: #64748b;
+    --scrollbar-track: transparent;
     --primary-color: #3B82F6;
     --primary-dark: #1D4ED8;
     --primary-light: rgba(59, 130, 246, 0.12);
@@ -145,6 +148,18 @@
     /* Dark mode: #ff782e gives 6.8:1 on dark surfaces (#090D16, #0F172A), strictly exceeding 3:1 non-text contrast */
     --focus-ring: #ff782e;
     --focus-ring-offset: 2px;
+    --scrollbar-thumb: #7b8b98;
+    --scrollbar-track: transparent;
+  }
+
+  @media (min-width: 1280px) {
+    :root {
+      --desktop-sidebar-fab-left: 284px;
+    }
+  }
+
+  :root[data-desktop-sidebar="collapsed"] {
+    --desktop-sidebar-fab-left: 84px;
   }
 
   /* ========================================================================= */
@@ -166,11 +181,12 @@
   [role="link"]:focus-visible,
   [role="searchbox"]:focus-visible,
   [tabindex]:not([tabindex="-1"]):focus-visible {
-    outline: 2px solid var(--focus-ring, #ea580c) !important;
-    outline-offset: var(--focus-ring-offset, 2px) !important;
+    outline: 2px solid var(--focus-ring, #ea580c);
+    outline-offset: var(--focus-ring-offset, 2px);
   }
 
   html {
+    scroll-padding-top: 4.5rem;
     scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
   }
 
@@ -434,7 +450,48 @@
   border-radius: var(--card-radius, 16px);
 }
 
-/* Scrollbars & utilities */
+/* Desktop Workspace Layout Primitives (Container Queries, Stable Scroll Gutters & Sticky Table Headers) */
+.pos-catalog-container {
+  container-type: inline-size;
+}
+
+.desktop-scroll-region {
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+.desktop-table-sticky {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.desktop-table-sticky thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
+  background-color: var(--color-card);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.desktop-table-sticky tbody td {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.desktop-table-sticky tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.desktop-table-sticky tbody tr[data-selected="true"] td {
+  background-color: color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+
+.desktop-table-sticky tbody tr[data-selected="true"] td:first-child {
+  box-shadow: inset 4px 0 0 0 var(--color-primary);
+}
+
+/* Scrollbars & utilities (Standard CSS scrollbar-color/width with WebKit fallback gated via @supports) */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -443,30 +500,30 @@
   scrollbar-width: none;
 }
 
-::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
-}
+@supports not (scrollbar-color: auto) {
+  *,
+  .desktop-scroll-region {
+    scrollbar-width: auto;
+  }
 
-::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.3);
-  border-radius: 4px;
-}
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
 
-.dark ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
-}
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
 
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.5);
-}
-
-.dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.22);
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
 }
 
 /* Tactile Active Scaling Utilities for Touch & Desktop Feedback */

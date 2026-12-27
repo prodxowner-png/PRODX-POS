@@ -110,6 +110,21 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onOpenQuickPay }) => {
 
   const hasItems = items.length > 0;
 
+  // Desktop keyboard accelerator: Alt+H to park active cart
+  React.useEffect(() => {
+    if (!hasItems) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing || !e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key.toLowerCase() !== 'h') return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      e.preventDefault();
+      playScannerSound('click');
+      setIsParkModalOpen(true);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [hasItems]);
+
   // Track items with price changes or item discounts applied
   const modifiedItems = useMemo(() => {
     return items.filter(
@@ -243,7 +258,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onOpenQuickPay }) => {
       {/* ========================================================================= */}
       {/* 2. BODY SECTION: Scrollable Line Items List                               */}
       {/* ========================================================================= */}
-      <div className="flex-1 min-h-[72px] sm:min-h-[100px] overflow-y-auto overscroll-contain [@media(max-height:460px)]:overflow-visible [@media(max-height:460px)]:min-h-0 p-2 sm:p-3 bg-brand-bg/50 custom-scrollbar flex flex-col justify-start">
+      <div className="desktop-scroll-region flex-1 min-h-[72px] sm:min-h-[100px] overflow-y-auto overscroll-contain [@media(max-height:460px)]:overflow-visible [@media(max-height:460px)]:min-h-0 p-2 sm:p-3 bg-brand-bg/50 custom-scrollbar flex flex-col justify-start">
         {!hasItems ? (
           <div className="flex-1 flex flex-col justify-center items-center text-center p-4 my-auto">
             <EmptyState
@@ -543,7 +558,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onOpenQuickPay }) => {
                   window.dispatchEvent(new CustomEvent('prodx:open-quickpay'));
                 }
               }}
-              title={language === 'th' ? 'ชำระด่วนสำหรับผู้จัดการ (แตะครั้งเดียว)' : 'Manager Quick-Pay (1-Tap Checkout)'}
+              title={`${language === 'th' ? 'ชำระด่วนสำหรับผู้จัดการ (แตะครั้งเดียว)' : 'Manager Quick-Pay (1-Tap Checkout)'} [Alt+P]`}
               className={`min-h-[48px] min-w-[44px] px-3.5 py-2 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all theme-btn-radius active:scale-[0.97] motion-reduce:active:scale-100 shrink-0 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta focus-visible:ring-offset-2 ${
                 hasItems
                   ? 'bg-amber-500 hover:bg-amber-400 text-black border-amber-400/80 shadow-xs cursor-pointer ring-2 ring-amber-400/30'
@@ -554,6 +569,9 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onOpenQuickPay }) => {
               <span className="whitespace-nowrap">
                 {language === 'th' ? 'จ่ายด่วน' : 'Quick-Pay'}
               </span>
+              <kbd className="hidden xl:inline-flex text-[9px] font-mono font-bold px-1 py-0.5 rounded bg-black/15 text-black/80">
+                Alt+P
+              </kbd>
             </button>
 
             {/* Primary Full Checkout Button CTA */}
@@ -561,6 +579,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onOpenQuickPay }) => {
               type="button"
               id="cart-full-checkout-btn"
               disabled={!hasItems}
+              title={`${t.pos.checkoutBtn} [Alt+C]`}
               onClick={() => {
                 if (!hasItems) return;
                 triggerHaptic('heavy');
@@ -576,6 +595,9 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onOpenQuickPay }) => {
               <div className="flex items-center gap-2 min-w-0">
                 <CreditCard className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
                 <span className="truncate">{t.pos.checkoutBtn}</span>
+                <kbd className="hidden 2xl:inline-flex text-[9px] font-mono font-bold px-1 py-0.5 rounded bg-black/15 text-cta-text/80 shrink-0">
+                  Alt+C
+                </kbd>
               </div>
               <span className="font-mono tabular-nums font-black text-base sm:text-lg shrink-0">
                 {formatMoney(totals.grandTotal)}

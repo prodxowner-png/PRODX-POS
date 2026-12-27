@@ -79,7 +79,7 @@ export const CustomersScreen: React.FC = () => {
   const totalPoints = customers.reduce((acc, c) => acc + (c.loyaltyPoints || 0), 0);
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 lg:p-8 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8 space-y-6 bg-background text-text no-scrollbar">
+    <div className="desktop-scroll-region flex-1 flex flex-col min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 lg:p-8 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8 space-y-6 bg-background text-text">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 pb-4 sm:pb-6 border-b border-border/50">
         <div>
@@ -181,14 +181,14 @@ export const CustomersScreen: React.FC = () => {
           tabIndex={0}
           role="region"
           aria-label={language === 'th' ? 'ตารางรายชื่อสมาชิกลูกค้า' : 'Customer profiles table'}
-          className="w-full overflow-x-auto overscroll-x-contain rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+          className="desktop-scroll-region scroll-pt-12 w-full overflow-x-auto overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-20rem)] rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
         >
-          <table className="w-full text-left text-xs border-collapse min-w-[600px]">
+          <table className="desktop-table-sticky w-full text-left text-xs min-w-[600px]">
             <caption className="sr-only">
               {language === 'th' ? 'รายชื่อสมาชิกลูกค้าและคะแนนสะสม' : 'Registered customer profiles and loyalty points'}
             </caption>
             <thead>
-              <tr className="border-b border-border text-text/70 bg-card font-semibold">
+              <tr className="text-text/70 bg-card font-semibold">
                 <th scope="col" className="py-3.5 px-5">{t.customers.name}</th>
                 <th scope="col" className="py-3.5 px-4">{t.customers.phone}</th>
                 <th scope="col" className="py-3.5 px-4">{t.customers.email}</th>

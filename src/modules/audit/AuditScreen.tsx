@@ -24,6 +24,23 @@ export const AuditScreen: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [auditSourceView, setAuditSourceView] = useState<'organization_crud' | 'store_operations'>('organization_crud');
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return false;
+    return window.matchMedia('(max-width: 1023px)').matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 1023px)');
+    const handleChange = (event: MediaQueryListEvent) => setIsMobileViewport(event.matches);
+    setIsMobileViewport(mq.matches);
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', handleChange);
+      return () => mq.removeEventListener('change', handleChange);
+    }
+    mq.addListener(handleChange);
+    return () => mq.removeListener(handleChange);
+  }, []);
 
   const fetchLogs = async () => {
     if (!session) return;
@@ -67,7 +84,7 @@ export const AuditScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6 bg-background text-text no-scrollbar">
+    <div className="desktop-scroll-region flex-1 flex flex-col min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6 bg-background text-text">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 pb-4 sm:pb-6 border-b border-border/50">
         <div>
@@ -224,17 +241,20 @@ export const AuditScreen: React.FC = () => {
 
       {/* Master Table and Side Inspector */}
       <div className="flex flex-col lg:flex-row gap-6 items-start flex-1 min-h-0">
-        <div className={`flex flex-col gap-4 min-h-0 transition-all duration-200 ${selectedLog ? 'w-full lg:w-[60%]' : 'w-full'}`}>
+        <div className={`flex flex-col gap-4 min-w-0 min-h-0 transition-all duration-200 ${selectedLog ? 'w-full lg:w-[60%]' : 'w-full'}`}>
           <Card className="bg-card border-border border-crisp rounded-xl shadow-2xs flex-1 flex flex-col overflow-hidden min-h-0">
             <div
               tabIndex={0}
               role="region"
               aria-label={language === 'th' ? 'ตารางบันทึกการตรวจสอบความปลอดภัย' : 'Security audit log table'}
-              className="w-full overflow-x-auto overscroll-x-contain rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+              className="desktop-scroll-region scroll-pt-12 w-full overflow-x-auto overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-22rem)] rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta"
             >
-              <table className="w-full text-left text-xs border-collapse min-w-[620px]">
+              <table className="desktop-table-sticky w-full text-left text-xs min-w-[620px]">
+                <caption className="sr-only">
+                  {language === 'th' ? 'บันทึกเหตุการณ์ความปลอดภัยและการทำงานของร้าน' : 'Store security and operational audit trail'}
+                </caption>
                 <thead>
-                  <tr className="border-b border-border text-text/70 bg-card font-semibold">
+                  <tr className="text-text/70 bg-card font-semibold">
                     <th scope="col" className="py-3.5 px-5">{t.audit.timestamp}</th>
                     <th scope="col" className="py-3.5 px-4">{t.audit.action}</th>
                     <th scope="col" className="py-3.5 px-4">{t.audit.user}</th>
@@ -254,14 +274,48 @@ export const AuditScreen: React.FC = () => {
                       </td>
                     </tr>
                   ) : (
-                    filtered.map((log) => {
+                    filtered.map((log, logIndex) => {
                       const isSelected = selectedLog?.id === log.id;
                       return (
                         <tr
                           key={log.id}
+                          id={`audit-row-${logIndex}`}
+                          tabIndex={0}
+                          data-selected={isSelected ? 'true' : undefined}
+                          aria-current={isSelected ? 'true' : undefined}
+                          aria-selected={isSelected}
                           onClick={() => setSelectedLog(log)}
-                          className={`odd:bg-card even:bg-background/30 hover:bg-primary/5 cursor-pointer transition-colors ${
-                            isSelected ? 'bg-primary/10 border-l-4 border-primary font-semibold' : ''
+                          onKeyDown={(e) => {
+                            if (e.target !== e.currentTarget) return;
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setSelectedLog(log);
+                            } else if (e.key === 'ArrowDown') {
+                              e.preventDefault();
+                              const nextIdx = Math.min(logIndex + 1, filtered.length - 1);
+                              if (filtered[nextIdx]) {
+                                if (!isMobileViewport) {
+                                  setSelectedLog(filtered[nextIdx]);
+                                }
+                                document.getElementById(`audit-row-${nextIdx}`)?.focus();
+                              }
+                            } else if (e.key === 'ArrowUp') {
+                              e.preventDefault();
+                              const prevIdx = Math.max(logIndex - 1, 0);
+                              if (filtered[prevIdx]) {
+                                if (!isMobileViewport) {
+                                  setSelectedLog(filtered[prevIdx]);
+                                }
+                                document.getElementById(`audit-row-${prevIdx}`)?.focus();
+                              }
+                            } else if (e.key === 'Escape') {
+                              setSelectedLog(null);
+                            }
+                          }}
+                          className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cta cursor-pointer transition-colors ${
+                            isSelected
+                              ? 'bg-primary/10 font-semibold'
+                              : 'odd:bg-card even:bg-background/30 hover:bg-primary/5'
                           }`}
                         >
                           <td className="py-3 px-5 text-text/70 whitespace-nowrap">
@@ -304,7 +358,7 @@ export const AuditScreen: React.FC = () => {
 
         {/* Selected Log Inspector Panel (Desktop) */}
         {selectedLog && (
-          <div className="hidden lg:flex w-full lg:w-[40%] flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-sm sticky top-4">
+          <div className="hidden lg:flex w-full lg:w-[40%] min-w-0 flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-sm sticky top-4">
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <div className="flex items-center gap-2">
                 <Terminal className="h-4 w-4 text-primary" />
@@ -315,8 +369,9 @@ export const AuditScreen: React.FC = () => {
               <Button
                 variant="ghost"
                 size="sm"
+                aria-label={language === 'th' ? 'ปิดหน้าต่างตรวจสอบบันทึก' : 'Close audit log inspector'}
                 onClick={() => setSelectedLog(null)}
-                className="h-8 px-2 text-brand-text-secondary hover:text-text"
+                className="min-h-[36px] min-w-[36px] px-2 text-brand-text-secondary hover:text-text"
               >
                 ✕
               </Button>
@@ -384,58 +439,56 @@ export const AuditScreen: React.FC = () => {
       </div>
 
       {/* Selected Log Inspector Modal for Mobile */}
-      {selectedLog && (
-        <div className="block lg:hidden">
-          <Modal
-            isOpen={Boolean(selectedLog)}
-            onClose={() => setSelectedLog(null)}
-            title={language === 'th' ? `รายละเอียดเหตุการณ์: ${selectedLog.action}` : `Audit Details: ${selectedLog.action}`}
-            maxWidth="md"
-            footer={
-              <div className="flex justify-end w-full">
-                <Button variant="secondary" size="md" onClick={() => setSelectedLog(null)}>
-                  {language === 'th' ? 'ปิด' : 'Close'}
-                </Button>
-              </div>
-            }
-          >
-            <div className="space-y-3 text-xs">
-              <div className="flex items-center justify-between pb-2 border-b border-border">
-                <span className="text-text/60">{t.audit.severity}:</span>
-                <Badge
-                  variant={
-                    selectedLog.severity === 'critical'
-                      ? 'danger'
-                      : selectedLog.severity === 'warn'
-                      ? 'warning'
-                      : 'neutral'
-                  }
-                  size="sm"
-                >
-                  {selectedLog.severity.toUpperCase()}
-                </Badge>
-              </div>
-              <div className="flex items-center justify-between pb-2 border-b border-border">
-                <span className="text-text/60">{t.audit.user}:</span>
-                <span className="font-semibold text-text">{selectedLog.userName}</span>
-              </div>
-              <div className="flex items-center justify-between pb-2 border-b border-border">
-                <span className="text-text/60">{t.audit.terminal}:</span>
-                <span className="font-mono tabular-nums text-text">{selectedLog.registerId}</span>
-              </div>
-              <div className="flex items-center justify-between pb-2 border-b border-border">
-                <span className="text-text/60">{t.audit.timestamp}:</span>
-                <span className="font-mono tabular-nums text-text">{new Date(selectedLog.timestamp).toLocaleString()}</span>
-              </div>
-              <div className="pt-2">
-                <span className="block font-semibold mb-1 text-text">Payload:</span>
-                <pre className="p-3 rounded-lg bg-background border border-border text-[11px] font-mono tabular-nums text-text overflow-x-auto max-h-56 no-scrollbar">
-                  {JSON.stringify(selectedLog.details, null, 2)}
-                </pre>
-              </div>
+      {selectedLog && isMobileViewport && (
+        <Modal
+          isOpen={Boolean(selectedLog)}
+          onClose={() => setSelectedLog(null)}
+          title={language === 'th' ? `รายละเอียดเหตุการณ์: ${selectedLog.action}` : `Audit Details: ${selectedLog.action}`}
+          maxWidth="md"
+          footer={
+            <div className="flex justify-end w-full">
+              <Button variant="secondary" size="md" onClick={() => setSelectedLog(null)}>
+                {language === 'th' ? 'ปิด' : 'Close'}
+              </Button>
             </div>
-          </Modal>
-        </div>
+          }
+        >
+          <div className="space-y-3 text-xs">
+            <div className="flex items-center justify-between pb-2 border-b border-border">
+              <span className="text-text/60">{t.audit.severity}:</span>
+              <Badge
+                variant={
+                  selectedLog.severity === 'critical'
+                    ? 'danger'
+                    : selectedLog.severity === 'warn'
+                    ? 'warning'
+                    : 'neutral'
+                }
+                size="sm"
+              >
+                {selectedLog.severity.toUpperCase()}
+              </Badge>
+            </div>
+            <div className="flex items-center justify-between pb-2 border-b border-border">
+              <span className="text-text/60">{t.audit.user}:</span>
+              <span className="font-semibold text-text">{selectedLog.userName}</span>
+            </div>
+            <div className="flex items-center justify-between pb-2 border-b border-border">
+              <span className="text-text/60">{t.audit.terminal}:</span>
+              <span className="font-mono tabular-nums text-text">{selectedLog.registerId}</span>
+            </div>
+            <div className="flex items-center justify-between pb-2 border-b border-border">
+              <span className="text-text/60">{t.audit.timestamp}:</span>
+              <span className="font-mono tabular-nums text-text">{new Date(selectedLog.timestamp).toLocaleString()}</span>
+            </div>
+            <div className="pt-2">
+              <span className="block font-semibold mb-1 text-text">Payload:</span>
+              <pre className="p-3 rounded-lg bg-background border border-border text-[11px] font-mono tabular-nums text-text overflow-x-auto max-h-56 desktop-scroll-region">
+                {JSON.stringify(selectedLog.details, null, 2)}
+              </pre>
+            </div>
+          </div>
+        </Modal>
       )}
         </>
       )}
