@@ -170,7 +170,7 @@ test('GlobalErrorRecoveryProvider: mounted production boundary catches descendan
   const originalDescriptors = new Map(globalKeys.map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   const localStore = new MockStorage();
   const sessionStore = new MockStorage();
-  localStore.setItem(AUTH_SESSION_STORAGE_KEY, JSON.stringify({ token: 'test-pos-session-token' }));
+  sessionStore.setItem(AUTH_SESSION_STORAGE_KEY, JSON.stringify({ token: 'test-pos-session-token' }));
 
   let auditPayload: Record<string, any> | null = null;
   let auditAuthorization = '';
