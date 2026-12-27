@@ -238,7 +238,7 @@ export const KitchenDisplayScreen: React.FC = () => {
         {/* Status Segmented Buttons */}
         <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-card rounded-xl border border-border">
           {[
-            { id: 'active', label: language === 'th' ? 'ออเดอร์ในครัว' : 'Active Kitchen', count: activeTickets.length },
+            { id: 'active', label: language === 'th' ? 'ออเดอร์ในครัว' : 'Active Kitchen', count: orders.filter((o) => (kdsStates[o.id]?.status || 'pending') !== 'served').length },
             { id: 'preparing', label: language === 'th' ? 'กำลังปรุง' : 'Cooking', count: orders.filter((o) => kdsStates[o.id]?.status === 'preparing').length },
             { id: 'ready', label: language === 'th' ? 'พร้อมเสิร์ฟ' : 'Ready', count: orders.filter((o) => kdsStates[o.id]?.status === 'ready').length },
             { id: 'all', label: language === 'th' ? 'ทั้งหมด' : 'All Tickets', count: orders.length },
@@ -355,7 +355,7 @@ export const KitchenDisplayScreen: React.FC = () => {
 
                   {/* Elapsed Timer Counter */}
                   <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-background border border-border font-mono tabular-nums font-bold text-xs shadow-2xs">
-                    <Timer className="h-3.5 w-3.5 text-amber-500 animate-spin" />
+                    <Timer className="h-3.5 w-3.5 text-amber-500 shrink-0" aria-hidden="true" />
                     <span>{formatElapsed(ticket.createdAt)}</span>
                   </div>
                 </div>

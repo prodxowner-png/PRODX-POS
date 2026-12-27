@@ -4,7 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f7f1e8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=K2D:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -131,16 +133,25 @@
             isDark = true;
           } else if (savedMode === 'light') {
             isDark = false;
-          } else if (savedMode === 'system') {
-            isDark = systemDark;
           } else {
-            isDark = preset.isDark;
+            // Default theme mode in ConfigPersistenceManager is 'system'
+            isDark = systemDark;
           }
 
-          var customAccent =
+          var rawCustomAccent =
             (persistedConfig && persistedConfig.branding && persistedConfig.branding.customAccentColor) ||
             localStorage.getItem('prodx_custom_accent_color');
+          var customAccent =
+            typeof rawCustomAccent === 'string' && /^#[0-9A-Fa-f]{6}$/.test(rawCustomAccent.trim())
+              ? rawCustomAccent.trim()
+              : null;
           var root = document.documentElement;
+          var savedLang = localStorage.getItem('prodx_pos_language');
+          if (savedLang === 'th' || savedLang === 'en' || savedLang === 'zh' || savedLang === 'ja') {
+            root.lang = savedLang;
+          } else {
+            root.lang = 'th';
+          }
 
           var bgColor = preset.background;
           var cardColor = preset.card;
@@ -230,6 +241,16 @@
             root.classList.add('dark');
           } else {
             root.classList.remove('dark');
+          }
+          root.dataset.theme = isDark ? 'dark' : 'light';
+
+          var colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+          if (colorSchemeMeta) {
+            colorSchemeMeta.setAttribute('content', savedMode === 'dark' || savedMode === 'light' ? savedMode : 'light dark');
+          }
+          var themeColorMeta = document.querySelector('meta[name="theme-color"]');
+          if (themeColorMeta) {
+            themeColorMeta.setAttribute('content', bgColor);
           }
         } catch (e) {}
       })();

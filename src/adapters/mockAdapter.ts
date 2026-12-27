@@ -602,8 +602,8 @@ class MockPosState {
   }
 
   async resetAllData(): Promise<void> {
-    this.products = JSON.parse(JSON.stringify(SEED_PRODUCTS));
-    this.categories = JSON.parse(JSON.stringify(SEED_CATEGORIES));
+    this.products = structuredClone(SEED_PRODUCTS);
+    this.categories = structuredClone(SEED_CATEGORIES);
     this.inventoryLedger = [];
     this.orders = [];
     this.shifts = [];

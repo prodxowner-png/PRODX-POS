@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import {
   isHapticSupported,
   isHapticEnabled,
@@ -71,19 +71,22 @@ export const HapticProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return triggerHaptic(type);
   }, []);
 
+  const contextValue = useMemo<HapticContextType>(
+    () => ({
+      isSupported: supported,
+      hapticEnabled: enabled,
+      setHapticEnabled: handleSetEnabled,
+      intensity,
+      setIntensity: handleSetIntensity,
+      trigger,
+      haptic,
+      lastTriggered,
+    }),
+    [supported, enabled, handleSetEnabled, intensity, handleSetIntensity, trigger, lastTriggered]
+  );
+
   return (
-    <HapticContext.Provider
-      value={{
-        isSupported: supported,
-        hapticEnabled: enabled,
-        setHapticEnabled: handleSetEnabled,
-        intensity,
-        setIntensity: handleSetIntensity,
-        trigger,
-        haptic,
-        lastTriggered,
-      }}
-    >
+    <HapticContext.Provider value={contextValue}>
       {children}
     </HapticContext.Provider>
   );

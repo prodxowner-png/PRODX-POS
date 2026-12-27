@@ -12,7 +12,6 @@ import { Button } from '../../components/common/Button';
 import { Modal } from '../../components/common/Modal';
 import { ShiftPaymentBreakdownModal } from './ShiftPaymentBreakdownModal';
 import { createOrderReadApi } from '../../adapters/orderReadApiFactory';
-import { jsPDF } from 'jspdf';
 import {
   Banknote,
   PlusCircle,
@@ -41,6 +40,7 @@ export const ShiftScreen: React.FC = () => {
   const [isCloseShiftModal, setIsCloseShiftModal] = useState(false);
   const [isMovementModal, setIsMovementModal] = useState(false);
   const [isBreakdownModalOpen, setIsBreakdownModalOpen] = useState(false);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
 
   // Form states
   const [openingFloatDollars, setOpeningFloatDollars] = useState('200.00');
@@ -81,10 +81,12 @@ export const ShiftScreen: React.FC = () => {
 
   if (!session) return null;
 
-  const generateHandoverPDF = (shift: Shift) => {
-    if (!shift) return;
+  const generateHandoverPDF = async (shift: Shift) => {
+    if (!shift || isExportingPdf) return;
 
+    setIsExportingPdf(true);
     try {
+      const { jsPDF } = await import('jspdf');
       const doc = new jsPDF();
       
       // Brand Colors (Modern SaaS Blue #2563EB)
@@ -309,6 +311,8 @@ export const ShiftScreen: React.FC = () => {
         message: err?.message || 'Error occurred during shift report generation.',
         type: 'error',
       });
+    } finally {
+      setIsExportingPdf(false);
     }
   };
 
@@ -437,7 +441,9 @@ export const ShiftScreen: React.FC = () => {
               <Button
                 variant="secondary"
                 size="md"
-                onClick={() => generateHandoverPDF(currentShift)}
+                isLoading={isExportingPdf}
+                disabled={isExportingPdf}
+                onClick={() => void generateHandoverPDF(currentShift)}
                 leftIcon={<FileDown className="h-4 w-4 text-primary shrink-0" />}
                 className="w-full sm:w-auto justify-center whitespace-nowrap min-h-[44px] px-2.5 sm:px-4 text-xs sm:text-sm"
               >

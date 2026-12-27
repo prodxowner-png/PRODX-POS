@@ -62,6 +62,10 @@ export const OperatorPinPad: React.FC<OperatorPinPadProps> = ({
         return;
       }
 
+      if (e.isComposing || e.keyCode === 229) {
+        return;
+      }
+
       if (e.key >= '0' && e.key <= '9') {
         e.preventDefault();
         playClick();

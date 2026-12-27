@@ -44,14 +44,19 @@ export const DevPerformanceOverlay: React.FC = () => {
   const [copied, setCopied] = useState(false);
   const [isThemeModalOpen, setIsThemeModalOpen] = useState(false);
 
-  // Subscribe to real-time performance tracker updates
+  // Subscribe to real-time performance tracker updates ONLY while the overlay is open
   const [, setTick] = useState(0);
   useEffect(() => {
+    if (!isOpen) return;
+    devPerformanceTracker.startMonitoring();
     const unsubscribe = devPerformanceTracker.subscribe(() => {
       setTick((prev) => prev + 1);
     });
-    return unsubscribe;
-  }, []);
+    return () => {
+      unsubscribe();
+      devPerformanceTracker.stopMonitoring();
+    };
+  }, [isOpen]);
 
   // Global Keyboard Shortcut: Ctrl + Shift + D / Cmd + Shift + D / Shift + Alt + D
   useEffect(() => {
@@ -78,6 +83,10 @@ export const DevPerformanceOverlay: React.FC = () => {
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [isOpen, position]);
+
+  if (!isOpen) {
+    return null;
+  }
 
   const fpsData = devPerformanceTracker.getFpsData();
   const dbData = devPerformanceTracker.getDbData();

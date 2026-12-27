@@ -37,22 +37,41 @@ export const CartLineItem = React.memo<CartLineItemProps>(({
   const hasDiscount = item.discountBps > 0;
   const hasPriceOrDiscountApplied = hasPriceChange || hasDiscount;
 
-  // Swipe-to-delete touch gesture state
+  // Swipe-to-delete touch gesture state (axis-locked to prevent accidental delete during vertical scroll)
   const [offsetX, setOffsetX] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
   const [touchStartX, setTouchStartX] = useState(0);
+  const [touchStartY, setTouchStartY] = useState(0);
+  const [swipeLocked, setSwipeLocked] = useState<'none' | 'horizontal' | 'vertical'>('none');
 
   const handleTouchStart = (e: React.TouchEvent) => {
     setTouchStartX(e.touches[0].clientX);
+    setTouchStartY(e.touches[0].clientY);
+    setSwipeLocked('none');
     setIsSwiping(true);
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
     if (!isSwiping) return;
-    const currentX = e.touches[0].clientX;
-    const diff = currentX - touchStartX;
-    if (diff < 0) {
-      setOffsetX(Math.max(-110, diff));
+    const dx = e.touches[0].clientX - touchStartX;
+    const dy = e.touches[0].clientY - touchStartY;
+
+    if (swipeLocked === 'none') {
+      if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) {
+        setSwipeLocked('vertical');
+        return;
+      }
+      if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        setSwipeLocked('horizontal');
+      } else {
+        return;
+      }
+    }
+
+    if (swipeLocked === 'vertical') return;
+
+    if (dx < 0) {
+      setOffsetX(Math.max(-110, dx));
     } else {
       setOffsetX(0);
     }
@@ -60,7 +79,8 @@ export const CartLineItem = React.memo<CartLineItemProps>(({
 
   const handleTouchEnd = () => {
     setIsSwiping(false);
-    if (offsetX < -70) {
+    setSwipeLocked('none');
+    if (offsetX < -92) {
       triggerHaptic('medium');
       onRemove(item.lineId);
     } else {
@@ -174,7 +194,7 @@ export const CartLineItem = React.memo<CartLineItemProps>(({
                   e.stopPropagation();
                   setNumpadMode('price');
                 }}
-                className={`min-h-[32px] text-[11px] font-mono tabular-nums flex items-center gap-1 transition-colors cursor-pointer rounded px-1.5 -ml-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
+                className={`min-h-[44px] text-xs font-mono tabular-nums flex items-center gap-1 transition-colors cursor-pointer rounded px-2 -ml-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                   hasPriceChange
                     ? 'text-primary font-bold bg-primary/10 hover:bg-primary/20'
                     : 'text-text/70 hover:text-primary'
@@ -248,7 +268,7 @@ export const CartLineItem = React.memo<CartLineItemProps>(({
                 triggerHaptic('tap');
                 onRequestDiscount();
               }}
-              className={`min-h-[40px] flex items-center gap-1.5 text-xs px-3 py-1.5 theme-btn-radius active-scale border-crisp border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
+              className={`min-h-[44px] flex items-center gap-1.5 text-xs px-3 py-1.5 theme-btn-radius active-scale border-crisp border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                 item.discountBps > 0
                   ? 'border-primary bg-primary text-primary-foreground font-bold shadow-xs'
                   : 'border-border bg-transparent text-text/70 hover:text-text hover:border-primary/50'
@@ -287,7 +307,8 @@ export const CartLineItem = React.memo<CartLineItemProps>(({
                 triggerHaptic('tap');
                 setNumpadMode('quantity');
               }}
-              className="min-h-[44px] min-w-[36px] h-11 px-2 flex items-center justify-center font-mono text-sm font-bold text-text hover:bg-background theme-btn-radius active-scale transition-colors cursor-pointer"
+              className="min-h-[44px] min-w-[44px] h-11 px-2 flex items-center justify-center font-mono text-sm font-bold text-text hover:bg-background theme-btn-radius active-scale transition-colors cursor-pointer"
+              aria-label={language === 'th' ? `แก้ไขจำนวน (${item.quantity})` : `Edit quantity (${item.quantity})`}
             >
               {item.quantity}
             </button>

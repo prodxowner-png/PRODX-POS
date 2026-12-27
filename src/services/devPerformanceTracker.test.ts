@@ -12,6 +12,7 @@ test('performance tracker can be imported without browser globals', async () => 
     const module = await import('./devPerformanceTracker.ts');
     assert.ok(module.devPerformanceTracker);
     assert.equal(module.devPerformanceTracker.getFpsData().currentFps, 60);
+    assert.equal(typeof module.devPerformanceTracker.stopMonitoring, 'function');
   } finally {
     if (originalWindow !== undefined) {
       Object.defineProperty(globalThis, 'window', {

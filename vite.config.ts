@@ -2,7 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import fs from 'fs';
-import { defineConfig, splitVendorChunkPlugin } from 'vite';
+import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import compression from 'vite-plugin-compression';
 import { visualizer } from 'rollup-plugin-visualizer';
@@ -11,10 +11,10 @@ export default defineConfig(() => {
   const diagnosticsDir = path.resolve(process.cwd(), '.private-build/diagnostics');
   fs.mkdirSync(diagnosticsDir, { recursive: true });
   return {
+    cacheDir: 'node_modules/.vite',
     plugins: [
-      react(), 
+      react(),
       tailwindcss(),
-      splitVendorChunkPlugin(),
       visualizer({
         filename: '.private-build/diagnostics/stats.html',
         open: false,
@@ -136,37 +136,57 @@ export default defineConfig(() => {
       },
       VitePWA({
         registerType: 'prompt',
-        includeAssets: ['favicon.svg', 'prodx-logo.svg', 'prodx-pos-logo.svg', 'prodx-pos-receipt-logo.svg'],
+        includeAssets: [
+          'favicon.svg',
+          'apple-touch-icon.png',
+          'pwa-192x192.png',
+          'pwa-512x512.png',
+          'prodx-logo.svg',
+          'prodx-pos-logo.svg',
+          'prodx-pos-receipt-logo.svg',
+        ],
         manifest: {
           id: '/',
           name: 'PRODX POS',
           short_name: 'PRODXPOS',
           description: 'Premium Point of Sale system with complete offline resilience.',
-          theme_color: '#FF6A00',
-          background_color: '#0B0D11',
+          theme_color: '#183d32',
+          background_color: '#f7f1e8',
           display: 'standalone',
           start_url: '/',
           scope: '/',
           icons: [
             {
-              src: '/favicon.svg',
-              sizes: '192x192 512x512',
-              type: 'image/svg+xml',
+              src: '/pwa-192x192.png',
+              sizes: '192x192',
+              type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/favicon.svg',
-              sizes: '192x192 512x512',
-              type: 'image/svg+xml',
+              src: '/pwa-512x512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any',
+            },
+            {
+              src: '/pwa-512x512.png',
+              sizes: '512x512',
+              type: 'image/png',
               purpose: 'maskable',
-            }
+            },
+            {
+              src: '/favicon.svg',
+              sizes: 'any',
+              type: 'image/svg+xml',
+              purpose: 'any',
+            },
           ],
         },
         workbox: {
-          maximumFileSizeToCacheInBytes: 10000000,
+          maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
           skipWaiting: false,
           clientsClaim: false,
-          navigateFallbackDenylist: [/^\/$/],
+          navigateFallbackDenylist: [/^\/api\//, /^\/healthz$/],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,json}'],
           runtimeCaching: [
             {
@@ -247,10 +267,9 @@ export default defineConfig(() => {
       cssMinify: true,
       cssCodeSplit: true,
       sourcemap: false,
-      chunkSizeWarningLimit: 1200,
+      chunkSizeWarningLimit: 750,
       reportCompressedSize: false,
       emptyOutDir: true,
-      cacheDir: 'node_modules/.vite',
       rollupOptions: {
         output: {
           manualChunks(id) {
@@ -259,10 +278,13 @@ export default defineConfig(() => {
             if (!id.includes('node_modules')) return;
             if (/(?:^|[\\/])node_modules[\\/](?:react|react-dom|scheduler)[\\/]/.test(id)) return 'vendor-react';
             if (/(?:^|[\\/])node_modules[\\/]lucide-react[\\/]/.test(id)) return 'vendor-icons';
+            if (/(?:^|[\\/])node_modules[\\/](?:i18next|react-i18next)[\\/]/.test(id)) return 'vendor-i18n';
+            if (/(?:^|[\\/])node_modules[\\/](?:motion|motion-dom|motion-utils|framer-motion)[\\/]/.test(id)) return 'vendor-motion';
+            if (/(?:^|[\\/])node_modules[\\/](?:recharts|d3-[^\\/]+|victory-vendor)[\\/]/.test(id)) return 'vendor-charts';
+            if (/(?:^|[\\/])node_modules[\\/]@dnd-kit[\\/][^\\/]+(?:[\\/]|$)/.test(id)) return 'vendor-dnd';
             if (/(?:^|[\\/])node_modules[\\/](?:firebase|@firebase[\\/][^\\/]+|@supabase[\\/][^\\/]+)(?:[\\/]|$)/.test(id)) return 'vendor-firebase';
-            if (/(?:^|[\\/])node_modules[\\/](?:framer-motion|motion|recharts|d3-[^\\/]+)[\\/]/.test(id)) return 'vendor-ui-extra';
-            if (/(?:^|[\\/])node_modules[\\/](?:jspdf|html2canvas|@dnd-kit[\\/][^\\/]+|i18next|react-i18next)[\\/]/.test(id)) return 'vendor-utils';
-            // Let Rollup place all remaining dependencies automatically to avoid a catch-all chunk cycle.
+            // Leave on-demand heavy libraries (e.g. jspdf, @yudiel/react-qr-scanner) to Rollup
+            // dynamic splitting so they are never downloaded on the initial POS boot path.
             return;
           },
         },

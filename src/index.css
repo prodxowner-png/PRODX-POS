@@ -851,29 +851,28 @@
 }
 
 /* ========================================================================= */
-/* QR Scanner (html5-qrcode) UI Overrides                                    */
+/* Global Reduced Motion Accessibility Guard (WCAG 2.3.3)                    */
 /* ========================================================================= */
-#qr-reader {
-  border: none !important;
-  background: transparent !important;
-}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 
-#qr-reader__dashboard,
-#qr-reader__header_message,
-#qr-reader__status_span,
-#qr-reader img[alt="Camera"],
-#qr-reader button {
-  display: none !important;
-}
+  .shimmer-bg,
+  .animate-shimmer-slide,
+  .animate-topology-flow,
+  .animate-card-entrance,
+  .animate-state-pop {
+    animation: none !important;
+  }
 
-#qr-reader video {
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
-  border-radius: 1rem !important;
+  .active-scale:active,
+  .active-scale-sm:active {
+    transform: none !important;
+  }
 }
-
-#qr-reader__scan_region {
-  min-height: auto !important;
-}
-

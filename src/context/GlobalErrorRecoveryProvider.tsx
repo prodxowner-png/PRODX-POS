@@ -12,6 +12,7 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useMemo,
   useRef,
   ReactNode,
   Component,
@@ -373,7 +374,15 @@ export const GlobalErrorRecoveryProvider: React.FC<{ children: ReactNode }> = ({
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const isRecoveringRef = useRef(isRecovering);
-  isRecoveringRef.current = isRecovering;
+  const activeFailuresRef = useRef(activeFailures);
+
+  useEffect(() => {
+    isRecoveringRef.current = isRecovering;
+  }, [isRecovering]);
+
+  useEffect(() => {
+    activeFailuresRef.current = activeFailures;
+  }, [activeFailures]);
 
   // Persist audit history
   const logRecoveryAction = useCallback((entry: Omit<RecoveryLogEntry, 'id' | 'timestamp'>) => {
@@ -431,9 +440,10 @@ export const GlobalErrorRecoveryProvider: React.FC<{ children: ReactNode }> = ({
     const startTime = performance.now();
     setIsRecovering(true);
 
+    const currentFailures = activeFailuresRef.current;
     const targetFailure = failureId
-      ? activeFailures.find((f) => f.id === failureId)
-      : activeFailures[0];
+      ? currentFailures.find((f) => f.id === failureId)
+      : currentFailures[0];
 
     if (!targetFailure) {
       setIsRecovering(false);
@@ -452,12 +462,10 @@ export const GlobalErrorRecoveryProvider: React.FC<{ children: ReactNode }> = ({
       switch (targetFailure.type) {
         case 'API_TIMEOUT': {
           // Ping the server health endpoint with 2.5s timeout
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 2500);
-
           try {
-            const healthRes = await fetch('/api/v1/infrastructure/health', { signal: controller.signal });
-            clearTimeout(timeoutId);
+            const healthRes = await fetch('/api/v1/infrastructure/health', {
+              signal: AbortSignal.timeout(2500),
+            });
             if (healthRes.ok) {
               recoverySuccess = true;
               resolutionMessage = 'API connection re-established. Server health ping responded in < 2.5s.';
@@ -467,7 +475,6 @@ export const GlobalErrorRecoveryProvider: React.FC<{ children: ReactNode }> = ({
               resolutionMessage = 'Server busy. Switched core loop to autonomous offline buffer mode without blocking cashier.';
             }
           } catch {
-            clearTimeout(timeoutId);
             // Server completely unreachable: enable offline fallback
             recoverySuccess = true;
             resolutionMessage = 'Network gateway unreachable. Engaged offline queue fallback mode (Zero transaction loss).';
@@ -577,7 +584,7 @@ export const GlobalErrorRecoveryProvider: React.FC<{ children: ReactNode }> = ({
 
     setIsRecovering(false);
     return recoverySuccess;
-  }, [activeFailures, logRecoveryAction, sanitizeAndRestoreState]);
+  }, [logRecoveryAction, sanitizeAndRestoreState]);
 
   // Report critical failure entry point
   const reportCriticalFailure = useCallback(
@@ -623,7 +630,7 @@ export const GlobalErrorRecoveryProvider: React.FC<{ children: ReactNode }> = ({
       void (async () => {
         try {
           if (typeof window === 'undefined') return;
-          const rawSession = window.localStorage.getItem(AUTH_SESSION_STORAGE_KEY);
+          const rawSession = window.sessionStorage.getItem(AUTH_SESSION_STORAGE_KEY);
           const session = rawSession ? JSON.parse(rawSession) as { token?: unknown } : null;
           const token = typeof session?.token === 'string' ? session.token.trim() : '';
           if (!token) return; // Unauthenticated startup failures remain local-only.
@@ -784,15 +791,23 @@ export const GlobalErrorRecoveryProvider: React.FC<{ children: ReactNode }> = ({
     };
   }, [reportCriticalFailure]);
 
-  // Countdown timer ticker for pending failures
+  const hasPendingCountdown = activeFailures.some(
+    (f) => f.status === 'pending' && f.countdownSeconds !== null && f.countdownSeconds > 0
+  );
+
+  // Countdown timer ticker for pending failures — only active while a pending countdown exists
   useEffect(() => {
+    if (!hasPendingCountdown) return;
+
     const interval = setInterval(() => {
       setActiveFailures((prev) => {
         let shouldTriggerAutoRecovery = false;
         let targetIdToTrigger: string | undefined = undefined;
+        let changed = false;
 
         const updated = prev.map((f) => {
           if (f.status === 'pending' && f.countdownSeconds !== null && f.countdownSeconds > 0) {
+            changed = true;
             const nextCount = Math.max(0, Number((f.countdownSeconds - 1).toFixed(0)));
             if (nextCount === 0 && !isRecoveringRef.current) {
               shouldTriggerAutoRecovery = true;
@@ -809,31 +824,48 @@ export const GlobalErrorRecoveryProvider: React.FC<{ children: ReactNode }> = ({
           }, 0);
         }
 
-        return updated;
+        return changed ? updated : prev;
       });
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [attemptAutoRecovery]);
+  }, [hasPendingCountdown, attemptAutoRecovery]);
 
   const currentFailure = activeFailures.length > 0 ? activeFailures[0] : null;
 
-  const contextValue: GlobalErrorRecoveryContextType = {
-    activeFailures,
-    currentFailure,
-    recoveryHistory,
-    isRecovering,
-    reportCriticalFailure,
-    attemptAutoRecovery,
-    abortAutoRecovery,
-    dismissFailure,
-    clearAllFailures,
-    sanitizeAndRestoreState,
-    simulateFailure,
-    isOverlayOpen,
-    setIsOverlayOpen,
-    reloadPreservingTransactionData,
-  };
+  const contextValue = useMemo<GlobalErrorRecoveryContextType>(
+    () => ({
+      activeFailures,
+      currentFailure,
+      recoveryHistory,
+      isRecovering,
+      reportCriticalFailure,
+      attemptAutoRecovery,
+      abortAutoRecovery,
+      dismissFailure,
+      clearAllFailures,
+      sanitizeAndRestoreState,
+      simulateFailure,
+      isOverlayOpen,
+      setIsOverlayOpen,
+      reloadPreservingTransactionData,
+    }),
+    [
+      activeFailures,
+      currentFailure,
+      recoveryHistory,
+      isRecovering,
+      reportCriticalFailure,
+      attemptAutoRecovery,
+      abortAutoRecovery,
+      dismissFailure,
+      clearAllFailures,
+      sanitizeAndRestoreState,
+      simulateFailure,
+      isOverlayOpen,
+      reloadPreservingTransactionData,
+    ]
+  );
 
   const handleCrashBoundaryCatch = useCallback(
     (error: Error, info: ErrorInfo) => {

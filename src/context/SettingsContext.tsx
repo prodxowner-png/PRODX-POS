@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import ConfigPersistenceManager, { AppConfiguration } from '../services/configPersistenceManager';
 
 interface SettingsContextType {
@@ -10,17 +10,17 @@ interface SettingsContextType {
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
 
 export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [config, setConfig] = useState<AppConfiguration>(ConfigPersistenceManager.getConfig());
+  const [config, setConfig] = useState<AppConfiguration>(() => ConfigPersistenceManager.getConfig());
 
-  const updateConfig = (updates: Partial<AppConfiguration>) => {
+  const updateConfig = useCallback((updates: Partial<AppConfiguration>) => {
     const newConfig = ConfigPersistenceManager.updateConfig(updates);
     setConfig(newConfig);
-  };
+  }, []);
 
-  const resetConfig = () => {
+  const resetConfig = useCallback(() => {
     ConfigPersistenceManager.resetToDefaults();
     setConfig(ConfigPersistenceManager.getConfig());
-  };
+  }, []);
 
   useEffect(() => {
     const handleStorage = (e: StorageEvent) => {
@@ -32,8 +32,13 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
+  const contextValue = useMemo<SettingsContextType>(
+    () => ({ config, updateConfig, resetConfig }),
+    [config, updateConfig, resetConfig]
+  );
+
   return (
-    <SettingsContext.Provider value={{ config, updateConfig, resetConfig }}>
+    <SettingsContext.Provider value={contextValue}>
       {children}
     </SettingsContext.Provider>
   );

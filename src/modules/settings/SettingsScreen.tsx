@@ -37,7 +37,7 @@ import {
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 import { useBreadcrumb, BreadcrumbLevel } from '../../context/BreadcrumbContext';
-import { useOffline } from '../../context/OfflineContext';
+import { useOfflineStatus } from '../../context/OfflineContext';
 import { useToast } from '../../context/ToastContext';
 import { useTheme } from '../../context/ThemeContext';
 import { Badge } from '../../components/common/Badge';
@@ -291,7 +291,7 @@ export const SettingsScreen: React.FC = () => {
   const { language } = useLanguage();
   const { session, updateStoreProfile, staffUsers, rolePermissions } = useAuth();
   const { isAdmin, canAccessSettingsTab } = useRbac();
-  const { isOnline, outbox } = useOffline();
+  const { isOnline, outbox } = useOfflineStatus();
   const { addToast } = useToast();
   const { setSubLevels } = useBreadcrumb();
   const {
@@ -385,19 +385,19 @@ export const SettingsScreen: React.FC = () => {
         window.localStorage.removeItem('prodx_pos_theme_preset');
         window.localStorage.removeItem('prodx_custom_accent_color');
 
-        const configStr = window.localStorage.getItem('PRODX_STORE_CONFIG_STATE');
+        const configStr = window.localStorage.getItem('prodx_enterprise_config_v1');
         if (configStr) {
           try {
             const config = JSON.parse(configStr);
             if (config.theme) {
-              config.theme.presetId = 'enterprise_obsidian';
+              config.theme.presetId = 'prodx_signature';
               config.theme.mode = 'system';
             }
             if (config.branding) {
               config.branding.customAccentColor = null;
               config.branding.customLogo = null;
             }
-            window.localStorage.setItem('PRODX_STORE_CONFIG_STATE', JSON.stringify(config));
+            window.localStorage.setItem('prodx_enterprise_config_v1', JSON.stringify(config));
           } catch {
             // ignore
           }
@@ -1099,7 +1099,7 @@ export const SettingsScreen: React.FC = () => {
     <div
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="flex-1 flex flex-col min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 lg:p-8 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:pb-28 space-y-5 sm:space-y-6 bg-background text-text no-scrollbar select-none"
+      className="flex-1 flex flex-col min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 lg:p-8 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:pb-28 space-y-5 sm:space-y-6 bg-background text-text no-scrollbar"
     >
       {/* Automated Daily Settings Export Reminder Banner */}
       {showDailyExportBanner && (
@@ -1377,7 +1377,7 @@ export const SettingsScreen: React.FC = () => {
           >
             <Activity className="h-3.5 w-3.5 animate-pulse" />
             <span className="hidden sm:inline">{language === 'th' ? 'วินิจฉัยระบบ' : 'Diagnostics'}</span>
-            <span className="px-1.5 py-0.5 rounded bg-primary text-white text-[10px] font-mono tabular-nums font-bold">
+            <span className="px-1.5 py-0.5 rounded bg-primary text-primary-foreground text-[10px] font-mono tabular-nums font-bold">
               {isOnline ? 'HEALTH' : `${outbox.length} QUEUED`}
             </span>
           </button>
@@ -1544,7 +1544,7 @@ export const SettingsScreen: React.FC = () => {
         </aside>
 
         {/* Right Column: Active Workspace Panel */}
-        <main
+        <div
           role="tabpanel"
           id={`settings-tabpanel-${activeTab}`}
           aria-labelledby={`settings-tab-${activeTab}`}
@@ -1670,7 +1670,7 @@ export const SettingsScreen: React.FC = () => {
               </div>
             )}
           </div>
-        </main>
+        </div>
       </div>
 
       {/* Floating Sticky Action Bar for Dirty States */}

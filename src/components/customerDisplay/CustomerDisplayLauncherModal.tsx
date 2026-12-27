@@ -26,11 +26,11 @@ export const CustomerDisplayLauncherModal: React.FC<CustomerDisplayLauncherModal
   const { addToast } = useToast();
 
   const handleOpenDualWindow = () => {
-    const url = `${window.location.origin}${window.location.pathname}?view=customer-display`;
+    const url = `${window.location.origin}${window.location.pathname}?mode=customer_display`;
     const newWindow = window.open(
       url,
       'ProdxCustomerDisplay',
-      'width=1080,height=720,menubar=no,toolbar=no,location=no,status=no'
+      'width=1080,height=720,menubar=no,toolbar=no,location=no,status=no,noopener,noreferrer'
     );
 
     if (newWindow) {

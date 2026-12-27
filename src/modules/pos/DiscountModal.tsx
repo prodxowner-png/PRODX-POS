@@ -422,7 +422,11 @@ export const DiscountModal: React.FC<DiscountModalProps> = ({
                 else setFixedInput(e.target.value);
               }}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') handleApply();
+                if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleApply();
+                }
               }}
               className={`w-full min-h-[46px] text-base font-mono font-bold tabular-nums bg-card border border-border rounded-xl px-3.5 py-2 text-text focus:outline-none focus:ring-2 focus:ring-primary shadow-2xs transition-colors ${
                 mode === 'fixed' ? 'pl-9 pr-12' : 'pr-16 pl-3.5'

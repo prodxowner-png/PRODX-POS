@@ -2,7 +2,7 @@
  * PRODX POS - Persistent & Transient Toast Notification System
  */
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import {
   toastNotificationService,
   ToastItem,
@@ -45,8 +45,13 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     toastNotificationService.clearAll();
   }, []);
 
+  const contextValue = useMemo<ToastContextType>(
+    () => ({ toasts, addToast, removeToast, clearToasts }),
+    [toasts, addToast, removeToast, clearToasts]
+  );
+
   return (
-    <ToastContext.Provider value={{ toasts, addToast, removeToast, clearToasts }}>
+    <ToastContext.Provider value={contextValue}>
       {children}
     </ToastContext.Provider>
   );

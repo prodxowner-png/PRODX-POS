@@ -78,8 +78,8 @@ export const MomInsightsModal: React.FC<MomInsightsModalProps> = ({
       id="mom-insights-modal"
     >
       <div className="space-y-5">
-        {/* 1. Simulation / Scenario Switcher for Store Managers */}
-        {onSimulate && (
+        {/* 1. Simulation / Scenario Switcher (DEV only — never mutate production sales chart) */}
+        {import.meta.env.DEV && onSimulate && (
           <div className="flex items-center justify-between p-2.5 rounded-xl bg-background border border-border flex-wrap gap-2 text-xs">
             <span className="text-text/70 font-medium flex items-center gap-1.5">
               <Zap className="h-3.5 w-3.5 text-primary" />

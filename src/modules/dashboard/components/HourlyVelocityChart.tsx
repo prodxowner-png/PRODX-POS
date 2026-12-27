@@ -501,11 +501,18 @@ export const HourlyVelocityChart: React.FC<HourlyVelocityChartProps> = ({
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="w-3 h-0.5 border-b-2 border-dashed border-brand-text-accent" />
+                  <span
+                    className="w-3 h-0.5 border-b-2 border-dashed"
+                    style={{ borderColor: 'var(--chart-purple, #8B5CF6)' }}
+                    aria-hidden="true"
+                  />
                   <span className="font-medium text-text/70">
                     {momMetrics.priorMonthName}:
                   </span>
-                  <span className="font-mono font-semibold text-brand-text-accent">
+                  <span
+                    className="font-mono font-semibold"
+                    style={{ color: 'var(--chart-purple, #8B5CF6)' }}
+                  >
                     {currencySymbol}{momMetrics.priorMonthSales.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                   </span>
                 </div>
@@ -556,7 +563,20 @@ export const HourlyVelocityChart: React.FC<HourlyVelocityChartProps> = ({
                 : 'There is not enough server-confirmed prior-month sales data for comparison.'}
             </div>
           ) : (
-          <div id="recharts-shift-line-chart-wrapper" className="w-full h-[260px] select-none">
+          <div
+            id="recharts-shift-line-chart-wrapper"
+            role="img"
+            aria-label={
+              chartViewMode === 'hourly'
+                ? (language === 'th'
+                    ? `กราฟยอดขายรายชั่วโมง รวม ${totalShiftOrders} ออเดอร์`
+                    : `Hourly sales velocity chart across ${totalShiftOrders} confirmed orders`)
+                : (language === 'th'
+                    ? `กราฟเปรียบเทียบยอดขาย ${momMetrics.currentMonthName} กับ ${momMetrics.priorMonthName} (${momVarianceLabel})`
+                    : `Month-over-month sales comparison for ${momMetrics.currentMonthName} vs ${momMetrics.priorMonthName} (${momVarianceLabel})`)
+            }
+            className="w-full h-[260px] select-none"
+          >
             <ResponsiveContainer width="100%" height="100%">
               {chartViewMode === 'hourly' ? (
                 /* --- Hourly Shift View --- */

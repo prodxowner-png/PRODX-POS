@@ -313,11 +313,35 @@ export function createKeyboardWedgeScanner(
       return;
     }
 
+    const target = event.target as HTMLElement | null;
+
+    // Never intercept IME composition, password inputs, textareas, or explicitly ignored fields
+    if (
+      event.isComposing ||
+      event.keyCode === 229 ||
+      (target instanceof HTMLInputElement && target.type === 'password') ||
+      target instanceof HTMLTextAreaElement ||
+      Boolean(target?.closest?.('[data-scanner-ignore="true"]'))
+    ) {
+      buffer = [];
+      isBurstInProgress = false;
+      return;
+    }
+
+    // Never hijack keystrokes while a modal dialog (LockScreen, Payment, SupervisorAuth, etc.) is open
+    const hasBlockingModal =
+      typeof document !== 'undefined' &&
+      Boolean(document.querySelector('[role="dialog"][aria-modal="true"], dialog[open]'));
+    if (hasBlockingModal && !target?.closest?.('[data-scanner-allow="true"]')) {
+      buffer = [];
+      isBurstInProgress = false;
+      return;
+    }
+
     const now = performance.now();
     const timeSinceLastKey = now - lastKeyTime;
     lastKeyTime = now;
 
-    const target = event.target as HTMLElement | null;
     const isInputFocused =
       target &&
       (target.tagName === 'INPUT' ||
@@ -325,7 +349,9 @@ export function createKeyboardWedgeScanner(
         target.tagName === 'SELECT' ||
         target.isContentEditable);
 
-    const isTerminator = config.terminatorKeys.includes(event.key);
+    // Avoid treating Tab as a barcode terminator when navigating form inputs
+    const isTerminator =
+      config.terminatorKeys.includes(event.key) && !(isInputFocused && event.key === 'Tab');
 
     if (isTerminator) {
       const bufferedString = buffer.join('');

@@ -4,7 +4,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useCart } from '../../context/CartContext';
 import { useShift } from '../../context/ShiftContext';
-import { useOffline } from '../../context/OfflineContext';
+import { useOfflineStatus } from '../../context/OfflineContext';
 import {
   Sun,
   Moon,
@@ -61,7 +61,7 @@ export const TopNav: React.FC<TopNavProps> = ({
   const { language, setLanguage, t } = useLanguage();
   const { heldCarts } = useCart();
   const { currentShift } = useShift();
-  const { isOnline, pendingCount, isSyncing } = useOffline();
+  const { isOnline, pendingCount, isSyncing } = useOfflineStatus();
   const { isInspectorActive, toggleInspector } = useVisualInspector();
 
   const [isStoreMenuOpen, setIsStoreMenuOpen] = useState(false);

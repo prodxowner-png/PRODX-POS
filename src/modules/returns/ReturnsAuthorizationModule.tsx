@@ -302,10 +302,12 @@ export const ReturnsAuthorizationModule: React.FC<ReturnsAuthorizationModuleProp
             <div className="flex items-center gap-2">
               <input
                 type="password"
+                autoComplete="current-password"
+                aria-label={language === 'th' ? 'รหัสผ่านบัญชีผู้จัดการ' : 'Supervisor account password'}
                 value={supervisorPin}
                 onChange={(e) => setSupervisorPin(e.target.value)}
                 placeholder={language === 'th' ? 'รหัสผ่านบัญชีผู้จัดการ' : 'Supervisor account password'}
-                className="flex-1 min-h-[44px] h-11 px-3 rounded-xl border border-border bg-card text-xs font-mono tabular-nums font-bold text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-cta"
+                className="flex-1 min-h-[44px] h-11 px-3 rounded-xl border border-border bg-card text-base sm:text-xs font-mono tabular-nums font-bold text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-cta"
               />
               <Button size="sm" variant="primary" type="submit" leftIcon={<ShieldCheck className="h-4 w-4" />}>
                 {language === 'th' ? 'ยืนยันรหัสผ่าน' : 'Verify Password'}

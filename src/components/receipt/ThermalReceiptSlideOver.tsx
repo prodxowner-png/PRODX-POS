@@ -321,8 +321,26 @@ export const ThermalReceiptSlideOver: React.FC<ThermalReceiptSlideOverProps> = (
                   <h2 className="text-heading-3 text-text truncate">
                     {language === 'th' ? 'ตัวอย่างใบเสร็จความร้อน' : 'Thermal Receipt Preview'}
                   </h2>
-                  <Badge variant="primary" size="xs" className="font-mono tabular-nums uppercase font-bold shrink-0">
-                    {effectiveOrder.status === 'draft' ? 'DRAFT' : 'FINAL'}
+                  <Badge
+                    variant={
+                      effectiveOrder.status === 'pending_sync_offline'
+                        ? 'warning'
+                        : effectiveOrder.status === 'voided' || effectiveOrder.status === 'refunded'
+                        ? 'danger'
+                        : 'primary'
+                    }
+                    size="xs"
+                    className="font-mono tabular-nums uppercase font-bold shrink-0"
+                  >
+                    {effectiveOrder.status === 'draft'
+                      ? 'DRAFT'
+                      : effectiveOrder.status === 'pending_sync_offline'
+                      ? 'PENDING SYNC'
+                      : effectiveOrder.status === 'voided'
+                      ? 'VOIDED'
+                      : effectiveOrder.status === 'refunded'
+                      ? 'REFUNDED'
+                      : 'FINAL'}
                   </Badge>
                 </div>
                 <p className="text-caption text-text/60 mt-0.5 truncate">
@@ -476,15 +494,16 @@ export const ThermalReceiptSlideOver: React.FC<ThermalReceiptSlideOverProps> = (
                     <input
                       type="email"
                       id="thermal-recipient-email-input"
+                      aria-label={language === 'th' ? 'อีเมลลูกค้าสำหรับรับใบเสร็จ' : 'Customer email for receipt'}
                       value={recipientEmail}
                       onChange={(e) => {
                         setRecipientEmail(e.target.value);
                         if (emailError) setEmailError(null);
                       }}
                       placeholder="customer@example.com"
-                      className="w-full px-3 py-2 pl-8 rounded-xl border border-border bg-card text-xs font-mono tabular-nums text-text focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                      className="w-full min-h-[44px] px-3 py-2 pl-8 rounded-xl border border-border bg-card text-base sm:text-xs font-mono tabular-nums text-text focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
                     />
-                    <Mail className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-brand-text-secondary" />
+                    <Mail className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-brand-text-secondary" aria-hidden="true" />
                   </div>
 
                   <Button
@@ -503,8 +522,8 @@ export const ThermalReceiptSlideOver: React.FC<ThermalReceiptSlideOverProps> = (
                 </div>
 
                 {emailError && (
-                  <p className="text-[11px] text-rose-500 font-medium flex items-center gap-1">
-                    <AlertCircle className="h-3 w-3 shrink-0" />
+                  <p role="alert" className="text-[11px] text-rose-500 font-medium flex items-center gap-1">
+                    <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                     <span>{emailError}</span>
                   </p>
                 )}
@@ -555,8 +574,8 @@ export const ThermalReceiptSlideOver: React.FC<ThermalReceiptSlideOverProps> = (
                       id="thermal-paper-slip"
                       className={`relative bg-white text-zinc-900 border-x border-zinc-200/80 shadow-2xl transition-all font-mono tabular-nums select-text box-border ${
                         paperWidth === '58mm'
-                          ? 'w-[280px] max-w-[280px] p-4 text-[11px]'
-                          : 'w-[360px] max-w-[360px] p-5 text-[11.5px]'
+                          ? 'w-full max-w-[280px] p-4 text-[11px]'
+                          : 'w-full max-w-[360px] p-4 sm:p-5 text-[11.5px]'
                       }`}
                       style={{
                         boxShadow: '0 12px 35px -8px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.08)',
@@ -687,31 +706,31 @@ export const ThermalReceiptSlideOver: React.FC<ThermalReceiptSlideOverProps> = (
                       <div className="space-y-1 text-[11px] text-zinc-800 pb-2 mb-2 border-b border-dashed border-zinc-400">
                         <div className="flex justify-between text-zinc-600">
                           <span>{language === 'th' ? 'ยอดรวมสินค้า (Gross):' : 'Gross Subtotal:'}</span>
-                          <span className="font-mono tabular-nums">{formatMoney(totals.grossSubtotal)}</span>
+                          <span className="font-mono tabular-nums">{formatMoney(effectiveOrder.totals.grossSubtotal)}</span>
                         </div>
 
-                        {totals.itemDiscounts.amountInCents > 0 && (
+                        {effectiveOrder.totals.itemDiscounts.amountInCents > 0 && (
                           <div className="flex justify-between text-zinc-600">
                             <span>{language === 'th' ? 'ส่วนลดสินค้า:' : 'Item Discounts:'}</span>
-                            <span className="font-mono tabular-nums">-{formatMoney(totals.itemDiscounts)}</span>
+                            <span className="font-mono tabular-nums">-{formatMoney(effectiveOrder.totals.itemDiscounts)}</span>
                           </div>
                         )}
 
-                        {totals.orderDiscount.amountInCents > 0 && (
+                        {effectiveOrder.totals.orderDiscount.amountInCents > 0 && (
                           <div className="flex justify-between text-zinc-600">
                             <span>{language === 'th' ? 'ส่วนลดท้ายบิล:' : 'Order Discount:'}</span>
-                            <span className="font-mono tabular-nums">-{formatMoney(totals.orderDiscount)}</span>
+                            <span className="font-mono tabular-nums">-{formatMoney(effectiveOrder.totals.orderDiscount)}</span>
                           </div>
                         )}
 
                         <div className="flex justify-between text-zinc-600">
                           <span>{language === 'th' ? 'มูลค่าก่อนภาษี (Tax Base):' : 'Net Taxable Subtotal:'}</span>
-                          <span className="font-mono tabular-nums">{formatMoney(totals.netSubtotal)}</span>
+                          <span className="font-mono tabular-nums">{formatMoney(effectiveOrder.totals.netSubtotal)}</span>
                         </div>
 
                         <div className="flex justify-between text-zinc-600">
                           <span>{language === 'th' ? 'ภาษีมูลค่าเพิ่ม (VAT 7% Inc):' : 'VAT 7% (Included):'}</span>
-                          <span className="font-mono tabular-nums">{formatMoney(totals.totalTax)}</span>
+                          <span className="font-mono tabular-nums">{formatMoney(effectiveOrder.totals.totalTax)}</span>
                         </div>
 
                         {/* High-Contrast Grand Total */}
@@ -720,7 +739,7 @@ export const ThermalReceiptSlideOver: React.FC<ThermalReceiptSlideOverProps> = (
                             {language === 'th' ? 'ยอดรวมสุทธิ (TOTAL):' : 'TOTAL DUE:'}
                           </span>
                           <span className="text-base sm:text-lg font-mono tabular-nums tracking-tight">
-                            {formatMoney(totals.grandTotal)}
+                            {formatMoney(effectiveOrder.totals.grandTotal)}
                           </span>
                         </div>
 
@@ -740,16 +759,18 @@ export const ThermalReceiptSlideOver: React.FC<ThermalReceiptSlideOverProps> = (
                           <span className="font-bold text-zinc-900">
                             {effectiveOrder.status === 'draft'
                               ? language === 'th' ? 'ประมาณการ (Estimate)' : 'Draft Estimate'
-                              : 'Cash / Credit'}
+                              : effectiveOrder.payments?.[0]?.method?.toUpperCase() || 'CASH'}
                           </span>
                         </div>
                         <div className="flex justify-between text-zinc-500">
                           <span>{language === 'th' ? 'จำนวนเงินที่รับ:' : 'Amount Tendered:'}</span>
-                          <span className="font-mono tabular-nums">{formatMoney(totals.grandTotal)}</span>
+                          <span className="font-mono tabular-nums">{formatMoney(effectiveOrder.totals.grandTotal)}</span>
                         </div>
                         <div className="flex justify-between text-zinc-500">
                           <span>{language === 'th' ? 'เงินทอน:' : 'Change Given:'}</span>
-                          <span className="font-mono tabular-nums">฿0.00</span>
+                          <span className="font-mono tabular-nums">
+                            {formatMoney(createMoney(0, effectiveOrder.totals.grandTotal.currency))}
+                          </span>
                         </div>
                       </div>
 
@@ -757,7 +778,7 @@ export const ThermalReceiptSlideOver: React.FC<ThermalReceiptSlideOverProps> = (
                       <div className="flex flex-col items-center justify-center py-2 space-y-1">
                         <div className="p-1.5 bg-white border border-zinc-300 rounded-sm">
                           <QRCodeSVG
-                            value={`https://prodx.pos/receipt/${effectiveOrder.orderNumber}?total=${totals.grandTotal.amountInCents}`}
+                            value={`https://prodx.pos/receipt/${effectiveOrder.orderNumber}?total=${effectiveOrder.totals.grandTotal.amountInCents}`}
                             size={paperWidth === '58mm' ? 84 : 96}
                             level="M"
                           />
@@ -854,14 +875,14 @@ export const ThermalReceiptSlideOver: React.FC<ThermalReceiptSlideOverProps> = (
                     <div className="p-4 rounded-2xl bg-card border border-border border-crisp space-y-2">
                       <div className="flex items-center justify-between text-xs pb-1 border-b border-border">
                         <span className="text-label-sm text-text/60">
-                          {language === 'th' ? `รายการสินค้า (${items.length})` : `Cart Items (${items.length})`}
+                          {language === 'th' ? `รายการสินค้า (${effectiveOrder.items.length})` : `Order Items (${effectiveOrder.items.length})`}
                         </span>
                         <span className="text-label-xs text-brand-text-secondary font-mono tabular-nums">
-                          {totals.totalItemsCount} units
+                          {effectiveOrder.totals.totalItemsCount} units
                         </span>
                       </div>
                       <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
-                        {items.map((item) => (
+                        {effectiveOrder.items.map((item) => (
                           <div
                             key={item.lineId}
                             className="p-2 rounded-xl bg-background/60 border border-border/70 flex items-center justify-between text-xs"
@@ -885,32 +906,32 @@ export const ThermalReceiptSlideOver: React.FC<ThermalReceiptSlideOverProps> = (
                     <div className="p-4 rounded-2xl bg-card border border-border border-crisp text-xs space-y-1.5 font-mono tabular-nums">
                       <div className="flex justify-between text-text/70">
                         <span>Subtotal (Gross):</span>
-                        <span>{formatMoney(totals.grossSubtotal)}</span>
+                        <span>{formatMoney(effectiveOrder.totals.grossSubtotal)}</span>
                       </div>
-                      {totals.itemDiscounts.amountInCents > 0 && (
+                      {effectiveOrder.totals.itemDiscounts.amountInCents > 0 && (
                         <div className="flex justify-between text-rose-500">
                           <span>Item Discounts:</span>
-                          <span>-{formatMoney(totals.itemDiscounts)}</span>
+                          <span>-{formatMoney(effectiveOrder.totals.itemDiscounts)}</span>
                         </div>
                       )}
-                      {totals.orderDiscount.amountInCents > 0 && (
+                      {effectiveOrder.totals.orderDiscount.amountInCents > 0 && (
                         <div className="flex justify-between text-rose-500">
                           <span>Order Discount:</span>
-                          <span>-{formatMoney(totals.orderDiscount)}</span>
+                          <span>-{formatMoney(effectiveOrder.totals.orderDiscount)}</span>
                         </div>
                       )}
                       <div className="flex justify-between text-text/70">
                         <span>Taxable Net:</span>
-                        <span>{formatMoney(totals.netSubtotal)}</span>
+                        <span>{formatMoney(effectiveOrder.totals.netSubtotal)}</span>
                       </div>
                       <div className="flex justify-between text-text/70">
                         <span>VAT 7% Included:</span>
-                        <span>{formatMoney(totals.totalTax)}</span>
+                        <span>{formatMoney(effectiveOrder.totals.totalTax)}</span>
                       </div>
                       <div className="flex justify-between items-baseline pt-2 border-t border-border font-black text-text text-sm">
                         <span className="text-label-md">GRAND TOTAL:</span>
                         <span className="text-base text-primary font-bold">
-                          {formatMoney(totals.grandTotal)}
+                          {formatMoney(effectiveOrder.totals.grandTotal)}
                         </span>
                       </div>
                     </div>

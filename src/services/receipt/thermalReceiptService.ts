@@ -445,7 +445,7 @@ export class ThermalReceiptService {
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Receipt - #${order.orderNumber}</title>
+  <title>Receipt - #${this.escapeHtml(String(order.orderNumber ?? ''))}</title>
   <style>
     @page {
       size: ${paperWidthPx} auto;

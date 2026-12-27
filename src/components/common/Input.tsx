@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -9,8 +9,17 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, helperText, leftIcon, rightIcon, className = '', id, ...props }, ref) => {
-    const inputId = id || (label ? `input-${label.toLowerCase().replace(/\s+/g, '-')}` : undefined);
+  ({ label, error, helperText, leftIcon, rightIcon, className = '', id, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
+    const generatedId = useId();
+    const inputId = id || generatedId;
+    const errorId = `${inputId}-error`;
+    const helperId = `${inputId}-helper`;
+    const describedBy = [
+      ariaDescribedBy,
+      error ? errorId : (!error && helperText ? helperId : undefined),
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined;
 
     return (
       <div className="w-full">
@@ -24,31 +33,39 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         )}
         <div className="relative flex items-center">
           {leftIcon && (
-            <div className="absolute left-3 text-text/40 pointer-events-none flex items-center">
+            <div className="absolute left-3 text-brand-text-secondary pointer-events-none flex items-center" aria-hidden="true">
               {leftIcon}
             </div>
           )}
           <input
             id={inputId}
             ref={ref}
-            className={`w-full rounded-lg border-crisp border bg-card text-text placeholder-text/40 text-body-md transition-colors py-2.5 shadow-2xs ${
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+            className={`w-full min-h-[44px] rounded-lg border-crisp border bg-card text-text placeholder:text-brand-text-secondary/70 text-base sm:text-sm transition-colors py-2.5 shadow-2xs ${
               leftIcon ? 'pl-9' : 'pl-3.5'
             } ${rightIcon ? 'pr-9' : 'pr-3.5'} ${
               error
-                ? 'border-rose-500 focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500'
+                ? 'border-danger focus:ring-2 focus:ring-danger/25 focus:border-danger'
                 : 'border-border focus:border-primary focus:ring-2 focus:ring-primary/20'
             } focus:outline-none disabled:opacity-50 disabled:bg-background disabled:cursor-not-allowed ${className}`}
             {...props}
           />
           {rightIcon && (
-            <div className="absolute right-3 text-text/40 flex items-center">
+            <div className="absolute right-3 text-brand-text-secondary flex items-center">
               {rightIcon}
             </div>
           )}
         </div>
-        {error && <p className="mt-1 text-caption text-rose-500 font-medium">{error}</p>}
+        {error && (
+          <p id={errorId} role="alert" className="mt-1 text-caption text-danger-text font-semibold">
+            {error}
+          </p>
+        )}
         {!error && helperText && (
-          <p className="mt-1 text-caption text-text/60">{helperText}</p>
+          <p id={helperId} className="mt-1 text-caption text-brand-text-secondary">
+            {helperText}
+          </p>
         )}
       </div>
     );

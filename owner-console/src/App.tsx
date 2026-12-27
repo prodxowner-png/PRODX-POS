@@ -546,7 +546,7 @@ export default function App() {
               </form>
             </>
           )}
-          {error && !qrCode && (
+          {error && authState === 'mfa-enroll' && !qrCode && (
             <div className="error-banner" role="alert">
               <AlertCircle size={16} aria-hidden="true" />
               <span>{error}</span>

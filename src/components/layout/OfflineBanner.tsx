@@ -1,5 +1,5 @@
 import React from 'react';
-import { useOffline } from '../../context/OfflineContext';
+import { useOfflineStatus } from '../../context/OfflineContext';
 import { WifiOff, RefreshCw } from 'lucide-react';
 import { Button } from '../common/Button';
 
@@ -11,7 +11,7 @@ export const OfflineBanner: React.FC = () => {
     pendingCount,
     isSyncing,
     triggerSync,
-  } = useOffline();
+  } = useOfflineStatus();
 
   if (isOnline && pendingCount === 0) return null;
 

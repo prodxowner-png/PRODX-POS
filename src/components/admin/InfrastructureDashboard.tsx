@@ -2082,7 +2082,7 @@ export function InfrastructureDashboard() {
                   onClick={() => setSelectedCategory(tab.id as any)}
                   className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta ${
                     selectedCategory === tab.id
-                      ? 'bg-primary text-white shadow-sm'
+                      ? 'bg-primary text-primary-foreground shadow-sm'
                       : 'bg-background hover:bg-card text-text/70 border border-border border-crisp'
                   }`}
                 >
@@ -2153,7 +2153,7 @@ export function InfrastructureDashboard() {
                               ? 'bg-indigo-600 text-white shadow-sm'
                               : mode === 'idle'
                               ? 'bg-emerald-600 text-white shadow-sm'
-                              : 'bg-primary text-white shadow-sm'
+                              : 'bg-primary text-primary-foreground shadow-sm'
                             : 'text-text/70 hover:text-text'
                         }`}
                       >
@@ -2480,7 +2480,9 @@ export function InfrastructureDashboard() {
                               className="px-2 py-0.5 text-xs font-bold bg-transparent text-text focus:outline-none w-48 sm:w-64"
                               autoFocus
                               onKeyDown={(e) => {
+                                if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                                 if (e.key === 'Enter') {
+                                  e.preventDefault();
                                   handleSavePeripheralName(peripheral.id);
                                 }
                                 if (e.key === 'Escape') {
@@ -2615,7 +2617,9 @@ export function InfrastructureDashboard() {
                               className="w-28 px-1.5 py-0.5 text-[10px] rounded bg-background border border-indigo-500 text-text focus:outline-none"
                               autoFocus
                               onKeyDown={(e) => {
+                                if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                                 if (e.key === 'Enter' && newTagInput.trim()) {
+                                  e.preventDefault();
                                   const current = peripheral.tags || [];
                                   handleSavePeripheralTags(peripheral.id, [...current, newTagInput.trim()]);
                                 }
@@ -3233,7 +3237,9 @@ export function InfrastructureDashboard() {
                                     className="px-2 py-0.5 text-xs font-bold rounded bg-background border border-indigo-500 text-text focus:outline-none w-40"
                                     autoFocus
                                     onKeyDown={(e) => {
+                                      if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                                       if (e.key === 'Enter') {
+                                        e.preventDefault();
                                         handleSavePeripheralName(peripheral.id);
                                       }
                                       if (e.key === 'Escape') {
@@ -4078,16 +4084,7 @@ function DiagnosticTerminal({ peripheral, onClose }: DiagnosticTerminalProps) {
     const interval = setInterval(() => {
       const nextEvt = generateLiveEvent();
       setStream((prev) => [...prev.slice(-49), nextEvt]);
-      auditService.logDiagnosticEvent({
-        peripheralId: peripheral.id,
-        deviceName: peripheral.name,
-        category: peripheral.category,
-        level: nextEvt.level as DiagnosticLogLevel,
-        event: nextEvt.event,
-        message: nextEvt.detail,
-        port: peripheral.port,
-        interfaceType: peripheral.connectivity.interface,
-      });
+      // Synthetic local terminal preview events must never pollute the production audit ledger.
     }, 1000 + Math.random() * 1500);
 
     return () => clearInterval(interval);
