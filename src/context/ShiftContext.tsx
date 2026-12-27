@@ -2,13 +2,13 @@
  * PRODX POS - Shift & Cash Drawer Context
  */
 
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Shift, CashMovement, CashMovementType } from '../domain/shift';
 import { Money, createMoney, formatMoney } from '../domain/money';
 import { createShiftApi } from '../adapters/productionShiftApiFactory';
 import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
-import { OfflineContext } from './OfflineContext';
+import { OfflineStatusContext } from './OfflineContext';
 import { getShiftScopeKey, isShiftStateKnownForScope } from '../services/shiftStatePolicy';
 import { notifyShiftStateChanged, subscribeShiftStateChanged } from '../services/shiftCrossTabSync';
 
@@ -31,9 +31,9 @@ const ShiftContext = createContext<ShiftContextType | undefined>(undefined);
 
 export const ShiftProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { session } = useAuth();
-  const shiftApi = session ? createShiftApi(session.token) : null;
+  const shiftApi = useMemo(() => (session ? createShiftApi(session.token) : null), [session]);
   const { addToast } = useToast();
-  const offlineContext = useContext(OfflineContext);
+  const offlineContext = useContext(OfflineStatusContext);
   const [currentShift, setCurrentShift] = useState<Shift | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [loadedShiftScopeKey, setLoadedShiftScopeKey] = useState<string | null>(null);
@@ -83,7 +83,7 @@ export const ShiftProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } finally {
       if (requestSequence === refreshSequence.current) setIsLoading(false);
     }
-  }, [session, shiftScopeKey]);
+  }, [session, shiftApi, shiftScopeKey]);
 
   useEffect(() => {
     void refreshShift();
@@ -133,11 +133,11 @@ export const ShiftProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
   }, [session, shiftScopeKey, refreshShift]);
 
-  const openShift = async (openingFloat: Money): Promise<Shift | undefined> => {
-    if (!session) return undefined;
+  const openShift = useCallback(async (openingFloat: Money): Promise<Shift | undefined> => {
+    if (!session || !shiftApi) return undefined;
     try {
       const key = getIdempotencyKey('open-shift', JSON.stringify([session.currentStore.id, session.registerId, openingFloat.amountInCents, openingFloat.currency, session.currentUser.id]));
-      const shift = await shiftApi!.openShift(
+      const shift = await shiftApi.openShift(
         session.currentStore.id,
         session.registerId,
         openingFloat,
@@ -162,13 +162,13 @@ export const ShiftProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       });
       throw err;
     }
-  };
+  }, [addToast, session, shiftApi, shiftScopeKey]);
 
-  const closeShift = async (actualCountedCash: Money, notes?: string): Promise<Shift> => {
-    if (!currentShift) throw new Error('No active shift to close');
+  const closeShift = useCallback(async (actualCountedCash: Money, notes?: string): Promise<Shift> => {
+    if (!currentShift || !shiftApi) throw new Error('No active shift to close');
     try {
       const key = getIdempotencyKey('close-shift', JSON.stringify([currentShift.id, actualCountedCash.amountInCents, actualCountedCash.currency, notes ?? '']));
-      const closed = await shiftApi!.closeShift(currentShift.id, actualCountedCash, notes, key);
+      const closed = await shiftApi.closeShift(currentShift.id, actualCountedCash, notes, key);
       clearIdempotencyKey('close-shift');
       setCurrentShift(null);
       setLoadedShiftScopeKey(shiftScopeKey);
@@ -187,10 +187,10 @@ export const ShiftProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       });
       throw err;
     }
-  };
+  }, [addToast, currentShift, shiftApi, shiftScopeKey]);
 
-  const recordCashMovement = async (type: CashMovementType, amount: Money, reason: string) => {
-    if (!currentShift || !session) return;
+  const recordCashMovement = useCallback(async (type: CashMovementType, amount: Money, reason: string) => {
+    if (!currentShift || !session || !shiftApi) return;
     try {
       const key = getIdempotencyKey('cash-movement', JSON.stringify([currentShift.id, type, amount.amountInCents, amount.currency, reason]));
       if (offlineContext && !offlineContext.isOnline) {
@@ -214,7 +214,7 @@ export const ShiftProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         });
         return;
       }
-      await shiftApi!.recordCashMovement(
+      await shiftApi.recordCashMovement(
         currentShift.id,
         type,
         amount,
@@ -237,20 +237,23 @@ export const ShiftProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         type: 'error',
       });
     }
-  };
+  }, [addToast, currentShift, offlineContext, refreshShift, session, shiftApi, shiftScopeKey]);
+
+  const contextValue = useMemo<ShiftContextType>(
+    () => ({
+      currentShift,
+      isLoading,
+      isShiftStateKnown,
+      openShift,
+      closeShift,
+      recordCashMovement,
+      refreshShift,
+    }),
+    [currentShift, isLoading, isShiftStateKnown, openShift, closeShift, recordCashMovement, refreshShift]
+  );
 
   return (
-    <ShiftContext.Provider
-      value={{
-        currentShift,
-        isLoading,
-        isShiftStateKnown,
-        openShift,
-        closeShift,
-        recordCashMovement,
-        refreshShift,
-      }}
-    >
+    <ShiftContext.Provider value={contextValue}>
       {children}
     </ShiftContext.Provider>
   );

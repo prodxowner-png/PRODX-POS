@@ -59,20 +59,38 @@ export async function updateOutboxItem(
     return await new Promise<OutboxItem>((resolve, reject) => {
       const transaction = db.transaction(STORE_NAME, 'readwrite');
       const store = transaction.objectStore(STORE_NAME);
+      let updatedItem: OutboxItem | undefined;
+      let settled = false;
+
+      const fail = (error: Error) => {
+        if (settled) return;
+        settled = true;
+        reject(error);
+      };
+
       const request = store.get(id);
-      request.onerror = () => reject(request.error ?? new Error('Failed to read offline outbox item.'));
+      request.onerror = () => fail(request.error ?? new Error('Failed to read offline outbox item.'));
       request.onsuccess = () => {
         const current = request.result as OutboxItem | undefined;
         if (!current) {
-          reject(new Error(`Offline outbox item not found: ${id}`));
+          fail(new Error(`Offline outbox item not found: ${id}`));
           return;
         }
-        const updated = { ...current, ...patch } as OutboxItem;
-        const putRequest = store.put(updated);
-        putRequest.onerror = () => reject(putRequest.error ?? new Error('Failed to update offline outbox item.'));
-        putRequest.onsuccess = () => resolve(updated);
+        updatedItem = { ...current, ...patch } as OutboxItem;
+        const putRequest = store.put(updatedItem);
+        putRequest.onerror = () => fail(putRequest.error ?? new Error('Failed to update offline outbox item.'));
       };
-      transaction.onerror = () => reject(transaction.error ?? new Error('Failed to update offline outbox item.'));
+      transaction.onerror = () => fail(transaction.error ?? new Error('Failed to update offline outbox item.'));
+      transaction.onabort = () => fail(transaction.error ?? new Error('Offline outbox update transaction aborted.'));
+      transaction.oncomplete = () => {
+        if (settled) return;
+        if (!updatedItem) {
+          fail(new Error(`Offline outbox item not found: ${id}`));
+          return;
+        }
+        settled = true;
+        resolve(updatedItem);
+      };
     });
   } finally {
     db.close();
@@ -120,7 +138,6 @@ export async function clearSyncedOutboxItems(): Promise<void> {
       request.onsuccess = () => {
         const cursor = request.result;
         if (!cursor) {
-          resolve();
           return;
         }
         const item = cursor.value as OutboxItem;
@@ -130,6 +147,8 @@ export async function clearSyncedOutboxItems(): Promise<void> {
         cursor.continue();
       };
       transaction.onerror = () => reject(transaction.error ?? new Error('Failed to clear synced offline outbox items.'));
+      transaction.onabort = () => reject(transaction.error ?? new Error('Offline outbox cleanup transaction aborted.'));
+      transaction.oncomplete = () => resolve();
     });
   } finally {
     db.close();

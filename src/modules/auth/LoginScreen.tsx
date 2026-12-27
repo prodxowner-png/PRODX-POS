@@ -34,9 +34,12 @@ import { ProdxVectorMark } from '../../components/common/ProdxLogo';
 import { TerminalScopeBar } from './TerminalScopeBar';
 import { OperatorPinPad } from './OperatorPinPad';
 import { BiometricAuthPanel } from './BiometricAuthPanel';
-import { QrBadgeScannerPanel } from './QrBadgeScannerPanel';
 import { EmailPasswordForm } from './EmailPasswordForm';
 import { LoginMethod, LoginMethodSwitcher } from './LoginMethodSwitcher';
+
+const QrBadgeScannerPanel = React.lazy(() =>
+  import('./QrBadgeScannerPanel').then((m) => ({ default: m.QrBadgeScannerPanel }))
+);
 
 const BIOMETRIC_REMEMBER_STORAGE_KEY = 'prodx.auth.remember_biometrics';
 
@@ -622,16 +625,24 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onOpenAdminLogin }) =>
               )}
 
               {loginMode === 'qr' && (
-                <QrBadgeScannerPanel
-                  isThai={isThai}
-                  terminalReady={terminalReady}
-                  isLoading={isLoading}
-                  onScan={(res) => {
-                    if (res?.[0]?.rawValue) {
-                      void performLogin(res[0].rawValue, res[0].rawValue);
-                    }
-                  }}
-                />
+                <React.Suspense
+                  fallback={
+                    <div className="flex min-h-[240px] items-center justify-center rounded-2xl border border-border bg-background/60 p-6 text-xs font-medium text-text/60">
+                      {isThai ? 'กำลังโหลดตัวสแกน QR Badge...' : 'Loading QR badge scanner...'}
+                    </div>
+                  }
+                >
+                  <QrBadgeScannerPanel
+                    isThai={isThai}
+                    terminalReady={terminalReady}
+                    isLoading={isLoading}
+                    onScan={(res) => {
+                      if (res?.[0]?.rawValue) {
+                        void performLogin(res[0].rawValue, res[0].rawValue);
+                      }
+                    }}
+                  />
+                </React.Suspense>
               )}
 
               {loginMode === 'email' && (

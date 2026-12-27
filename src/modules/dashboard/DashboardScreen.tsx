@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useShift } from '../../context/ShiftContext';
-import { useOffline } from '../../context/OfflineContext';
+import { useOfflineStatus } from '../../context/OfflineContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { createOrderReadApi } from '../../adapters/orderReadApiFactory';
 import { createCatalogReadApi } from '../../adapters/catalogApiFactory';
@@ -79,7 +79,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ onNavigate }) 
   const currentStoreId = session?.currentStore?.id;
   const storeTimeZone = session?.currentStore?.timezone?.trim() || 'UTC';
   const { currentShift } = useShift();
-  const { pendingCount } = useOffline();
+  const { pendingCount } = useOfflineStatus();
   const { t, language } = useLanguage();
   const catalogApi = useMemo(() => (session ? createCatalogReadApi(session.token) : null), [session]);
   const orderReadApi = useMemo(() => (session ? createOrderReadApi(session.token) : null), [session]);

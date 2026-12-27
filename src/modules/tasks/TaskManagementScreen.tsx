@@ -21,7 +21,7 @@ import { useTasks } from '../../hooks/useTasks';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { useOffline } from '../../context/OfflineContext';
+import { useOfflineStatus } from '../../context/OfflineContext';
 import { useConfirmation } from '../../context/ConfirmationDialogContext';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -30,7 +30,7 @@ export default function TaskManagementScreen() {
   const { session, logout } = useAuth();
   const { addToast } = useToast();
   const { language } = useLanguage();
-  const { isOnline } = useOffline();
+  const { isOnline } = useOfflineStatus();
   const { confirm } = useConfirmation();
   const isThai = language === 'th';
 

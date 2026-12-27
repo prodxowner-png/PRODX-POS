@@ -1,13 +1,13 @@
 import React from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { useOffline } from '../../context/OfflineContext';
+import { useOfflineStatus } from '../../context/OfflineContext';
 import { useSettings } from '../../context/SettingsContext';
 import { Terminal, Shield, Database, Cpu, Keyboard } from 'lucide-react';
 import { SyncLatencyIndicator } from './SyncLatencyIndicator';
 
 export const StatusBar: React.FC = () => {
   const { session, operationalScope } = useAuth();
-  const { isOnline, pendingCount, openSyncActivity } = useOffline();
+  const { isOnline, pendingCount, openSyncActivity } = useOfflineStatus();
   const { config } = useSettings();
 
   if (!session) return null;

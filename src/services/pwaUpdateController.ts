@@ -30,7 +30,11 @@ export interface PwaUpdateControllerDeps {
   isOnline?: () => boolean;
   setTimeoutFn?: (callback: () => void, ms: number) => ReturnType<typeof setTimeout>;
   clearTimeoutFn?: (id: ReturnType<typeof setTimeout>) => void;
+  setIntervalFn?: (callback: () => void, ms: number) => ReturnType<typeof setInterval>;
+  clearIntervalFn?: (id: ReturnType<typeof setInterval>) => void;
   activationTimeoutMs?: number;
+  periodicUpdateIntervalMs?: number;
+  visibilityCheckCooldownMs?: number;
   logError?: (message: string, error: unknown) => void;
   logWarn?: (message: string, error: unknown) => void;
 }
@@ -39,6 +43,7 @@ export interface PwaUpdateController {
   subscribe(listener: () => void): () => void;
   getSnapshot(): PwaUpdateSnapshot;
   start(): void;
+  stop(): void;
   applyUpdate(): Promise<void>;
 }
 
@@ -50,7 +55,11 @@ export function createPwaUpdateController(deps: PwaUpdateControllerDeps): PwaUpd
     isOnline = () => (typeof navigator !== 'undefined' ? navigator.onLine : true),
     setTimeoutFn = (cb, ms) => setTimeout(cb, ms),
     clearTimeoutFn = (id) => clearTimeout(id),
+    setIntervalFn = (cb, ms) => setInterval(cb, ms),
+    clearIntervalFn = (id) => clearInterval(id),
     activationTimeoutMs = 20_000,
+    periodicUpdateIntervalMs = 45 * 60 * 1000,
+    visibilityCheckCooldownMs = 5 * 60 * 1000,
     logError = (message, error) => console.error(message, error),
     logWarn = (message, error) => console.warn(message, error),
   } = deps;
@@ -62,6 +71,8 @@ export function createPwaUpdateController(deps: PwaUpdateControllerDeps): PwaUpd
   let observedWaitingWorker: WaitingServiceWorkerLike | null = null;
   let activatedExternally = false;
   let hasReloaded = false;
+  let cleanupScheduledChecks: (() => void) | null = null;
+  let lastRefreshAttemptAt = 0;
 
   function publish(next: PwaUpdateSnapshot): void {
     snapshot = Object.freeze(next);
@@ -114,13 +125,16 @@ export function createPwaUpdateController(deps: PwaUpdateControllerDeps): PwaUpd
           if (!registration) return;
           serviceWorkerRegistration = registration;
           trackWaitingWorker(registration.waiting);
+          cleanupScheduledChecks?.();
+          cleanupScheduledChecks = null;
 
-          void registration.update().catch((error) => {
-            logWarn('[PWA] Background update check failed:', error);
-          });
-
-          const refresh = async () => {
-            if (!isOnline() || registration.installing) return;
+          const refresh = async (respectCooldown = false) => {
+            if (!isOnline() || registration.installing || snapshot.isApplying) return;
+            const now = Date.now();
+            if (respectCooldown && now - lastRefreshAttemptAt < visibilityCheckCooldownMs) {
+              return;
+            }
+            lastRefreshAttemptAt = now;
 
             try {
               const response = await fetchImpl(swUrl, {
@@ -131,14 +145,55 @@ export function createPwaUpdateController(deps: PwaUpdateControllerDeps): PwaUpd
               if (response.ok) {
                 await registration.update();
               }
-            } catch {
+            } catch (error) {
               // Offline or transient network failure: keep the current service worker.
+              logWarn('[PWA] Background update check failed:', error);
             }
           };
 
-          void refresh();
+          // Single deduplicated startup check (avoid calling registration.update() twice on boot)
+          void refresh(false);
+
+          const cleanups: Array<() => void> = [];
+          const hasBrowserRuntime = typeof window !== 'undefined' && typeof document !== 'undefined';
+          const useCustomInterval = deps.setIntervalFn !== undefined;
+
+          if ((hasBrowserRuntime || useCustomInterval) && periodicUpdateIntervalMs > 0) {
+            const intervalId = setIntervalFn(() => {
+              if (!hasBrowserRuntime || document.visibilityState === 'visible') {
+                void refresh(false);
+              }
+            }, periodicUpdateIntervalMs);
+            cleanups.push(() => clearIntervalFn(intervalId));
+          }
+
+          if (hasBrowserRuntime) {
+            const handleVisibilityChange = () => {
+              if (document.visibilityState === 'visible') {
+                void refresh(true);
+              }
+            };
+            const handleOnline = () => {
+              void refresh(true);
+            };
+            document.addEventListener('visibilitychange', handleVisibilityChange);
+            window.addEventListener('online', handleOnline);
+            cleanups.push(() => {
+              document.removeEventListener('visibilitychange', handleVisibilityChange);
+              window.removeEventListener('online', handleOnline);
+            });
+          }
+
+          cleanupScheduledChecks = () => {
+            cleanups.forEach((fn) => fn());
+          };
         },
       });
+    },
+
+    stop(): void {
+      cleanupScheduledChecks?.();
+      cleanupScheduledChecks = null;
     },
 
     async applyUpdate(): Promise<void> {

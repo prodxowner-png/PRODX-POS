@@ -23,10 +23,10 @@ import { ConfirmationDialogProvider } from './context/ConfirmationDialogContext'
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { GlobalErrorRecoveryProvider } from './context/GlobalErrorRecoveryProvider';
 import { AppShell } from './components/layout/AppShell';
-import { CustomerDisplayView } from './modules/customerDisplay/CustomerDisplayView';
 import { NavRoute } from './components/layout/Sidebar';
 import { LoginScreen } from './modules/auth/LoginScreen';
-import { AdminConsoleSection, AdminConsoleSkeleton } from './modules/admin/AdminConsoleLayout';
+import type { AdminConsoleSection } from './modules/admin/AdminConsoleLayout';
+import { AdminConsoleSkeleton } from './modules/admin/AdminConsoleSkeleton';
 
 // Optimized Lazy-Loaded Admin Components (Reduced main-bundle impact for standard staff)
 const AdminLoginScreen = React.lazy(() => import('./modules/admin/AdminLoginScreen').then(m => ({ default: m.AdminLoginScreen })));
@@ -34,6 +34,9 @@ const OrganizationManagementModule = React.lazy(() => import('./modules/admin/Or
 const AdminConsoleLayout = React.lazy(() => import('./modules/admin/AdminConsoleLayout').then(m => ({ default: m.AdminConsoleLayout })));
 const InfrastructureDashboard = React.lazy(() => import('./components/admin/InfrastructureDashboard').then(m => ({ default: m.InfrastructureDashboard })));
 const BundleSizeTrendsModule = React.lazy(() => import('./components/admin/BundleSizeTrendsModule').then(m => ({ default: m.BundleSizeTrendsModule })));
+// Optimized Lazy-Loaded Standalone Display & Portal Views
+const CustomerDisplayView = React.lazy(() => import('./modules/customerDisplay/CustomerDisplayView').then(m => ({ default: m.CustomerDisplayView })));
+const ReceiptValidationPortal = React.lazy(() => import('./components/receipt/ReceiptValidationPortal').then(m => ({ default: m.ReceiptValidationPortal })));
 // Optimized Lazy-Loaded Operational Screens
 const PosScreen = React.lazy(() => import('./modules/pos/PosScreen').then(m => ({ default: m.PosScreen })));
 const DashboardScreen = React.lazy(() => import('./modules/dashboard/DashboardScreen').then(m => ({ default: m.DashboardScreen })));
@@ -44,14 +47,14 @@ const CustomersScreen = React.lazy(() => import('./modules/customers/CustomersSc
 const AuditScreen = React.lazy(() => import('./modules/audit/AuditScreen').then(m => ({ default: m.AuditScreen })));
 const SettingsScreen = React.lazy(() => import('./modules/settings/SettingsScreen').then(m => ({ default: m.SettingsScreen })));
 const KitchenDisplayScreen = React.lazy(() => import('./modules/kds/KitchenDisplayScreen').then(m => ({ default: m.KitchenDisplayScreen })));
-import { ReceiptValidationPortal } from './components/receipt/ReceiptValidationPortal';
-import { ShortcutsOverlay } from './components/common/ShortcutsOverlay';
-import { DevPerformanceOverlay } from './components/dev/DevPerformanceOverlay';
+// Optimized Lazy-Loaded Auxiliary Overlays & Assistant
+const ShortcutsOverlay = React.lazy(() => import('./components/common/ShortcutsOverlay').then(m => ({ default: m.ShortcutsOverlay })));
+const DevPerformanceOverlay = React.lazy(() => import('./components/dev/DevPerformanceOverlay').then(m => ({ default: m.DevPerformanceOverlay })));
+const FrontendAssistant = React.lazy(() => import('./components/ai/FrontendAssistant').then(m => ({ default: m.FrontendAssistant })));
+const StartShiftModal = React.lazy(() => import('./components/shift/StartShiftModal').then(m => ({ default: m.StartShiftModal })));
 import { RbacGuard } from './components/auth/RbacGuard';
 
-import { FrontendAssistant } from './components/ai/FrontendAssistant';
 import { useShift } from './context/ShiftContext';
-import { StartShiftModal } from './components/shift/StartShiftModal';
 import { PwaUpdateGate, StandalonePwaUpdateGate } from './components/pwa/PwaUpdateGate';
 
 const TaskManagementScreen = React.lazy(() => import('./modules/tasks/TaskManagementScreen'));
@@ -456,26 +459,38 @@ const MainApplication: React.FC = () => {
       </AppShell>
 
       {/* Global Application Keyboard Shortcuts Modal Overlay (F9) */}
-      <ShortcutsOverlay
-        isOpen={isShortcutsOverlayOpen}
-        onClose={() => setIsShortcutsOverlayOpen(false)}
-        onNavigate={(route) => {
-          setCurrentRoute(route);
-          setIsShortcutsOverlayOpen(false);
-        }}
-      />
+      {isShortcutsOverlayOpen && (
+        <React.Suspense fallback={null}>
+          <ShortcutsOverlay
+            isOpen={isShortcutsOverlayOpen}
+            onClose={() => setIsShortcutsOverlayOpen(false)}
+            onNavigate={(route) => {
+              setCurrentRoute(route);
+              setIsShortcutsOverlayOpen(false);
+            }}
+          />
+        </React.Suspense>
+      )}
 
       {/* Auto-Triggered Start Shift Modal on Login */}
-      <StartShiftModal
-        isOpen={isStartShiftModalOpen}
-        onClose={() => setIsStartShiftModalOpen(false)}
-      />
+      {isStartShiftModalOpen && (
+        <React.Suspense fallback={null}>
+          <StartShiftModal
+            isOpen={isStartShiftModalOpen}
+            onClose={() => setIsStartShiftModalOpen(false)}
+          />
+        </React.Suspense>
+      )}
 
       {/* Hidden Developer HUD Overlay for Real-Time FPS, DB Latency & Memory (Ctrl+Shift+D) */}
-      <DevPerformanceOverlay />
+      <React.Suspense fallback={null}>
+        <DevPerformanceOverlay />
+      </React.Suspense>
 
       {/* Gemini AI Front-End Assistant Widget */}
-      <FrontendAssistant currentRoute={currentRoute} />
+      <React.Suspense fallback={null}>
+        <FrontendAssistant currentRoute={currentRoute} />
+      </React.Suspense>
     </>
   );
 };
@@ -526,7 +541,9 @@ export default function App() {
           <ThemeProvider>
             <LanguageProvider>
               <StandalonePwaUpdateGate />
-              <ReceiptValidationPortal />
+              <React.Suspense fallback={<div className="min-h-screen bg-brand-bg flex items-center justify-center"><Loader2 className="animate-spin text-primary h-12 w-12" /></div>}>
+                <ReceiptValidationPortal />
+              </React.Suspense>
             </LanguageProvider>
           </ThemeProvider>
         </GlobalErrorRecoveryProvider>
@@ -541,7 +558,9 @@ export default function App() {
           <ThemeProvider>
             <LanguageProvider>
               <StandalonePwaUpdateGate />
-              <CustomerDisplayView />
+              <React.Suspense fallback={<div className="min-h-screen bg-brand-bg flex items-center justify-center"><Loader2 className="animate-spin text-primary h-12 w-12" /></div>}>
+                <CustomerDisplayView />
+              </React.Suspense>
             </LanguageProvider>
           </ThemeProvider>
         </GlobalErrorRecoveryProvider>

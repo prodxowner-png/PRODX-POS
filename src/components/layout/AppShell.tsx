@@ -13,14 +13,21 @@ import { OfflineBanner } from './OfflineBanner';
 import { BackgroundLayer } from './BackgroundLayer';
 import { Drawer } from '../common/Drawer';
 import { ToastContainer } from '../common/ToastContainer';
-import { HoldOrdersModal } from '../../modules/pos/HoldOrdersModal';
-import { CommandPalette } from '../common/CommandPalette';
 import { LockScreenModal } from '../auth/LockScreenModal';
 import { GlobalBreadcrumb } from './GlobalBreadcrumb';
-import { SyncActivityPanel } from '../sync/SyncActivityPanel';
-import { useOffline } from '../../context/OfflineContext';
+import { useOfflineStatus } from '../../context/OfflineContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
+
+const CommandPalette = React.lazy(() =>
+  import('../common/CommandPalette').then((m) => ({ default: m.CommandPalette }))
+);
+const HoldOrdersModal = React.lazy(() =>
+  import('../../modules/pos/HoldOrdersModal').then((m) => ({ default: m.HoldOrdersModal }))
+);
+const SyncActivityPanel = React.lazy(() =>
+  import('../sync/SyncActivityPanel').then((m) => ({ default: m.SyncActivityPanel }))
+);
 
 export interface AppShellProps {
   currentRoute: NavRoute;
@@ -35,7 +42,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   onOpenAdminConsole,
   children,
 }) => {
-  const { isSyncActivityOpen, closeSyncActivity, toggleSyncActivity } = useOffline();
+  const { isSyncActivityOpen, closeSyncActivity, toggleSyncActivity } = useOfflineStatus();
   const { language } = useLanguage();
   const { isLocked } = useAuth();
   const isThai = language === 'th';
@@ -240,28 +247,40 @@ export const AppShell: React.FC<AppShellProps> = ({
       </div>
 
       {/* Global Command Palette (Ctrl+K / ⌘K) */}
-      <CommandPalette
-        isOpen={isCommandPaletteOpen}
-        onClose={() => setIsCommandPaletteOpen(false)}
-        currentRoute={currentRoute}
-        onNavigate={onNavigate}
-        onOpenHoldModal={() => setIsHoldModalOpen(true)}
-      />
+      {isCommandPaletteOpen && (
+        <React.Suspense fallback={null}>
+          <CommandPalette
+            isOpen={isCommandPaletteOpen}
+            onClose={() => setIsCommandPaletteOpen(false)}
+            currentRoute={currentRoute}
+            onNavigate={onNavigate}
+            onOpenHoldModal={() => setIsHoldModalOpen(true)}
+          />
+        </React.Suspense>
+      )}
 
       {/* Held Orders Modal */}
-      <HoldOrdersModal
-        isOpen={isHoldModalOpen}
-        onClose={() => setIsHoldModalOpen(false)}
-      />
+      {isHoldModalOpen && (
+        <React.Suspense fallback={null}>
+          <HoldOrdersModal
+            isOpen={isHoldModalOpen}
+            onClose={() => setIsHoldModalOpen(false)}
+          />
+        </React.Suspense>
+      )}
 
       {/* Secure Lock Screen / Screensaver Modal */}
       <LockScreenModal />
 
       {/* Real-time Sync Activity Panel (Local POS Cache <-> Cloud DB) */}
-      <SyncActivityPanel
-        isOpen={isSyncActivityOpen}
-        onClose={closeSyncActivity}
-      />
+      {isSyncActivityOpen && (
+        <React.Suspense fallback={null}>
+          <SyncActivityPanel
+            isOpen={isSyncActivityOpen}
+            onClose={closeSyncActivity}
+          />
+        </React.Suspense>
+      )}
 
       {/* Global Toast Notifications Container */}
       <ToastContainer />

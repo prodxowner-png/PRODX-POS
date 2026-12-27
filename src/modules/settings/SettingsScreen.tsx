@@ -37,7 +37,7 @@ import {
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 import { useBreadcrumb, BreadcrumbLevel } from '../../context/BreadcrumbContext';
-import { useOffline } from '../../context/OfflineContext';
+import { useOfflineStatus } from '../../context/OfflineContext';
 import { useToast } from '../../context/ToastContext';
 import { useTheme } from '../../context/ThemeContext';
 import { Badge } from '../../components/common/Badge';
@@ -291,7 +291,7 @@ export const SettingsScreen: React.FC = () => {
   const { language } = useLanguage();
   const { session, updateStoreProfile, staffUsers, rolePermissions } = useAuth();
   const { isAdmin, canAccessSettingsTab } = useRbac();
-  const { isOnline, outbox } = useOffline();
+  const { isOnline, outbox } = useOfflineStatus();
   const { addToast } = useToast();
   const { setSubLevels } = useBreadcrumb();
   const {

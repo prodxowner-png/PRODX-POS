@@ -4,7 +4,7 @@ import { RefreshCw, ShieldCheck } from 'lucide-react';
 import { Button } from '../common/Button';
 import { useCart } from '../../context/CartContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { useOffline } from '../../context/OfflineContext';
+import { useOfflineStatus } from '../../context/OfflineContext';
 import { useShift } from '../../context/ShiftContext';
 import { canApplyPwaUpdate, getPwaUpdateBlockers } from '../../services/pwaUpdatePolicy';
 import { applyPwaUpdate, getPwaUpdateSnapshot, subscribePwaUpdate } from '../../services/pwaUpdateService';
@@ -158,9 +158,9 @@ const PwaUpdateBanner: React.FC<PwaUpdateBannerProps> = ({
   );
 };
 
-export const PwaUpdateGate: React.FC = () => {
+const PwaUpdateGateActive: React.FC = () => {
   const { language } = useLanguage();
-  const { isOnline, isOutboxReady, hasUnresolvedOutbox, isSyncing } = useOffline();
+  const { isOnline, isOutboxReady, hasUnresolvedOutbox, isSyncing } = useOfflineStatus();
   const { currentShift, isLoading: isShiftLoading, isShiftStateKnown, refreshShift } = useShift();
   const { items, heldCarts, stagedPayments } = useCart();
   const activeInventoryMutations = useSyncExternalStore(
@@ -231,12 +231,18 @@ export const PwaUpdateGate: React.FC = () => {
   );
 };
 
+export const PwaUpdateGate: React.FC = () => {
+  const update = useSyncExternalStore(subscribePwaUpdate, getPwaUpdateSnapshot, getPwaUpdateSnapshot);
+  if (!update.updateAvailable) return null;
+  return <PwaUpdateGateActive />;
+};
+
 /**
  * Lightweight user-triggered update gate for dedicated display modes
  * (KDS, Receipt Validation Portal, Customer-Facing Display) that do not
  * hold a register shift or checkout durable outbox.
  */
-export const StandalonePwaUpdateGate: React.FC = () => {
+const StandalonePwaUpdateGateActive: React.FC = () => {
   const { language } = useLanguage();
   const activeInventoryMutations = useSyncExternalStore(
     subscribeInventoryMutations,
@@ -283,4 +289,10 @@ export const StandalonePwaUpdateGate: React.FC = () => {
       blockerMessage={blockerMessage}
     />
   );
+};
+
+export const StandalonePwaUpdateGate: React.FC = () => {
+  const update = useSyncExternalStore(subscribePwaUpdate, getPwaUpdateSnapshot, getPwaUpdateSnapshot);
+  if (!update.updateAvailable) return null;
+  return <StandalonePwaUpdateGateActive />;
 };

@@ -56,7 +56,7 @@ export interface SyncActivityEvent {
   readonly cloudPayload?: any;
 }
 
-interface OfflineContextType {
+export interface OfflineStatusContextType {
   isOnline: boolean;
   isSimulatedOffline: boolean;
   outbox: OutboxItem[];
@@ -67,6 +67,20 @@ interface OfflineContextType {
   failedCount: number;
   isSyncing: boolean;
   lastSyncedAt: string | null;
+  toggleSimulatedOffline: () => void;
+  queueOutboxItem: <T>(type: 'order_transaction' | 'shift_movement' | 'stock_adjustment', idempotencyKey: string, payload: T) => Promise<OutboxItem<T>>;
+  triggerSync: () => Promise<void>;
+  clearSyncedItems: () => void;
+  clearOutbox: () => void;
+  currentConflict: ConflictData | null;
+  resolveConflict: (resolution: 'keep_local' | 'keep_cloud' | 'merge') => void;
+  isSyncActivityOpen: boolean;
+  openSyncActivity: () => void;
+  closeSyncActivity: () => void;
+  toggleSyncActivity: () => void;
+}
+
+interface OfflineContextType extends OfflineStatusContextType {
   syncLatencyMs: number | null;
   syncLatencyQuality: SyncLatencyQuality;
   syncLatencyHistory: readonly SyncLatencyRecord[];
@@ -76,22 +90,12 @@ interface OfflineContextType {
   lastSyncCycleAt: string | null;
   isMeasuringLatency: boolean;
   measureSyncLatency: () => Promise<number | null>;
-  toggleSimulatedOffline: () => void;
-  queueOutboxItem: <T>(type: 'order_transaction' | 'shift_movement' | 'stock_adjustment', idempotencyKey: string, payload: T) => Promise<OutboxItem<T>>;
-  triggerSync: () => Promise<void>;
-  clearSyncedItems: () => void;
-  clearOutbox: () => void;
-  currentConflict: ConflictData | null;
-  resolveConflict: (resolution: 'keep_local' | 'keep_cloud' | 'merge') => void;
   syncActivityHistory: readonly SyncActivityEvent[];
   recordSyncActivity: (event: Omit<SyncActivityEvent, 'id' | 'timestamp'> & { timestamp?: string }) => void;
-  isSyncActivityOpen: boolean;
-  openSyncActivity: () => void;
-  closeSyncActivity: () => void;
-  toggleSyncActivity: () => void;
   clearSyncActivityHistory: () => void;
 }
 
+export const OfflineStatusContext = createContext<OfflineStatusContextType | undefined>(undefined);
 export const OfflineContext = createContext<OfflineContextType | undefined>(undefined);
 
 const OUTBOX_STORAGE_KEY = 'prodx_pos_outbox';
@@ -337,7 +341,7 @@ export const OfflineProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setIsSimulatedOffline((prev) => !prev);
   }, []);
 
-  const queueOutboxItem = async <T,>(
+  const queueOutboxItem = useCallback(async <T,>(
     type: 'order_transaction' | 'shift_movement' | 'stock_adjustment',
     idempotencyKey: string,
     payload: T
@@ -386,7 +390,7 @@ export const OfflineProvider: React.FC<{ children: React.ReactNode }> = ({ child
     });
 
     return item;
-  };
+  }, [ensureOutboxReady, recordSyncActivity]);
 
   const triggerSync = useCallback(async () => {
     if (!isEffectiveOnline || isSyncing) return;
@@ -600,15 +604,15 @@ export const OfflineProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return () => window.clearTimeout(timer);
   }, [isEffectiveOnline, isSyncing, outbox, triggerSync]);
 
-  const clearSyncedItems = () => {
+  const clearSyncedItems = useCallback(() => {
     void clearSyncedOutboxItems().then(() =>
       setOutbox((current) => current.filter((i) => i.syncState !== 'synced'))
     );
-  };
+  }, []);
 
-  const clearOutbox = () => {
+  const clearOutbox = useCallback(() => {
     void clearOutboxItems().then(() => setOutbox([]));
-  };
+  }, []);
 
   const hasUnresolvedOutbox = outbox.some((item) => item.syncState !== 'synced');
   const pendingCount = outbox.filter((i) => i.syncState === 'queued' || i.syncState === 'failed').length;
@@ -708,7 +712,7 @@ export const OfflineProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const [currentConflict, setCurrentConflict] = useState<ConflictData | null>(null);
 
-  const resolveConflict = (resolution: 'keep_local' | 'keep_cloud' | 'merge') => {
+  const resolveConflict = useCallback((resolution: 'keep_local' | 'keep_cloud' | 'merge') => {
     if (!currentConflict) return;
     if (resolution === 'keep_local' || resolution === 'merge') {
       const resetPatch = {
@@ -751,56 +755,112 @@ export const OfflineProvider: React.FC<{ children: React.ReactNode }> = ({ child
       });
     }
     setCurrentConflict(null);
-  };
+  }, [addToast, currentConflict, language]);
+
+  const statusValue = useMemo<OfflineStatusContextType>(
+    () => ({
+      isOnline: isEffectiveOnline,
+      isSimulatedOffline,
+      outbox,
+      isOutboxReady,
+      hasUnresolvedOutbox,
+      pendingCount,
+      syncedCount,
+      failedCount,
+      isSyncing,
+      lastSyncedAt,
+      toggleSimulatedOffline,
+      queueOutboxItem,
+      triggerSync,
+      clearSyncedItems,
+      clearOutbox,
+      currentConflict,
+      resolveConflict,
+      isSyncActivityOpen,
+      openSyncActivity,
+      closeSyncActivity,
+      toggleSyncActivity,
+    }),
+    [
+      isEffectiveOnline,
+      isSimulatedOffline,
+      outbox,
+      isOutboxReady,
+      hasUnresolvedOutbox,
+      pendingCount,
+      syncedCount,
+      failedCount,
+      isSyncing,
+      lastSyncedAt,
+      toggleSimulatedOffline,
+      queueOutboxItem,
+      triggerSync,
+      clearSyncedItems,
+      clearOutbox,
+      currentConflict,
+      resolveConflict,
+      isSyncActivityOpen,
+      openSyncActivity,
+      closeSyncActivity,
+      toggleSyncActivity,
+    ]
+  );
+
+  const offlineValue = useMemo<OfflineContextType>(
+    () => ({
+      ...statusValue,
+      syncLatencyMs,
+      syncLatencyQuality,
+      syncLatencyHistory,
+      avgSyncLatencyMs,
+      minSyncLatencyMs,
+      maxSyncLatencyMs,
+      lastSyncCycleAt,
+      isMeasuringLatency,
+      measureSyncLatency,
+      syncActivityHistory,
+      recordSyncActivity,
+      clearSyncActivityHistory,
+    }),
+    [
+      statusValue,
+      syncLatencyMs,
+      syncLatencyQuality,
+      syncLatencyHistory,
+      avgSyncLatencyMs,
+      minSyncLatencyMs,
+      maxSyncLatencyMs,
+      lastSyncCycleAt,
+      isMeasuringLatency,
+      measureSyncLatency,
+      syncActivityHistory,
+      recordSyncActivity,
+      clearSyncActivityHistory,
+    ]
+  );
 
   return (
-    <OfflineContext.Provider
-      value={{
-        isOnline: isEffectiveOnline,
-        isSimulatedOffline,
-        outbox,
-        isOutboxReady,
-        hasUnresolvedOutbox,
-        pendingCount,
-        syncedCount,
-        failedCount,
-        isSyncing,
-        lastSyncedAt,
-        syncLatencyMs,
-        syncLatencyQuality,
-        syncLatencyHistory,
-        avgSyncLatencyMs,
-        minSyncLatencyMs,
-        maxSyncLatencyMs,
-        lastSyncCycleAt,
-        isMeasuringLatency,
-        measureSyncLatency,
-        toggleSimulatedOffline,
-        queueOutboxItem,
-        triggerSync,
-        clearSyncedItems,
-        clearOutbox,
-        currentConflict,
-        resolveConflict,
-        syncActivityHistory,
-        recordSyncActivity,
-        isSyncActivityOpen,
-        openSyncActivity,
-        closeSyncActivity,
-        toggleSyncActivity,
-        clearSyncActivityHistory,
-      }}
-    >
-      {children}
-      <ConflictResolutionDialog
-        isOpen={Boolean(currentConflict)}
-        conflict={currentConflict}
-        onResolve={resolveConflict}
-        onClose={() => setCurrentConflict(null)}
-      />
-    </OfflineContext.Provider>
+    <OfflineStatusContext.Provider value={statusValue}>
+      <OfflineContext.Provider value={offlineValue}>
+        {children}
+        <ConflictResolutionDialog
+          isOpen={Boolean(currentConflict)}
+          conflict={currentConflict}
+          onResolve={resolveConflict}
+          onClose={() => setCurrentConflict(null)}
+        />
+      </OfflineContext.Provider>
+    </OfflineStatusContext.Provider>
   );
 };
+
+export function useOfflineStatus(): OfflineStatusContextType {
+  const ctx = useContext(OfflineStatusContext);
+  if (!ctx) {
+    throw new Error('useOfflineStatus must be used within an OfflineProvider');
+  }
+  return ctx;
+}
 
 export function useOffline(): OfflineContextType {
   const ctx = useContext(OfflineContext);

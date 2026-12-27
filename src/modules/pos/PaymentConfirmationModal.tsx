@@ -9,7 +9,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
-import { useOffline } from '../../context/OfflineContext';
+import { useOfflineStatus } from '../../context/OfflineContext';
 import { useReceiptPrinter } from '../../context/ReceiptPrinterContext';
 import { useToast } from '../../context/ToastContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -164,7 +164,7 @@ export const PaymentConfirmationModal: React.FC<PaymentConfirmationModalProps> =
   const { config } = useSettings();
   const productionOrderApi = createOrderTransactionApi(session?.token ?? '');
   const cart = useCart();
-  const { isOnline, queueOutboxItem } = useOffline();
+  const { isOnline, queueOutboxItem } = useOfflineStatus();
   const {
     activeTemplate,
     printerConfig,

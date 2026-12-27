@@ -257,3 +257,49 @@ test('applyUpdate clears stale updateAvailable when waiting worker disappears wi
   assert.equal(reloadCalls, 0);
   assert.deepEqual(controller.getSnapshot(), { updateAvailable: false, isApplying: false });
 });
+
+test('onRegisteredSW deduplicates startup check and runs periodic checks cleanly until stop()', async () => {
+  let capturedOptions: RegisterSWOptionsLike | null = null;
+  let updateRegistrationCalls = 0;
+  let scheduledTick: (() => void) | null = null;
+  let clearedInterval = false;
+
+  const controller = createPwaUpdateController({
+    registerSW: (options) => {
+      capturedOptions = options;
+      return async () => undefined;
+    },
+    reload: () => undefined,
+    fetchImpl: async () => ({ ok: true }),
+    isOnline: () => true,
+    periodicUpdateIntervalMs: 60_000,
+    setIntervalFn: (cb) => {
+      scheduledTick = cb;
+      return 123 as unknown as ReturnType<typeof setInterval>;
+    },
+    clearIntervalFn: () => {
+      clearedInterval = true;
+    },
+  });
+
+  controller.start();
+  capturedOptions!.onRegisteredSW?.('/sw.js', {
+    waiting: null,
+    update: async () => {
+      updateRegistrationCalls += 1;
+    },
+  });
+
+  // Allow initial microtask fetch+update to settle
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(updateRegistrationCalls, 1);
+  assert.ok(scheduledTick);
+
+  // Trigger a periodic 45-min-style check
+  scheduledTick!();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(updateRegistrationCalls, 2);
+
+  controller.stop();
+  assert.equal(clearedInterval, true);
+});
