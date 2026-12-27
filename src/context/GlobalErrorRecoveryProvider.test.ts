@@ -258,8 +258,13 @@ test('GlobalErrorRecoveryProvider: mounted production boundary catches descendan
     root.render(
       React.createElement(GlobalErrorRecoveryProvider, null, React.createElement(CrashingChild))
     );
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    const deadline = Date.now() + 2000;
+    while (
+      Date.now() < deadline &&
+      (!container.textContent.includes('PRODX POS encountered a runtime error') || !auditPayload)
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
 
     assert.ok(container.textContent.includes('PRODX POS encountered a runtime error'), 'The mounted provider must render the internal crash fallback');
     assert.ok(!container.textContent.includes(secretToken), 'The cashier fallback must not expose raw exception details');
