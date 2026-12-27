@@ -110,11 +110,26 @@ export const ShiftPaymentBreakdownModal: React.FC<ShiftPaymentBreakdownModalProp
         return;
       }
 
+      const escapeHtml = (value: unknown): string =>
+        String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+
+      const safeShiftId = escapeHtml(shift.id);
+      const safeRegisterId = escapeHtml(shift.registerId);
+      const safeCashierName = escapeHtml(shift.cashierName);
+      const safeOpenedAt = escapeHtml(new Date(shift.openedAt).toLocaleString());
+      const safeClosedAt = escapeHtml(shift.closedAt ? new Date(shift.closedAt).toLocaleString() : 'Active Shift');
+
       const htmlContent = `
         <!DOCTYPE html>
         <html>
           <head>
-            <title>Shift Summary Report - ${shift.id}</title>
+            <meta charset="UTF-8" />
+            <title>Shift Summary Report - ${safeShiftId}</title>
             <style>
               body { font-family: 'Courier New', monospace; font-size: 12px; width: 300px; margin: 0 auto; padding: 12px; color: #000; }
               .center { text-align: center; }
@@ -128,16 +143,16 @@ export const ShiftPaymentBreakdownModal: React.FC<ShiftPaymentBreakdownModalProp
             <div class="center bold" style="font-size: 14px;">PRODX RETAIL POS</div>
             <div class="center">SHIFT PAYMENT BREAKDOWN REPORT</div>
             <div class="line"></div>
-            <div>Shift ID: ${shift.id}</div>
-            <div>Register: Terminal ${shift.registerId}</div>
-            <div>Cashier: ${shift.cashierName}</div>
-            <div>Opened: ${new Date(shift.openedAt).toLocaleString()}</div>
-            <div>Closed: ${shift.closedAt ? new Date(shift.closedAt).toLocaleString() : 'Active Shift'}</div>
+            <div>Shift ID: ${safeShiftId}</div>
+            <div>Register: Terminal ${safeRegisterId}</div>
+            <div>Cashier: ${safeCashierName}</div>
+            <div>Opened: ${safeOpenedAt}</div>
+            <div>Closed: ${safeClosedAt}</div>
             <div class="line"></div>
             <div class="bold">PAYMENT METHOD BREAKDOWN:</div>
             <div class="row">
               <span>1. Cash (${breakdown.cash.count} txns):</span>
-              <span class="bold">${formatMoney({ amountInCents: breakdown.cash.cents, currency })}</span>
+              <span class="bold">${escapeHtml(formatMoney({ amountInCents: breakdown.cash.cents, currency }))}</span>
             </div>
             <div class="row" style="padding-left: 10px; font-size: 11px; color: #555;">
               <span>Share: ${breakdown.cash.pct.toFixed(1)}%</span>
@@ -145,7 +160,7 @@ export const ShiftPaymentBreakdownModal: React.FC<ShiftPaymentBreakdownModalProp
 
             <div class="row" style="margin-top: 6px;">
               <span>2. Card (${breakdown.card.count} txns):</span>
-              <span class="bold">${formatMoney({ amountInCents: breakdown.card.cents, currency })}</span>
+              <span class="bold">${escapeHtml(formatMoney({ amountInCents: breakdown.card.cents, currency }))}</span>
             </div>
             <div class="row" style="padding-left: 10px; font-size: 11px; color: #555;">
               <span>Share: ${breakdown.card.pct.toFixed(1)}%</span>
@@ -153,7 +168,7 @@ export const ShiftPaymentBreakdownModal: React.FC<ShiftPaymentBreakdownModalProp
 
             <div class="row" style="margin-top: 6px;">
               <span>3. Digital/QR (${breakdown.digital.count} txns):</span>
-              <span class="bold">${formatMoney({ amountInCents: breakdown.digital.cents, currency })}</span>
+              <span class="bold">${escapeHtml(formatMoney({ amountInCents: breakdown.digital.cents, currency }))}</span>
             </div>
             <div class="row" style="padding-left: 10px; font-size: 11px; color: #555;">
               <span>Share: ${breakdown.digital.pct.toFixed(1)}%</span>
@@ -162,7 +177,7 @@ export const ShiftPaymentBreakdownModal: React.FC<ShiftPaymentBreakdownModalProp
             <div class="line"></div>
             <div class="row bold" style="font-size: 13px;">
               <span>TOTAL REVENUE:</span>
-              <span>${formatMoney({ amountInCents: breakdown.totalCents, currency })}</span>
+              <span>${escapeHtml(formatMoney({ amountInCents: breakdown.totalCents, currency }))}</span>
             </div>
             <div class="row">
               <span>Total Orders:</span>

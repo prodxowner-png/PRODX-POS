@@ -192,7 +192,7 @@ export const PermissionSimulatorCard: React.FC<PermissionSimulatorCardProps> = (
             onClick={() => setSimulationTargetType('set')}
             className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer ${
               simulationTargetType === 'set'
-                ? 'bg-primary text-white shadow-2xs'
+                ? 'bg-primary text-primary-foreground shadow-2xs'
                 : 'text-text/60 hover:text-text'
             }`}
           >
@@ -203,7 +203,7 @@ export const PermissionSimulatorCard: React.FC<PermissionSimulatorCardProps> = (
             onClick={() => setSimulationTargetType('staff')}
             className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer ${
               simulationTargetType === 'staff'
-                ? 'bg-primary text-white shadow-2xs'
+                ? 'bg-primary text-primary-foreground shadow-2xs'
                 : 'text-text/60 hover:text-text'
             }`}
           >

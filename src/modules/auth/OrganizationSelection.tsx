@@ -655,22 +655,24 @@ export const OrganizationSelection: React.FC<OrganizationSelectionProps> = ({
                 Firestore Sync…
               </span>
             )}
-            <button
-              type="button"
-              data-testid="simulate-firestore-timeout-btn"
-              onClick={() => void handleToggleSimulateTimeout()}
-              disabled={isFetching}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 border rounded-lg text-[10px] font-black transition-all disabled:opacity-50 ${
-                simulateTimeoutMode
-                  ? 'bg-amber-100 border-amber-400 text-amber-900 hover:bg-amber-200'
-                  : 'bg-white border-slate-200 text-slate-600 hover:border-amber-400 hover:text-amber-800'
-              }`}
-            >
-              <WifiOff className="w-3 h-3" />
-              <span>
-                {simulateTimeoutMode ? copy.restoreOnlineBtn : copy.simulateTimeoutBtn}
-              </span>
-            </button>
+            {import.meta.env.DEV && (
+              <button
+                type="button"
+                data-testid="simulate-firestore-timeout-btn"
+                onClick={() => void handleToggleSimulateTimeout()}
+                disabled={isFetching}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 border rounded-lg text-[10px] font-black transition-all disabled:opacity-50 ${
+                  simulateTimeoutMode
+                    ? 'bg-amber-100 border-amber-400 text-amber-900 hover:bg-amber-200'
+                    : 'bg-white border-slate-200 text-slate-600 hover:border-amber-400 hover:text-amber-800'
+                }`}
+              >
+                <WifiOff className="w-3 h-3" />
+                <span>
+                  {simulateTimeoutMode ? copy.restoreOnlineBtn : copy.simulateTimeoutBtn}
+                </span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => void loadFirestoreCatalog()}

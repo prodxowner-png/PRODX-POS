@@ -948,7 +948,7 @@ Self-Tests: ${testResults.filter((t) => t.status === 'passed').length}/${testRes
                 onClick={() => setActiveTab(tab.id as DiagnosticTab)}
                 className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer active-scale shrink-0 ${
                   isActive
-                    ? 'bg-primary text-white shadow-xs'
+                    ? 'bg-primary text-primary-foreground shadow-xs'
                     : 'text-text/70 hover:text-text hover:bg-background/60'
                 }`}
               >
@@ -1878,7 +1878,7 @@ Self-Tests: ${testResults.filter((t) => t.status === 'passed').length}/${testRes
               variant="primary"
               size="sm"
               onClick={onClose}
-              className="theme-btn-radius font-bold text-[11px] sm:text-xs px-2 sm:px-4 h-8 min-h-[32px] justify-center truncate bg-primary hover:bg-primary/90 text-white shadow-xs"
+              className="theme-btn-radius font-bold text-[11px] sm:text-xs px-2 sm:px-4 h-8 min-h-[32px] justify-center truncate bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs"
             >
               <span className="truncate">{language === 'th' ? 'ปิดหน้าต่าง' : 'Close'}</span>
             </Button>

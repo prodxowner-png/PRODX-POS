@@ -11,37 +11,38 @@ import {
   Pin,
 } from 'lucide-react';
 import { CONNECTIVITY_TOAST_ID } from '../../services/toastNotificationService';
+import { getZIndexClass } from '../../utils/ZIndexManager';
 
 const toastIcons: Record<ToastType, React.ReactNode> = {
-  success: <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />,
-  error: <AlertCircle className="h-4 w-4 text-rose-500 shrink-0" />,
-  warning: <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />,
-  info: <Info className="h-4 w-4 text-blue-500 shrink-0" />,
+  success: <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" aria-hidden="true" />,
+  error: <AlertCircle className="h-4 w-4 text-rose-500 shrink-0" aria-hidden="true" />,
+  warning: <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" aria-hidden="true" />,
+  info: <Info className="h-4 w-4 text-blue-500 shrink-0" aria-hidden="true" />,
 };
 
 export const ToastContainer: React.FC = () => {
   const { toasts, removeToast } = useToast();
-
-  if (toasts.length === 0) return null;
 
   return (
     <div
       role="region"
       aria-label="System Notifications"
       aria-live="polite"
-      className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:bottom-11 right-3 sm:right-4 z-[90] flex flex-col gap-2.5 max-w-sm w-[calc(100vw-1.5rem)] sm:w-full pointer-events-none"
+      className={`fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:bottom-11 right-3 sm:right-4 ${getZIndexClass('toast')} flex flex-col gap-2.5 max-w-sm w-[calc(100vw-1.5rem)] sm:w-full pointer-events-none`}
     >
       {toasts.map((toast) => {
         const isConnectivityToast = toast.id === CONNECTIVITY_TOAST_ID;
         const isOfflineToast = isConnectivityToast && toast.type === 'warning';
         const isOnlineToast = isConnectivityToast && toast.type === 'success';
+        const isDarkBannerToast = isOfflineToast || isOnlineToast;
 
         return (
           <div
             key={toast.id}
+            role={toast.type === 'error' ? 'alert' : 'status'}
             data-toast-id={toast.id}
             data-toast-persistent={toast.persistent ? 'true' : 'false'}
-            className={`pointer-events-auto flex flex-col gap-2 p-3.5 rounded-xl border shadow-xl transition-all animate-in slide-in-from-bottom-2 duration-150 ${
+            className={`pointer-events-auto flex flex-col gap-2 p-3.5 rounded-xl border shadow-xl transition-all duration-150 ${
               isOfflineToast
                 ? 'border-amber-500/60 bg-slate-950 text-white ring-1 ring-amber-500/30'
                 : isOnlineToast
@@ -55,11 +56,11 @@ export const ToastContainer: React.FC = () => {
               <div className="mt-0.5">
                 {isOfflineToast ? (
                   <div className="h-7 w-7 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center shrink-0">
-                    <WifiOff className="h-4 w-4 text-amber-400 animate-pulse" />
+                    <WifiOff className="h-4 w-4 text-amber-400 animate-pulse motion-reduce:animate-none" aria-hidden="true" />
                   </div>
                 ) : isOnlineToast ? (
                   <div className="h-7 w-7 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center shrink-0">
-                    <Wifi className="h-4 w-4 text-emerald-400" />
+                    <Wifi className="h-4 w-4 text-emerald-400" aria-hidden="true" />
                   </div>
                 ) : (
                   toastIcons[toast.type]
@@ -109,23 +110,31 @@ export const ToastContainer: React.FC = () => {
                 type="button"
                 aria-label="Dismiss notification"
                 onClick={() => removeToast(toast.id)}
-                className={`min-h-[36px] min-w-[36px] -mr-1.5 -mt-1.5 flex items-center justify-center rounded-lg transition-colors cursor-pointer shrink-0 ${
-                  isOfflineToast || isOnlineToast
-                    ? 'text-slate-400 hover:text-white hover:bg-white/10'
-                    : 'text-brand-text-secondary hover:text-text/80 dark:hover:text-zinc-200'
+                className={`min-h-[44px] min-w-[44px] -mr-2 -mt-2 flex items-center justify-center rounded-lg transition-colors cursor-pointer shrink-0 ${
+                  isDarkBannerToast
+                    ? 'text-slate-300 hover:text-white hover:bg-slate-800'
+                    : 'text-brand-text-secondary hover:text-text hover:bg-background'
                 }`}
               >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
             {(toast.actionLabel || toast.secondaryActionLabel) && (
-              <div className="flex items-center justify-end gap-2 pt-1.5 border-t border-white/10">
+              <div
+                className={`flex items-center justify-end gap-2 pt-2 border-t ${
+                  isDarkBannerToast ? 'border-slate-700' : 'border-border'
+                }`}
+              >
                 {toast.secondaryActionLabel && toast.onSecondaryAction && (
                   <button
                     type="button"
                     onClick={() => toast.onSecondaryAction?.()}
-                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/10 hover:bg-white/20 text-slate-200 transition-colors cursor-pointer"
+                    className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                      isDarkBannerToast
+                        ? 'bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700'
+                        : 'bg-background hover:bg-card-hover text-text border border-border'
+                    }`}
                   >
                     {toast.secondaryActionLabel}
                   </button>
@@ -134,7 +143,7 @@ export const ToastContainer: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => toast.onAction?.()}
-                    className={`px-3 py-1 rounded-lg text-[11px] font-black transition-colors cursor-pointer ${
+                    className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-black transition-colors cursor-pointer ${
                       isOfflineToast
                         ? 'bg-amber-500 hover:bg-amber-400 text-slate-950'
                         : isOnlineToast

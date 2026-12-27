@@ -167,6 +167,36 @@ const DARK_MODE_PRIMARY_OVERRIDES: Record<
     light: 'rgba(228, 228, 231, 0.16)',
     glow: 'rgba(228, 228, 231, 0.24)',
   },
+  enterprise_obsidian: {
+    primary: '#60a5fa',
+    hover: '#93c5fd',
+    pressed: '#3b82f6',
+    text: '#0f172a',
+    light: 'rgba(96, 165, 250, 0.16)',
+    glow: 'rgba(96, 165, 250, 0.28)',
+  },
+  midnight_indigo: {
+    primary: '#818cf8',
+    hover: '#a5b4fc',
+    pressed: '#6366f1',
+    text: '#0f172a',
+    light: 'rgba(129, 140, 248, 0.16)',
+    glow: 'rgba(129, 140, 248, 0.28)',
+  },
+};
+
+const LIGHT_MODE_DARK_PRESET_PRIMARY_OVERRIDES: Record<
+  string,
+  { primary: string; hover: string; pressed: string; text: string; light: string; glow: string }
+> = {
+  cyberpunk_neon: {
+    primary: '#0e7490',
+    hover: '#155e75',
+    pressed: '#164e63',
+    text: '#ffffff',
+    light: 'rgba(14, 116, 144, 0.10)',
+    glow: 'rgba(14, 116, 144, 0.22)',
+  },
 };
 
 export function buildThemeVariables(
@@ -196,16 +226,21 @@ export function buildThemeVariables(
     ? customAccentPair.primary
     : preset.semanticTokens.primaryPressed;
 
-  // Interactive UI primary tokens (--primary-color / --primary-text) lift light-preset dark primaries in dark mode
-  // so text-primary on dark cards and bg-primary + text-primary-foreground both satisfy WCAG AA >= 4.5:1.
+  // Interactive UI primary tokens (--primary-color / --primary-text) adapt preset primaries in dark & light modes
+  // so text-primary on cards and bg-primary + text-primary-foreground satisfy WCAG AA >= 4.5:1 across all 10 presets.
   const darkPrimaryOverride =
-    isDarkMode && !customAccentPair && !preset.isDark
-      ? DARK_MODE_PRIMARY_OVERRIDES[preset.id] ?? DARK_MODE_PRIMARY_OVERRIDES.prodx_signature
+    isDarkMode && !customAccentPair
+      ? (DARK_MODE_PRIMARY_OVERRIDES[preset.id] ?? (!preset.isDark ? DARK_MODE_PRIMARY_OVERRIDES.prodx_signature : null))
       : null;
+  const lightPrimaryOverride =
+    !isDarkMode && !customAccentPair && preset.isDark
+      ? (LIGHT_MODE_DARK_PRESET_PRIMARY_OVERRIDES[preset.id] ?? null)
+      : null;
+  const adaptivePrimaryOverride = darkPrimaryOverride ?? lightPrimaryOverride;
 
-  const activePrimary = darkPrimaryOverride ? darkPrimaryOverride.primary : brandPrimary;
-  const activePrimaryText = darkPrimaryOverride ? darkPrimaryOverride.text : brandPrimaryText;
-  const activePrimaryHover = darkPrimaryOverride ? darkPrimaryOverride.hover : brandPrimaryHover;
+  const activePrimary = adaptivePrimaryOverride ? adaptivePrimaryOverride.primary : brandPrimary;
+  const activePrimaryText = adaptivePrimaryOverride ? adaptivePrimaryOverride.text : brandPrimaryText;
+  const activePrimaryHover = adaptivePrimaryOverride ? adaptivePrimaryOverride.hover : brandPrimaryHover;
 
   let bgColor = preset.background;
   let cardColor = preset.card;
@@ -215,8 +250,8 @@ export function buildThemeVariables(
   let borderColor = preset.border;
   let borderHoverColor = preset.borderHover;
   const primaryDarkColor = activePrimaryHover;
-  const primaryLightColor = darkPrimaryOverride ? darkPrimaryOverride.light : preset.primaryLight;
-  const primaryGlow = darkPrimaryOverride ? darkPrimaryOverride.glow : preset.primaryGlow;
+  const primaryLightColor = adaptivePrimaryOverride ? adaptivePrimaryOverride.light : preset.primaryLight;
+  const primaryGlow = adaptivePrimaryOverride ? adaptivePrimaryOverride.glow : preset.primaryGlow;
 
   let brandBg = preset.semanticTokens.bg;
   let brandSurface = preset.semanticTokens.surface;

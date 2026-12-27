@@ -70,18 +70,24 @@ test('dark mode overrides light preset surfaces and emits dark-mode status text/
     );
   }
 
-  // Every light preset rendered in dark mode must lift --primary-color so it meets WCAG AA >= 4.5:1
-  // both as text on dark cards and as a button fill with --primary-text.
-  for (const preset of THEME_PRESETS.filter((p) => !p.isDark)) {
-    const darkVars = buildThemeVariables(preset, 'dark', null);
-    assert.ok(
-      getContrastRatio(darkVars['--primary-color'], darkVars['--card-color']) >= 4.5,
-      `Dark mode --primary-color for ${preset.id} must meet >= 4.5:1 against --card-color`,
-    );
-    assert.ok(
-      getContrastRatio(darkVars['--primary-color'], darkVars['--primary-text']) >= 4.5,
-      `Dark mode --primary-color for ${preset.id} must meet >= 4.5:1 against --primary-text`,
-    );
+  // Every preset (both light and dark) rendered in both modes must satisfy WCAG AA >= 4.5:1
+  // for --primary-color on --card-color and --primary-text on --primary-color / --primary-dark.
+  for (const preset of THEME_PRESETS) {
+    for (const mode of ['light', 'dark'] as const) {
+      const varsForMode = buildThemeVariables(preset, mode, null);
+      assert.ok(
+        getContrastRatio(varsForMode['--primary-color'], varsForMode['--card-color']) >= 4.5,
+        `${mode} mode --primary-color for ${preset.id} must meet >= 4.5:1 against --card-color`,
+      );
+      assert.ok(
+        getContrastRatio(varsForMode['--primary-color'], varsForMode['--primary-text']) >= 4.5,
+        `${mode} mode --primary-color for ${preset.id} must meet >= 4.5:1 against --primary-text`,
+      );
+      assert.ok(
+        getContrastRatio(varsForMode['--primary-dark'], varsForMode['--primary-text']) >= 4.5,
+        `${mode} mode --primary-dark for ${preset.id} must meet >= 4.5:1 against --primary-text`,
+      );
+    }
   }
 });
 

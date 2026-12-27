@@ -1032,7 +1032,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer flex items-center gap-1.5 ${
                   isActive
-                    ? 'bg-primary text-white shadow-2xs'
+                    ? 'bg-primary text-primary-foreground shadow-2xs'
                     : 'bg-background dark:bg-white/5 text-text/70 hover:bg-zinc-200 dark:hover:bg-white/10 hover:text-text'
                 }`}
               >
@@ -1162,7 +1162,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                             <div
                               className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
                                 isSelected
-                                  ? 'bg-primary text-white shadow-2xs'
+                                  ? 'bg-primary text-primary-foreground shadow-2xs'
                                   : 'bg-background dark:bg-white/10 text-text/70 group-hover:bg-primary/20 group-hover:text-primary'
                               }`}
                             >
@@ -1247,7 +1247,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                             <div
                               className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
                                 isSelected
-                                  ? 'bg-primary text-white shadow-2xs'
+                                  ? 'bg-primary text-primary-foreground shadow-2xs'
                                   : 'bg-background dark:bg-white/10 text-text/70 group-hover:bg-primary/20 group-hover:text-primary'
                               }`}
                             >
@@ -1328,7 +1328,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                             <div
                               className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
                                 isSelected
-                                  ? 'bg-primary text-white shadow-2xs'
+                                  ? 'bg-primary text-primary-foreground shadow-2xs'
                                   : 'bg-background dark:bg-white/10 text-text/70 group-hover:bg-primary/20 group-hover:text-primary'
                               }`}
                             >
@@ -1361,7 +1361,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                             <div
                               className={`p-2 rounded-lg shrink-0 transition-colors ${
                                 isSelected
-                                  ? 'bg-primary text-white'
+                                  ? 'bg-primary text-primary-foreground'
                                   : 'bg-background dark:bg-white/10 text-text/70'
                               }`}
                             >
@@ -1435,7 +1435,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                             <div
                               className={`p-2 rounded-lg shrink-0 transition-colors ${
                                 isSelected
-                                  ? 'bg-primary text-white'
+                                  ? 'bg-primary text-primary-foreground'
                                   : 'bg-background dark:bg-white/10 text-text/80'
                               }`}
                             >
@@ -1479,7 +1479,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                             <div
                               className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
                                 isSelected
-                                  ? 'bg-primary text-white shadow-2xs'
+                                  ? 'bg-primary text-primary-foreground shadow-2xs'
                                   : 'text-text/50 group-hover:text-text'
                               }`}
                             >

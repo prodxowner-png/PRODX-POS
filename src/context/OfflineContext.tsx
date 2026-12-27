@@ -575,6 +575,31 @@ export const OfflineProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   }, [isEffectiveOnline, outbox, triggerSync]);
 
+  // Schedule automatic exponential-backoff retries for transiently failed outbox items
+  useEffect(() => {
+    if (!isEffectiveOnline || isSyncing) return;
+
+    let earliestRetryAtMs: number | null = null;
+    for (const item of outbox) {
+      if (item.syncState !== 'failed') continue;
+      const maxAttempts = item.maxAttempts ?? DEFAULT_MAX_OUTBOX_ATTEMPTS;
+      if (item.attempts >= maxAttempts) continue;
+      const retryMs = item.nextRetryAt ? Date.parse(item.nextRetryAt) : Date.now();
+      if (!Number.isFinite(retryMs)) continue;
+      if (earliestRetryAtMs === null || retryMs < earliestRetryAtMs) {
+        earliestRetryAtMs = retryMs;
+      }
+    }
+
+    if (earliestRetryAtMs === null) return;
+    const delayMs = Math.max(250, earliestRetryAtMs - Date.now());
+    const timer = window.setTimeout(() => {
+      void triggerSync();
+    }, delayMs);
+
+    return () => window.clearTimeout(timer);
+  }, [isEffectiveOnline, isSyncing, outbox, triggerSync]);
+
   const clearSyncedItems = () => {
     void clearSyncedOutboxItems().then(() =>
       setOutbox((current) => current.filter((i) => i.syncState !== 'synced'))

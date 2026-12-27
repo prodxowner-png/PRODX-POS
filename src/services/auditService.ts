@@ -138,7 +138,7 @@ function sanitizeDiagnosticMetadata(data: any): any {
 /** Uploads a bounded diagnostic batch through the authenticated PostgreSQL API. */
 async function defaultPostgresBatchUploader(documents: DiagnosticLogDocument[]): Promise<void> {
   if (documents.length === 0 || typeof window === 'undefined') return;
-  const session = readPersistedSession(window.localStorage);
+  const session = readPersistedSession(window.sessionStorage);
   if (!session?.token) throw new Error('A valid POS session is required to upload diagnostic logs.');
   const batchId = documents[0].batchId;
   const response = await fetch('/api/v1/audit/diagnostics', {
@@ -732,7 +732,7 @@ export function subscribeToDiagnosticLogs(
 export async function fetchDiagnosticLogs(maxResults = 40): Promise<DiagnosticLogDocument[]> {
   try {
     if (typeof window === 'undefined') return auditService.getStats().recentUploadedLogs.slice(0, maxResults);
-    const session = readPersistedSession(window.localStorage);
+    const session = readPersistedSession(window.sessionStorage);
     if (!session?.token) return auditService.getStats().recentUploadedLogs.slice(0, maxResults);
     const response = await fetch(`/api/v1/audit/logs?limit=${Math.max(1, Math.min(200, Math.floor(maxResults)))}`, {
       credentials: 'include',

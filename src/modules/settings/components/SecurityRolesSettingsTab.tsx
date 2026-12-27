@@ -130,7 +130,7 @@ export const SecurityRolesSettingsTab: React.FC<SecurityRolesSettingsTabProps> =
               onClick={() => setActiveSubTab(tab.id)}
               className={`flex-1 min-w-[200px] flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-left transition-all cursor-pointer ${
                 isSelected
-                  ? 'bg-primary text-white shadow-xs font-bold'
+                  ? 'bg-primary text-primary-foreground shadow-xs font-bold'
                   : 'text-text/70 hover:text-text hover:bg-background'
               }`}
             >

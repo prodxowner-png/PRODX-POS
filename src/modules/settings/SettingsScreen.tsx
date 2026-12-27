@@ -1377,7 +1377,7 @@ export const SettingsScreen: React.FC = () => {
           >
             <Activity className="h-3.5 w-3.5 animate-pulse" />
             <span className="hidden sm:inline">{language === 'th' ? 'วินิจฉัยระบบ' : 'Diagnostics'}</span>
-            <span className="px-1.5 py-0.5 rounded bg-primary text-white text-[10px] font-mono tabular-nums font-bold">
+            <span className="px-1.5 py-0.5 rounded bg-primary text-primary-foreground text-[10px] font-mono tabular-nums font-bold">
               {isOnline ? 'HEALTH' : `${outbox.length} QUEUED`}
             </span>
           </button>

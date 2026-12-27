@@ -441,7 +441,10 @@ export const SystemToolsManagementTab: React.FC<SystemToolsManagementTabProps> =
   // -------------------------------------------------------------
   const handleExportFullBackup = () => {
     try {
+      // Export ONLY explicit non-sensitive POS configuration payloads.
+      // Never dump raw localStorage (which may hold scoped session/diagnostic state).
       const backupData = {
+        schema: 'prodx-pos-config-backup-v1',
         version: '2.4.0',
         timestamp: new Date().toISOString(),
         quickKeys,
@@ -449,7 +452,6 @@ export const SystemToolsManagementTab: React.FC<SystemToolsManagementTabProps> =
         discountPresets,
         taxBrackets,
         receiptTemplate,
-        localStorageDump: { ...localStorage },
       };
       const blob = new Blob([JSON.stringify(backupData, null, 2)], {
         type: 'application/json',
@@ -465,8 +467,8 @@ export const SystemToolsManagementTab: React.FC<SystemToolsManagementTabProps> =
         title: language === 'th' ? 'ส่งออกไฟล์สำรองสำเร็จ' : 'Backup Exported',
         message:
           language === 'th'
-            ? 'ดาวน์โหลดไฟล์สำรองข้อมูลระบบทั้งหมดเรียบร้อยแล้ว'
-            : 'Complete JSON backup archive saved to your device.',
+            ? 'ดาวน์โหลดไฟล์สำรองการตั้งค่าระบบ (ไม่รวมข้อมูลเซสชัน/ความลับ) เรียบร้อยแล้ว'
+            : 'POS configuration backup saved (credentials and session data excluded).',
         type: 'success',
       });
     } catch (e) {
@@ -487,26 +489,59 @@ export const SystemToolsManagementTab: React.FC<SystemToolsManagementTabProps> =
       try {
         const content = evt.target?.result as string;
         const parsed = JSON.parse(content);
-        if (parsed.quickKeys) onUpdateQuickKeys(parsed.quickKeys);
-        if (parsed.paymentMethods) onUpdatePaymentMethods(parsed.paymentMethods);
-        if (parsed.discountPresets) onUpdateDiscountPresets(parsed.discountPresets);
-        if (parsed.taxBrackets) onUpdateTaxBrackets(parsed.taxBrackets);
-        if (parsed.receiptTemplate) onUpdateReceiptTemplate(parsed.receiptTemplate);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          throw new Error('Backup JSON must be a configuration object.');
+        }
+
+        const sectionsToRestore: string[] = [];
+        if (Array.isArray(parsed.quickKeys)) sectionsToRestore.push('Quick Keys');
+        if (Array.isArray(parsed.paymentMethods)) sectionsToRestore.push('Payment Methods');
+        if (Array.isArray(parsed.discountPresets)) sectionsToRestore.push('Discount Presets');
+        if (Array.isArray(parsed.taxBrackets)) sectionsToRestore.push('Tax Brackets');
+        if (parsed.receiptTemplate && typeof parsed.receiptTemplate === 'object' && !Array.isArray(parsed.receiptTemplate)) {
+          sectionsToRestore.push('Receipt Template');
+        }
+
+        if (sectionsToRestore.length === 0) {
+          throw new Error(
+            language === 'th'
+              ? 'ไม่พบหมวดการตั้งค่าที่ถูกต้องในไฟล์สำรอง'
+              : 'No valid POS configuration sections found in backup file.'
+          );
+        }
+
+        const confirmMessage =
+          language === 'th'
+            ? `ต้องการกู้คืนการตั้งค่าทับข้อมูลปัจจุบันหรือไม่? (${sectionsToRestore.join(', ')})`
+            : `Overwrite current POS settings with backup sections: ${sectionsToRestore.join(', ')}?`;
+        if (typeof window !== 'undefined' && !window.confirm(confirmMessage)) {
+          return;
+        }
+
+        if (Array.isArray(parsed.quickKeys)) onUpdateQuickKeys(parsed.quickKeys);
+        if (Array.isArray(parsed.paymentMethods)) onUpdatePaymentMethods(parsed.paymentMethods);
+        if (Array.isArray(parsed.discountPresets)) onUpdateDiscountPresets(parsed.discountPresets);
+        if (Array.isArray(parsed.taxBrackets)) onUpdateTaxBrackets(parsed.taxBrackets);
+        if (parsed.receiptTemplate && typeof parsed.receiptTemplate === 'object' && !Array.isArray(parsed.receiptTemplate)) {
+          onUpdateReceiptTemplate(parsed.receiptTemplate);
+        }
 
         addToast({
           title: language === 'th' ? 'กู้คืนระบบสำเร็จ' : 'Restore Successful',
           message:
             language === 'th'
-              ? 'นำเข้าและกู้คืนการตั้งค่าระบบจากไฟล์เรียบร้อยแล้ว'
-              : 'Restored all configurations from backup archive.',
+              ? `นำเข้าและกู้คืนการตั้งค่าระบบ (${sectionsToRestore.join(', ')}) เรียบร้อยแล้ว`
+              : `Restored configuration sections: ${sectionsToRestore.join(', ')}.`,
           type: 'success',
         });
       } catch (err) {
         addToast({
           title: language === 'th' ? 'ไฟล์สำรองไม่ถูกต้อง' : 'Invalid Backup File',
-          message: String(err),
+          message: err instanceof Error ? err.message : String(err),
           type: 'error',
         });
+      } finally {
+        e.target.value = '';
       }
     };
     reader.readAsText(file);
@@ -570,7 +605,7 @@ export const SystemToolsManagementTab: React.FC<SystemToolsManagementTabProps> =
             onClick={() => setActiveSubSection('quick_keys')}
             className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
               activeSubSection === 'quick_keys'
-                ? 'bg-primary text-white shadow-xs'
+                ? 'bg-primary text-primary-foreground shadow-xs'
                 : 'text-text/70 hover:bg-background hover:text-text'
             }`}
           >
@@ -588,7 +623,7 @@ export const SystemToolsManagementTab: React.FC<SystemToolsManagementTabProps> =
             onClick={() => setActiveSubSection('payments')}
             className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
               activeSubSection === 'payments'
-                ? 'bg-primary text-white shadow-xs'
+                ? 'bg-primary text-primary-foreground shadow-xs'
                 : 'text-text/70 hover:bg-background hover:text-text'
             }`}
           >
@@ -606,7 +641,7 @@ export const SystemToolsManagementTab: React.FC<SystemToolsManagementTabProps> =
             onClick={() => setActiveSubSection('discounts')}
             className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
               activeSubSection === 'discounts'
-                ? 'bg-primary text-white shadow-xs'
+                ? 'bg-primary text-primary-foreground shadow-xs'
                 : 'text-text/70 hover:bg-background hover:text-text'
             }`}
           >
@@ -624,7 +659,7 @@ export const SystemToolsManagementTab: React.FC<SystemToolsManagementTabProps> =
             onClick={() => setActiveSubSection('taxes')}
             className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
               activeSubSection === 'taxes'
-                ? 'bg-primary text-white shadow-xs'
+                ? 'bg-primary text-primary-foreground shadow-xs'
                 : 'text-text/70 hover:bg-background hover:text-text'
             }`}
           >
@@ -640,7 +675,7 @@ export const SystemToolsManagementTab: React.FC<SystemToolsManagementTabProps> =
             onClick={() => setActiveSubSection('receipt_builder')}
             className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
               activeSubSection === 'receipt_builder'
-                ? 'bg-primary text-white shadow-xs'
+                ? 'bg-primary text-primary-foreground shadow-xs'
                 : 'text-text/70 hover:bg-background hover:text-text'
             }`}
           >
@@ -657,7 +692,7 @@ export const SystemToolsManagementTab: React.FC<SystemToolsManagementTabProps> =
             onClick={() => setActiveSubSection('diagnostics')}
             className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
               activeSubSection === 'diagnostics'
-                ? 'bg-primary text-white shadow-xs'
+                ? 'bg-primary text-primary-foreground shadow-xs'
                 : 'text-text/70 hover:bg-background hover:text-text'
             }`}
           >

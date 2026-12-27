@@ -57,7 +57,8 @@ class DevPerformanceTracker {
   private eventLoopLagMs = 0;
 
   private constructor() {
-    this.startMonitoring();
+    // Monitoring is started on-demand when DevPerformanceOverlay is opened,
+    // avoiding permanent 60fps requestAnimationFrame and DOM-scan overhead in production.
   }
 
   public static getInstance(): DevPerformanceTracker {
@@ -147,6 +148,22 @@ class DevPerformanceTracker {
     this.memoryIntervalId = window.setInterval(() => {
       this.sampleMemory();
     }, 2000);
+  }
+
+  /**
+   * Stops frame loop and memory telemetry intervals when overlay closes
+   */
+  public stopMonitoring() {
+    if (!this.isRunning) return;
+    this.isRunning = false;
+    if (this.animFrameId !== null && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
+      window.cancelAnimationFrame(this.animFrameId);
+    }
+    this.animFrameId = null;
+    if (this.memoryIntervalId !== null && typeof window !== 'undefined' && typeof window.clearInterval === 'function') {
+      window.clearInterval(this.memoryIntervalId);
+    }
+    this.memoryIntervalId = null;
   }
 
   private sampleMemory() {

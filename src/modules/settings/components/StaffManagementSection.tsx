@@ -205,7 +205,7 @@ export const StaffManagementSection: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setViewMode('role_matrix')}
-                  className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold rounded-md transition-colors cursor-pointer bg-primary text-white shadow-2xs"
+                  className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold rounded-md transition-colors cursor-pointer bg-primary text-primary-foreground shadow-2xs"
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>{language === 'th' ? 'ตารางกำหนดบทบาท' : 'Role Matrix'}</span>
@@ -314,7 +314,7 @@ export const StaffManagementSection: React.FC = () => {
                     onClick={() => setRoleFilter(f.id)}
                     className={`px-3 py-1.5 text-xs rounded-lg font-bold transition-colors whitespace-nowrap cursor-pointer ${
                       isSelected
-                        ? 'bg-primary text-white shadow-2xs'
+                        ? 'bg-primary text-primary-foreground shadow-2xs'
                         : 'bg-background border border-border border-crisp text-text/70 hover:text-text'
                     }`}
                   >

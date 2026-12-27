@@ -14,7 +14,7 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary:
-    'bg-primary hover:bg-primary-dark text-brand-primary-text font-semibold shadow-xs hover:shadow-sm ring-1 ring-primary/20',
+    'bg-primary hover:bg-primary-dark text-primary-foreground font-semibold shadow-xs hover:shadow-sm ring-1 ring-primary/20',
   secondary:
     'bg-card text-text hover:bg-background font-semibold border border-border border-crisp shadow-2xs hover:border-text/20',
   outline:
@@ -45,6 +45,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       rightIcon,
       className = '',
       disabled,
+      type = 'button',
       ...props
     },
     ref
@@ -52,17 +53,19 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <button
         ref={ref}
+        type={type}
         disabled={disabled || isLoading}
+        aria-busy={isLoading || undefined}
         className={`inline-flex items-center justify-center transition-all duration-150 ease-out active-scale select-none whitespace-nowrap focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-40 disabled:pointer-events-none disabled:active:scale-100 cursor-pointer ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
         {...props}
       >
         {isLoading ? (
-          <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+          <Loader2 className="h-4 w-4 animate-spin shrink-0" aria-hidden="true" />
         ) : (
-          leftIcon && <span className="shrink-0">{leftIcon}</span>
+          leftIcon && <span className="shrink-0" aria-hidden="true">{leftIcon}</span>
         )}
         {children}
-        {!isLoading && rightIcon && <span className="shrink-0">{rightIcon}</span>}
+        {!isLoading && rightIcon && <span className="shrink-0" aria-hidden="true">{rightIcon}</span>}
       </button>
     );
   }

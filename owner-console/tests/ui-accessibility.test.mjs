@@ -36,4 +36,20 @@ test('Owner Console App: explicit button types, accessible form fields, and stri
 
   // Strict CSP forbids inline style attributes
   assert.doesNotMatch(app, /\bstyle=\{\{/);
+
+  // Prevent duplicate MFA error banner in mfa-challenge state
+  assert.match(app, /error && authState === 'mfa-enroll' && !qrCode/);
+});
+
+test('Owner Console Contrast, Focus Outline & Session Storage Hardening', () => {
+  const css = readText('../src/styles.css');
+  const supabaseLib = readText('../src/lib/supabase.ts');
+
+  // Primary orange CTA must use dark ink (#20242b) instead of white for WCAG AA >= 4.5:1
+  assert.doesNotMatch(css, /--on-accent:\s*#ffffff/i);
+  assert.match(css, /--on-accent:\s*#20242b/i);
+  assert.doesNotMatch(css, /\.auth-card input:focus[\s\S]*?outline:\s*none/);
+
+  // Owner session storage must be scoped to sessionStorage (not localStorage)
+  assert.match(supabaseLib, /sessionStorage/);
 });
