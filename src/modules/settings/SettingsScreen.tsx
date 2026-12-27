@@ -1099,7 +1099,7 @@ export const SettingsScreen: React.FC = () => {
     <div
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="flex-1 flex flex-col min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 lg:p-8 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:pb-28 space-y-5 sm:space-y-6 bg-background text-text no-scrollbar"
+      className="desktop-scroll-region flex-1 flex flex-col min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 lg:p-8 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:pb-28 space-y-5 sm:space-y-6 bg-background text-text"
     >
       {/* Automated Daily Settings Export Reminder Banner */}
       {showDailyExportBanner && (
@@ -1204,7 +1204,7 @@ export const SettingsScreen: React.FC = () => {
             </button>
           </div>
 
-          {/* Swipe Tab Switcher Quick Toggle */}
+          {/* Swipe Tab Switcher Quick Toggle (touch devices only; hidden on lg+ desktop to reduce toolbar clutter) */}
           <button
             type="button"
             role="switch"
@@ -1215,7 +1215,7 @@ export const SettingsScreen: React.FC = () => {
                 ? (language === 'th' ? 'การสไลด์หน้าจอ: เปิดอยู่ (คลิกเพื่อปิด)' : 'Swipe Navigation: ON (click to disable)')
                 : (language === 'th' ? 'การสไลด์หน้าจอ: ปิดอยู่ (คลิกเพื่อเปิด)' : 'Swipe Navigation: OFF (click to enable)')
             }
-            className={`min-h-[44px] sm:min-h-[38px] px-3 rounded-xl border flex items-center gap-2 text-xs font-semibold transition-all cursor-pointer shadow-2xs ${
+            className={`lg:hidden min-h-[44px] sm:min-h-[38px] px-3 rounded-xl border flex items-center gap-2 text-xs font-semibold transition-all cursor-pointer shadow-2xs ${
               enableSwipeNavigation
                 ? 'bg-primary/10 border-primary/40 text-primary font-bold'
                 : 'border-border/80 bg-card text-text/70 hover:text-text hover:border-border'
@@ -1404,9 +1404,9 @@ export const SettingsScreen: React.FC = () => {
       </div>
 
       {/* Main Two-Column Master-Detail Layout */}
-      <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] lg:grid-cols-[300px_1fr] gap-4 sm:gap-6 items-start">
-        {/* Left Column: Categorized Navigation Sidebar */}
-        <aside className="space-y-3 md:sticky md:top-4">
+      <div className="grid grid-cols-1 md:grid-cols-[270px_minmax(0,1fr)] lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] gap-4 sm:gap-6 items-start max-w-[1680px] mx-auto w-full">
+        {/* Left Column: Categorized Navigation Sidebar (bounded scrollable sticky rail on desktop) */}
+        <aside className="space-y-3 md:sticky md:top-4 md:max-h-[calc(100dvh-9.5rem)] md:overflow-y-auto desktop-scroll-region md:pr-1">
           <div className="flex items-center justify-between px-2 text-[11px] font-bold uppercase tracking-wider text-text/50">
             <span>{language === 'th' ? 'ศูนย์รวมหมวดหมู่การตั้งค่า' : 'Settings Categories'}</span>
             <span className="text-[10px] font-mono text-text/40 hidden md:inline">Alt+1..9</span>
@@ -1543,13 +1543,13 @@ export const SettingsScreen: React.FC = () => {
           </nav>
         </aside>
 
-        {/* Right Column: Active Workspace Panel */}
+        {/* Right Column: Active Workspace Panel (readable max-w on ultra-wide desktop monitors) */}
         <div
           role="tabpanel"
           id={`settings-tabpanel-${activeTab}`}
           aria-labelledby={`settings-tab-${activeTab}`}
           tabIndex={0}
-          className="space-y-4 min-w-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 rounded-2xl"
+          className="space-y-4 min-w-0 w-full max-w-5xl focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 rounded-2xl"
         >
           {/* Breadcrumbs Navigation */}
           <div className="flex items-center justify-between text-xs text-text/60 px-1">

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import {
   Activity,
@@ -10,6 +10,8 @@ import {
   Fingerprint,
   LogOut,
   Moon,
+  RefreshCw,
+  Search,
   ShieldCheck,
   Store,
   Sun,
@@ -77,6 +79,8 @@ export default function App() {
   const [auditEvents, setAuditEvents] = useState<OwnerAuditEvent[]>([]);
   const [auditLoading, setAuditLoading] = useState(false);
   const [auditError, setAuditError] = useState('');
+  const [auditSearch, setAuditSearch] = useState('');
+  const [auditSourceFilter, setAuditSourceFilter] = useState<'all' | 'supabase_auth' | 'owner'>('all');
   const sequence = useRef(0);
   const authStateRef = useRef<OwnerAuthState>(authState);
   const pendingMfaUserId = useRef<string | null>(null);
@@ -219,7 +223,7 @@ export default function App() {
     };
   }, [evaluateSession]);
 
-  useEffect(() => {
+  const loadAuditEvents = useCallback(async () => {
     const accessToken = session?.access_token;
     if (authState !== 'signed-in' || !accessToken || !supabase) {
       setAuditEvents([]);
@@ -228,27 +232,38 @@ export default function App() {
       return;
     }
 
-    let active = true;
     setAuditLoading(true);
     setAuditError('');
-    void fetchOwnerAuditEvents(supabase, accessToken)
-      .then((events) => {
-        if (active) setAuditEvents(events);
-      })
-      .catch(() => {
-        if (active) {
-          setAuditEvents([]);
-          setAuditError('ไม่สามารถโหลดประวัติความปลอดภัยได้');
-        }
-      })
-      .finally(() => {
-        if (active) setAuditLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
+    try {
+      const events = await fetchOwnerAuditEvents(supabase, accessToken);
+      setAuditEvents(events);
+    } catch {
+      setAuditEvents([]);
+      setAuditError('ไม่สามารถโหลดประวัติความปลอดภัยได้');
+    } finally {
+      setAuditLoading(false);
+    }
   }, [authState, session?.access_token]);
+
+  useEffect(() => {
+    void loadAuditEvents();
+  }, [loadAuditEvents]);
+
+  const filteredAuditEvents = useMemo(() => {
+    const query = auditSearch.trim().toLowerCase();
+    return auditEvents.filter((event) => {
+      if (auditSourceFilter === 'supabase_auth' && event.source !== 'supabase_auth') return false;
+      if (auditSourceFilter === 'owner' && event.source === 'supabase_auth') return false;
+      if (!query) return true;
+      const label = auditEventLabel(event.event_type).toLowerCase();
+      const reason = (event.reason_code ?? '').toLowerCase();
+      return (
+        label.includes(query) ||
+        event.event_type.toLowerCase().includes(query) ||
+        reason.includes(query)
+      );
+    });
+  }, [auditEvents, auditSearch, auditSourceFilter]);
 
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -662,52 +677,138 @@ export default function App() {
           <small>ยังไม่อ่านข้อมูล Production</small>
         </article>
       </section>
-      <section className="empty-state">
-        <ShieldCheck />
-        <div>
-          <h2>Owner identity verified · AAL2</h2>
-          <p>
-            Dashboard นี้ยังไม่เรียกข้อมูลธุรกิจจนกว่า Server-side authorization และ RLS
-            จะผ่านการตรวจสอบ
-          </p>
-        </div>
-      </section>
-      <section className="audit-panel" aria-labelledby="owner-audit-title">
-        <div className="audit-heading">
-          <div>
-            <p className="eyebrow">SECURITY · AUTHENTICATION</p>
-            <h2 id="owner-audit-title">ประวัติความปลอดภัย</h2>
-            <p className="muted">บันทึกจาก Supabase Auth และ Owner authorization แบบอ่านอย่างเดียว</p>
+      <div className="console-workspace-grid">
+        <section className="audit-panel" aria-labelledby="owner-audit-title">
+          <div className="audit-heading">
+            <div>
+              <p className="eyebrow">SECURITY · AUTHENTICATION</p>
+              <h2 id="owner-audit-title">ประวัติความปลอดภัย</h2>
+              <p className="muted">บันทึกจาก Supabase Auth และ Owner authorization แบบอ่านอย่างเดียว</p>
+            </div>
+            <div className="audit-heading-actions">
+              <span className="audit-count">
+                {filteredAuditEvents.length}/{auditEvents.length} events
+              </span>
+              <button
+                type="button"
+                className="icon-button"
+                onClick={() => void loadAuditEvents()}
+                disabled={auditLoading}
+                aria-label="รีเฟรชประวัติความปลอดภัย"
+                title="รีเฟรชประวัติความปลอดภัย"
+              >
+                <RefreshCw size={16} aria-hidden="true" />
+              </button>
+            </div>
           </div>
-          <span className="audit-count">{auditEvents.length} events</span>
-        </div>
-        {auditLoading ? (
-          <p className="audit-message">กำลังโหลดประวัติ…</p>
-        ) : auditError ? (
-          <p className="audit-message error" role="status">
-            <AlertCircle size={15} aria-hidden="true" />
-            <span>{auditError}</span>
-          </p>
-        ) : auditEvents.length === 0 ? (
-          <p className="audit-message">ยังไม่มีเหตุการณ์ในช่วงที่จัดเก็บไว้ หรือ Auth Audit Postgres persistence ยังไม่ได้เปิดใช้งาน</p>
-        ) : (
-          <ol className="audit-list">
-            {auditEvents.map((event) => (
-              <li key={event.event_id} className="audit-item">
-                <div className="audit-event-icon">
-                  <ShieldCheck size={16} aria-hidden="true" />
-                </div>
-                <div className="audit-event-content">
-                  <strong>{auditEventLabel(event.event_type)}</strong>
-                  <span>{new Date(event.occurred_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}</span>
-                  {event.reason_code && <small>Reason: {event.reason_code}</small>}
-                </div>
-                <span className="audit-source">{event.source === 'supabase_auth' ? 'AUTH' : 'OWNER'}</span>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
+
+          <div className="audit-controls">
+            <div className="audit-search-field">
+              <Search size={15} aria-hidden="true" />
+              <input
+                id="owner-audit-search"
+                name="auditSearch"
+                type="search"
+                value={auditSearch}
+                onChange={(e) => setAuditSearch(e.target.value)}
+                placeholder="ค้นหาเหตุการณ์หรือ reason code…"
+                aria-label="ค้นหาประวัติความปลอดภัย"
+              />
+            </div>
+            <div className="audit-filter-group" role="group" aria-label="กรองแหล่งที่มาของบันทึก">
+              <button
+                type="button"
+                className={`filter-pill${auditSourceFilter === 'all' ? ' active' : ''}`}
+                aria-pressed={auditSourceFilter === 'all'}
+                onClick={() => setAuditSourceFilter('all')}
+              >
+                ทั้งหมด
+              </button>
+              <button
+                type="button"
+                className={`filter-pill${auditSourceFilter === 'supabase_auth' ? ' active' : ''}`}
+                aria-pressed={auditSourceFilter === 'supabase_auth'}
+                onClick={() => setAuditSourceFilter('supabase_auth')}
+              >
+                AUTH
+              </button>
+              <button
+                type="button"
+                className={`filter-pill${auditSourceFilter === 'owner' ? ' active' : ''}`}
+                aria-pressed={auditSourceFilter === 'owner'}
+                onClick={() => setAuditSourceFilter('owner')}
+              >
+                OWNER
+              </button>
+            </div>
+          </div>
+
+          {auditLoading ? (
+            <p className="audit-message">กำลังโหลดประวัติ…</p>
+          ) : auditError ? (
+            <p className="audit-message error" role="status">
+              <AlertCircle size={15} aria-hidden="true" />
+              <span>{auditError}</span>
+            </p>
+          ) : filteredAuditEvents.length === 0 ? (
+            <p className="audit-message">
+              {auditEvents.length === 0
+                ? 'ยังไม่มีเหตุการณ์ในช่วงที่จัดเก็บไว้ หรือ Auth Audit Postgres persistence ยังไม่ได้เปิดใช้งาน'
+                : 'ไม่พบเหตุการณ์ที่ตรงกับตัวกรองปัจจุบัน'}
+            </p>
+          ) : (
+            <ol className="audit-list">
+              {filteredAuditEvents.map((event) => (
+                <li key={event.event_id} className="audit-item">
+                  <div className="audit-event-icon">
+                    <ShieldCheck size={16} aria-hidden="true" />
+                  </div>
+                  <div className="audit-event-content">
+                    <strong>{auditEventLabel(event.event_type)}</strong>
+                    <span>{new Date(event.occurred_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                    {event.reason_code && <small>Reason: {event.reason_code}</small>}
+                  </div>
+                  <span className="audit-source">{event.source === 'supabase_auth' ? 'AUTH' : 'OWNER'}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+
+        <aside className="console-aside" aria-label="สถานะความปลอดภัย Owner Session">
+          <section className="empty-state">
+            <ShieldCheck aria-hidden="true" />
+            <div>
+              <h2>Owner identity verified · AAL2</h2>
+              <p>
+                Dashboard นี้ยังไม่เรียกข้อมูลธุรกิจจนกว่า Server-side authorization และ RLS
+                จะผ่านการตรวจสอบ
+              </p>
+            </div>
+          </section>
+          <section className="session-posture-card">
+            <p className="eyebrow">SESSION POSTURE</p>
+            <dl className="session-posture-list">
+              <div>
+                <dt>Owner Account</dt>
+                <dd>{session?.user.email ?? '—'}</dd>
+              </div>
+              <div>
+                <dt>Session Storage</dt>
+                <dd>Isolated sessionStorage</dd>
+              </div>
+              <div>
+                <dt>Assurance Level</dt>
+                <dd>TOTP MFA (AAL2)</dd>
+              </div>
+              <div>
+                <dt>Session Ref</dt>
+                <dd>{session?.user.id.slice(0, 12) ?? '—'}</dd>
+              </div>
+            </dl>
+          </section>
+        </aside>
+      </div>
       <footer>
         PRODX OWNER CONSOLE · AUTHENTICATION ISOLATED · {session?.user.id.slice(0, 8)}
       </footer>

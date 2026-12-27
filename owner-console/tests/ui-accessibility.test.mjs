@@ -53,3 +53,18 @@ test('Owner Console Contrast, Focus Outline & Session Storage Hardening', () => 
   // Owner session storage must be scoped to sessionStorage (not localStorage)
   assert.match(supabaseLib, /sessionStorage/);
 });
+
+test('Owner Console Desktop Workspace: sticky topbar, split workspace grid, audit search/filters, and accessible scrollbars', () => {
+  const css = readText('../src/styles.css');
+  const app = readText('../src/App.tsx');
+
+  assert.match(css, /\.topbar\s*\{[\s\S]*?position:\s*sticky;/);
+  assert.match(css, /\.console-workspace-grid\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)\s*340px;/);
+  assert.match(css, /scrollbar-color:\s*var\(--scrollbar-thumb\)/);
+  assert.match(css, /@supports not \(scrollbar-color:\s*auto\)/);
+
+  assert.match(app, /id="owner-audit-search"/);
+  assert.match(app, /aria-label="กรองแหล่งที่มาของบันทึก"/);
+  assert.match(app, /aria-label="รีเฟรชประวัติความปลอดภัย"/);
+  assert.match(app, /className="session-posture-card"/);
+});

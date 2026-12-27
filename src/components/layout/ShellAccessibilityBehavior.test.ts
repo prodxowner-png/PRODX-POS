@@ -277,5 +277,23 @@ test('Desktop Workspace Ergonomics: collapsible sidebar rail, 2D POS grid, stick
   assert.match(cssSource, /scrollbar-gutter: stable/);
 });
 
+test('Desktop Wave 2: KDS 3-column Kanban expedite board and Settings bounded sticky split-view', () => {
+  const kdsSource = readSource('../../modules/kds/KitchenDisplayScreen.tsx');
+  const settingsSource = readSource('../../modules/settings/SettingsScreen.tsx');
+
+  // KDS desktop multi-column board switcher, keyboard expedite shortcuts, and WCAG AA button contrast
+  assert.match(kdsSource, /KDS_VIEW_MODE_KEY/);
+  assert.match(kdsSource, /lg:grid lg:grid-cols-3/);
+  assert.match(kdsSource, /e\.key\.toLowerCase\(\) === 'v'/);
+  assert.match(kdsSource, /bg-amber-500 hover:bg-amber-400 text-slate-950/);
+  assert.match(kdsSource, /bg-emerald-700 hover:bg-emerald-800 text-white/);
+
+  // Settings bounded scrollable sticky left rail, desktop Swipe toggle declutter, and readable detail max-w
+  assert.match(settingsSource, /md:sticky md:top-4 md:max-h-\[calc\(100dvh-9\.5rem\)\] md:overflow-y-auto desktop-scroll-region/);
+  assert.match(settingsSource, /lg:hidden min-h-\[44px\]/);
+  assert.match(settingsSource, /max-w-\[1680px\] mx-auto w-full/);
+  assert.match(settingsSource, /max-w-5xl/);
+});
+
 
 
