@@ -49,6 +49,40 @@ jobs:
             --write-out "HTTP %{http_code}\n" \
             https://prodx-pos.vercel.app/
           grep -Fq "PRODX POS" /tmp/frontend.html
+          grep -Fq "viewport-fit=cover" /tmp/frontend.html
+
+      - name: Check PWA manifest and raster icon availability
+        run: |
+          set -euo pipefail
+          curl --fail --show-error --silent --retry 3 --retry-delay 2 \
+            --max-time 15 \
+            --output /tmp/manifest.webmanifest \
+            --write-out "Manifest HTTP %{http_code}\n" \
+            https://prodx-pos.vercel.app/manifest.webmanifest
+          grep -Fq "/pwa-192x192.png" /tmp/manifest.webmanifest
+          icon_content_type="$(curl --fail --show-error --silent --retry 3 --retry-delay 2 \
+            --max-time 15 \
+            --output /tmp/pwa-192x192.png \
+            --write-out "%{content_type}" \
+            https://prodx-pos.vercel.app/pwa-192x192.png)"
+          echo "PWA 192 icon content-type: ${icon_content_type}"
+          test "${icon_content_type}" = "image/png"
+          test -s /tmp/pwa-192x192.png
+
+      - name: Check Owner Console availability and strict CSP headers
+        run: |
+          set -euo pipefail
+          curl --fail --show-error --silent --retry 3 --retry-delay 2 \
+            --max-time 15 \
+            --dump-header /tmp/owner-console.headers \
+            --output /tmp/owner-console.html \
+            --write-out "Owner Console HTTP %{http_code}\n" \
+            https://prodx-owner-console.vercel.app/
+          grep -Fq "PRODX Owner Console" /tmp/owner-console.html
+          grep -Eiq "^content-security-policy:.*script-src 'self'" /tmp/owner-console.headers
+          grep -Eiq "^content-security-policy:.*frame-ancestors 'none'" /tmp/owner-console.headers
+          grep -Eiq "^x-frame-options:[[:space:]]*DENY" /tmp/owner-console.headers
+          grep -Eiq "^x-content-type-options:[[:space:]]*nosniff" /tmp/owner-console.headers
 
       - name: Publish smoke evidence
         if: always()
@@ -59,4 +93,7 @@ jobs:
             /tmp/api-healthz.json
             /tmp/api-readyz.json
             /tmp/frontend.html
+            /tmp/manifest.webmanifest
+            /tmp/owner-console.html
+            /tmp/owner-console.headers
           retention-days: 7
