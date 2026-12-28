@@ -19,10 +19,16 @@ test('Production Runtime Smoke monitors production only on main pushes, schedule
   );
 });
 
-test('Production Runtime Smoke keeps liveness, readiness, and frontend assertions against the production alias', () => {
+test('Production Runtime Smoke keeps liveness, readiness, frontend, PWA, and Owner Console CSP assertions against production aliases', () => {
   assert.match(workflow, /https:\/\/prodx-pos\.vercel\.app\/api\/v1\/healthz/);
   assert.match(workflow, /https:\/\/prodx-pos\.vercel\.app\/api\/v1\/readyz/);
   assert.match(workflow, /https:\/\/prodx-pos\.vercel\.app\//);
+  assert.match(workflow, /https:\/\/prodx-pos\.vercel\.app\/manifest\.webmanifest/);
+  assert.match(workflow, /https:\/\/prodx-pos\.vercel\.app\/pwa-192x192\.png/);
+  assert.match(workflow, /https:\/\/prodx-owner-console\.vercel\.app\//);
+  assert.match(workflow, /content-security-policy:.*script-src 'self'/i);
+  assert.match(workflow, /content-security-policy:.*frame-ancestors 'none'/i);
+  assert.match(workflow, /x-frame-options:\[\[:space:\]\]\*DENY/i);
   assert.match(workflow, /status["'][^\n]*ready/);
   assert.match(workflow, /Publish smoke evidence/);
 });

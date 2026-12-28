@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist build",
     "lint": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json",
     "server:check": "tsc -p tsconfig.server.json",
     "server:test": "node --import tsx --test --test-concurrency=1 server/*.test.ts server/**/*.test.ts scripts/*.test.ts",
     "auth:webauthn:test": "node --import tsx --test src/services/webauthnService.test.ts",
