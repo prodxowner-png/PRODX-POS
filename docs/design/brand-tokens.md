@@ -4,10 +4,24 @@ Source: `src/prodx-brand-tokens.css`.
 
 ## Status
 
-Additive and **opt-in**. Existing components do not consume these roles yet, so
-registering the variables does not change current screen styles. The runtime
-theme variables (`--primary-color`, `--bg-color`, `--card-color`, ...) and
-`premium-design-system.css` remain untouched.
+Runtime-wired with incremental adoption; this is not an opt-in or unused token
+proposal. The active import/runtime path is:
+
+- `src/main.tsx` imports `prodx-brand-tokens.css`.
+- `src/index.css` also imports the stylesheet and maps semantic roles to
+  Tailwind v4 utilities (`bg-brand-*`, `text-brand-*`, `bg-cta`, and status
+  utilities).
+- `src/context/ThemeContext.tsx` calls `buildThemeVariables()` from
+  `themeTokenAdapter.ts`, writes the returned CSS custom properties to the root
+  element, toggles `.dark`, and persists the selected preset/mode.
+- Current components consume semantic brand, CTA, and status utilities. The
+  migration is partial: legacy utilities (`bg-card`, `text-text`,
+  `border-border`, and related variables) remain in use and must remain
+  compatible during route-by-route adoption.
+
+The ten theme presets and the runtime adapter are separate from the raw palette
+fallbacks in this stylesheet. Do not treat the fallback values alone as the
+complete set of active runtime theme values.
 
 ## Usage
 
@@ -71,10 +85,20 @@ Known limits:
 Values are calculated, not eyeballed. Review the actual login, payment, refund,
 and responsive screens before adopting these tokens across the app.
 
-## Not included (follow-up decisions)
+## Remaining integration and verification work
 
-- Wiring these roles into the runtime theme injector (`index.html` / `src/context`)
-  so the whole app switches to green/cream. The app currently defaults to a
-  blue/slate dark theme, so this remains a separate product decision.
-- Tailwind v4 `@theme` utilities (for example `bg-brand-cta`). Add them when
-  components start consuming these utilities.
+- Continue semantic adoption route by route; do not globally replace legacy
+  utilities or remove the compatibility variables before consumer coverage is
+  verified.
+- `src/main.tsx` and `src/index.css` both import this stylesheet. Keep both
+  paths unchanged until an isolated production CSS build proves whether the
+  emitted bundle duplicates the rules; the current local build is blocked by a
+  missing Rollup Linux optional dependency.
+- `premium-design-system.css` is a separate layer. Keep it out of the semantic
+  migration until its ownership and active consumer status are decided.
+- Align Figma token names and values against this runtime contract before
+  introducing Code Connect or renaming tokens. Figma's provisional namespace
+  is not evidence that the repository's established `--brand-*` contract
+  should be replaced.
+- Preserve the existing CTA foreground, destructive-action separation,
+  status semantics, contrast tests, and all legacy theme variable mappings.

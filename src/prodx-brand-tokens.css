@@ -1,7 +1,8 @@
 /* PRODX Brand Tokens — Green × Cream × Orange
  *
- * Additive and opt-in: existing components do not consume these roles yet.
- * Importing this file registers tokens without changing current screen styles.
+ * Runtime-wired semantic token layer with incremental component adoption.
+ * src/index.css maps these roles to Tailwind utilities; ThemeContext injects
+ * preset-aware values at runtime. Legacy theme variables remain supported.
  *
  * Raw palette values are the approved brand palette only. Components should
  * consume semantic roles. Dark mode follows .dark / [data-theme="dark"].
