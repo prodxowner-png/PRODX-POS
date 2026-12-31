@@ -162,6 +162,27 @@
     --desktop-sidebar-fab-left: 84px;
   }
 
+  /* PRODX Titanium Emerald — Architectural Luxury Typography & Tabular Numeric Scope */
+  :root[data-theme-preset="titanium_emerald"] {
+    --font-sans: 'Outfit', 'IBM Plex Sans Thai', 'K2D', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    accent-color: var(--primary-color, #046c4e);
+  }
+
+  :root[data-theme-preset="titanium_emerald"] body,
+  :root[data-theme-preset="titanium_emerald"] h1,
+  :root[data-theme-preset="titanium_emerald"] h2,
+  :root[data-theme-preset="titanium_emerald"] h3,
+  :root[data-theme-preset="titanium_emerald"] h4 {
+    font-family: var(--font-sans);
+  }
+
+  :root[data-theme-preset="titanium_emerald"] .font-mono,
+  :root[data-theme-preset="titanium_emerald"] [class*="text-mono-"] {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
   /* ========================================================================= */
   /* WCAG 2.2 AA Universal Focus Appearance (SC 2.4.11 / 2.4.12 / 1.4.11)      */
   /* Consistent 2px solid outline using --focus-ring across interactive nodes  */

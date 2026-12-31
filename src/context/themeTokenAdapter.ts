@@ -185,6 +185,23 @@ const DARK_MODE_PRIMARY_OVERRIDES: Record<
   },
 };
 
+const LIGHT_MODE_DARK_PRESET_SURFACES: Record<string, typeof DAY_FALLBACK_SURFACES> = {
+  titanium_emerald: {
+    bg: '#f4f5f6',
+    surface: '#ffffff',
+    surfaceRaised: '#ffffff',
+    surfaceMuted: '#e8ebee',
+    surfaceSelected: '#e3f5ed',
+    surfaceHover: '#e8ebee',
+    text: '#111315',
+    textSecondary: '#3b414d',
+    textMuted: '#525866',
+    border: '#dce0e5',
+    borderStrong: '#6b7280',
+    cardHover: '#e8ebee',
+  },
+};
+
 const LIGHT_MODE_DARK_PRESET_PRIMARY_OVERRIDES: Record<
   string,
   { primary: string; hover: string; pressed: string; text: string; light: string; glow: string }
@@ -196,6 +213,14 @@ const LIGHT_MODE_DARK_PRESET_PRIMARY_OVERRIDES: Record<
     text: '#ffffff',
     light: 'rgba(14, 116, 144, 0.10)',
     glow: 'rgba(14, 116, 144, 0.22)',
+  },
+  titanium_emerald: {
+    primary: '#046c4e',
+    hover: '#03543f',
+    pressed: '#064e3b',
+    text: '#ffffff',
+    light: 'rgba(4, 108, 78, 0.10)',
+    glow: 'rgba(4, 108, 78, 0.22)',
   },
 };
 
@@ -326,30 +351,33 @@ export function buildThemeVariables(
       brandBorder = preset.semanticTokens.border;
       brandBorderStrong = preset.semanticTokens.borderStrong;
     } else {
-      bgColor = DAY_FALLBACK_SURFACES.bg;
-      cardColor = DAY_FALLBACK_SURFACES.surface;
-      cardHoverColor = DAY_FALLBACK_SURFACES.cardHover;
-      textColor = DAY_FALLBACK_SURFACES.text;
-      textMutedColor = DAY_FALLBACK_SURFACES.textMuted;
-      borderColor = DAY_FALLBACK_SURFACES.border;
-      borderHoverColor = DAY_FALLBACK_SURFACES.borderStrong;
-      brandBg = DAY_FALLBACK_SURFACES.bg;
-      brandSurface = DAY_FALLBACK_SURFACES.surface;
-      brandSurfaceRaised = DAY_FALLBACK_SURFACES.surfaceRaised;
-      brandSurfaceMuted = DAY_FALLBACK_SURFACES.surfaceMuted;
-      brandSurfaceSelected = DAY_FALLBACK_SURFACES.surfaceSelected;
-      brandSurfaceHover = DAY_FALLBACK_SURFACES.surfaceHover;
-      brandText = DAY_FALLBACK_SURFACES.text;
-      brandTextSecondary = DAY_FALLBACK_SURFACES.textSecondary;
-      brandTextMuted = DAY_FALLBACK_SURFACES.textMuted;
-      brandBorder = DAY_FALLBACK_SURFACES.border;
-      brandBorderStrong = DAY_FALLBACK_SURFACES.borderStrong;
+      const daySurfaces = LIGHT_MODE_DARK_PRESET_SURFACES[preset.id] ?? DAY_FALLBACK_SURFACES;
+      bgColor = daySurfaces.bg;
+      cardColor = daySurfaces.surface;
+      cardHoverColor = daySurfaces.cardHover;
+      textColor = daySurfaces.text;
+      textMutedColor = daySurfaces.textMuted;
+      borderColor = daySurfaces.border;
+      borderHoverColor = daySurfaces.borderStrong;
+      brandBg = daySurfaces.bg;
+      brandSurface = daySurfaces.surface;
+      brandSurfaceRaised = daySurfaces.surfaceRaised;
+      brandSurfaceMuted = daySurfaces.surfaceMuted;
+      brandSurfaceSelected = daySurfaces.surfaceSelected;
+      brandSurfaceHover = daySurfaces.surfaceHover;
+      brandText = daySurfaces.text;
+      brandTextSecondary = daySurfaces.textSecondary;
+      brandTextMuted = daySurfaces.textMuted;
+      brandBorder = daySurfaces.border;
+      brandBorderStrong = daySurfaces.borderStrong;
     }
   }
 
   const focusRing = isDarkMode
-    ? '#ff782e'
-    : (preset.id === 'prodx_signature' || preset.id === 'forest_luxury' ? '#0f2a22' : '#ea580c');
+    ? (preset.id === 'titanium_emerald' ? '#34d399' : '#ff782e')
+    : (preset.id === 'titanium_emerald'
+        ? '#046c4e'
+        : (preset.id === 'prodx_signature' || preset.id === 'forest_luxury' ? '#0f2a22' : '#ea580c'));
 
   return {
     '--primary-color': activePrimary,

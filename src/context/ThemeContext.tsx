@@ -6,10 +6,10 @@
 
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from 'react';
 import ConfigPersistenceManager from '../services/configPersistenceManager';
-import { THEME_PRESETS, resolveLegacyPresetId, type ThemePreset } from './themePresets';
+import { DEFAULT_THEME_PRESET_ID, THEME_PRESETS, resolveLegacyPresetId, type ThemePreset } from './themePresets';
 import { buildThemeVariables } from './themeTokenAdapter';
 
-export { THEME_PRESETS, resolveLegacyPresetId, type ThemePreset } from './themePresets';
+export { DEFAULT_THEME_PRESET_ID, THEME_PRESETS, resolveLegacyPresetId, type ThemePreset } from './themePresets';
 
 export type Theme = 'light' | 'dark';
 export type ThemeMode = 'light' | 'dark' | 'system';
@@ -35,7 +35,7 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [activePresetId, setActivePresetId] = useState<string>(() => {
     const saved = ConfigPersistenceManager.getConfig().theme.presetId;
-    return resolveLegacyPresetId(saved || 'prodx_signature');
+    return resolveLegacyPresetId(saved || DEFAULT_THEME_PRESET_ID);
   });
 
   const [customAccentColor, setCustomAccentColorState] = useState<string | null>(() => {
@@ -109,6 +109,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       root.classList.remove('dark');
     }
     root.dataset.theme = isDarkMode ? 'dark' : 'light';
+    root.dataset.themePreset = currentPreset.id;
 
     // Synchronize <meta name="color-scheme"> and <meta name="theme-color"> for native UA surfaces & mobile browser chrome
     if (typeof document !== 'undefined') {
@@ -127,7 +128,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         themeColorMeta.name = 'theme-color';
         document.head.appendChild(themeColorMeta);
       }
-      themeColorMeta.content = themeVars['--bg-color'] || (isDarkMode ? '#12171a' : '#f7f1e8');
+      themeColorMeta.content = themeVars['--bg-color'] || (isDarkMode ? '#090b0d' : '#f4f5f6');
     }
 
     // Persist current visual settings via the unified config manager
@@ -184,10 +185,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   const resetAllThemeSettings = useCallback(() => {
-    setActivePresetId('prodx_signature');
+    setActivePresetId(DEFAULT_THEME_PRESET_ID);
     setCustomAccentColorState(null);
     setCustomLogoState(null);
-    setThemeModeState('light');
+    setThemeModeState('system');
   }, []);
 
   const contextValue = useMemo<ThemeContextType>(

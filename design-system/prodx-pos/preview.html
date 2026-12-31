@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('prodx-titanium-color-scheme');
+        if (saved === 'light' || saved === 'dark') {
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) meta.setAttribute('content', saved);
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <title>PRODX Titanium Emerald — Luxury POS Design System Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap">
+  <!-- Embedded tokens.css (synced 1:1 with design-system/prodx-pos/tokens.css) for 100% standalone mobile viewing -->
+  <style id="prodx-titanium-emerald-tokens">
+    :root {
+      color-scheme: light dark;
+
+      /* Light primitives (Daylight Boutique Counter) */
+      --color-primary-light: #111315;
+      --color-primary-hover-light: #23272D;
+      --color-on-primary-light: #F8FAFC;
+      --color-secondary-light: #3B414D;
+      --color-on-secondary-light: #F8FAFC;
+      --color-accent-light: #046C4E;
+      --color-accent-hover-light: #03543F;
+      --color-on-accent-light: #FFFFFF;
+      --color-background-light: #F4F5F6;
+      --color-foreground-light: #111315;
+      --color-card-light: #FFFFFF;
+      --color-card-foreground-light: #111315;
+      --color-muted-light: #E8EBEE;
+      --color-muted-foreground-light: #525866;
+      --color-border-light: #DCE0E5;
+      --color-border-strong-light: #6B7280;
+      --color-destructive-light: #B91C1C;
+      --color-destructive-hover-light: #991B1B;
+      --color-on-destructive-light: #FFFFFF;
+      --color-ring-light: #046C4E;
+
+      --color-success-light: #046C4E;
+      --color-success-subtle-light: #E3F5ED;
+      --color-success-foreground-light: #03543F;
+      --color-warning-light: #B45309;
+      --color-warning-subtle-light: #FEF3C7;
+      --color-warning-foreground-light: #78350F;
+      --color-danger-light: #B91C1C;
+      --color-danger-subtle-light: #FEE2E2;
+      --color-danger-foreground-light: #991B1B;
+      --color-info-light: #1E3A5F;
+      --color-info-subtle-light: #E8EEF5;
+      --color-info-foreground-light: #1E3A5F;
+
+      /* Dark primitives (Flagship Obsidian Lounge Counter) */
+      --color-primary-dark: #F3F5F7;
+      --color-primary-hover-dark: #DFE4EA;
+      --color-on-primary-dark: #090B0D;
+      --color-secondary-dark: #C5CDD8;
+      --color-on-secondary-dark: #090B0D;
+      --color-accent-dark: #34D399;
+      --color-accent-hover-dark: #6EE7B7;
+      --color-on-accent-dark: #052016;
+      --color-background-dark: #090B0D;
+      --color-foreground-dark: #F3F5F7;
+      --color-card-dark: #121519;
+      --color-card-foreground-dark: #F3F5F7;
+      --color-muted-dark: #1B2026;
+      --color-muted-foreground-dark: #94A0B0;
+      --color-border-dark: #262C34;
+      --color-border-strong-dark: #6B7787;
+      --color-destructive-dark: #F87171;
+      --color-destructive-hover-dark: #FCA5A5;
+      --color-on-destructive-dark: #090B0D;
+      --color-ring-dark: #34D399;
+
+      --color-success-dark: #34D399;
+      --color-success-subtle-dark: #07261C;
+      --color-success-foreground-dark: #6EE7B7;
+      --color-warning-dark: #FBBF24;
+      --color-warning-subtle-dark: #332005;
+      --color-warning-foreground-dark: #FDE68A;
+      --color-danger-dark: #F87171;
+      --color-danger-subtle-dark: #350C0F;
+      --color-danger-foreground-dark: #FECACA;
+      --color-info-dark: #93C5FD;
+      --color-info-subtle-dark: #102136;
+      --color-info-foreground-dark: #BFDBFE;
+
+      --color-chart-1: #046C4E;
+      --color-chart-2: #3B414D;
+      --color-chart-3: #0284C7;
+      --color-chart-4: #B45309;
+      --color-chart-5: #94A0B0;
+
+      /* Semantic defaults */
+      --color-primary: var(--color-primary-light);
+      --color-primary-hover: var(--color-primary-hover-light);
+      --color-on-primary: var(--color-on-primary-light);
+      --color-secondary: var(--color-secondary-light);
+      --color-on-secondary: var(--color-on-secondary-light);
+      --color-accent: var(--color-accent-light);
+      --color-accent-hover: var(--color-accent-hover-light);
+      --color-on-accent: var(--color-on-accent-light);
+      --color-background: var(--color-background-light);
+      --color-foreground: var(--color-foreground-light);
+      --color-card: var(--color-card-light);
+      --color-card-foreground: var(--color-card-foreground-light);
+      --color-muted: var(--color-muted-light);
+      --color-muted-foreground: var(--color-muted-foreground-light);
+      --color-border: var(--color-border-light);
+      --color-border-strong: var(--color-border-strong-light);
+      --color-destructive: var(--color-destructive-light);
+      --color-destructive-hover: var(--color-destructive-hover-light);
+      --color-on-destructive: var(--color-on-destructive-light);
+      --color-ring: var(--color-ring-light);
+
+      --color-success: var(--color-success-light);
+      --color-success-subtle: var(--color-success-subtle-light);
+      --color-success-foreground: var(--color-success-foreground-light);
+      --color-warning: var(--color-warning-light);
+      --color-warning-subtle: var(--color-warning-subtle-light);
+      --color-warning-foreground: var(--color-warning-foreground-light);
+      --color-danger: var(--color-danger-light);
+      --color-danger-subtle: var(--color-danger-subtle-light);
+      --color-danger-foreground: var(--color-danger-foreground-light);
+      --color-info: var(--color-info-light);
+      --color-info-subtle: var(--color-info-subtle-light);
+      --color-info-foreground: var(--color-info-foreground-light);
+
+      --font-heading: "Outfit", "IBM Plex Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-body: "Outfit", "IBM Plex Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      --space-xs: 2px;
+      --space-sm: 4px;
+      --space-md: 8px;
+      --space-lg: 12px;
+      --space-xl: 16px;
+      --space-2xl: 24px;
+      --space-3xl: 32px;
+
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+      --radius-full: 9999px;
+
+      --size-touch-min: 48px;
+      --size-touch-pos-cta: 54px;
+
+      --motion-fast: 120ms;
+      --motion-base: 180ms;
+      --motion-slow: 260ms;
+      --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+      accent-color: var(--color-accent);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --color-primary: var(--color-primary-dark);
+        --color-primary-hover: var(--color-primary-hover-dark);
+        --color-on-primary: var(--color-on-primary-dark);
+        --color-secondary: var(--color-secondary-dark);
+        --color-on-secondary: var(--color-on-secondary-dark);
+        --color-accent: var(--color-accent-dark);
+        --color-accent-hover: var(--color-accent-hover-dark);
+        --color-on-accent: var(--color-on-accent-dark);
+        --color-background: var(--color-background-dark);
+        --color-foreground: var(--color-foreground-dark);
+        --color-card: var(--color-card-dark);
+        --color-card-foreground: var(--color-card-foreground-dark);
+        --color-muted: var(--color-muted-dark);
+        --color-muted-foreground: var(--color-muted-foreground-dark);
+        --color-border: var(--color-border-dark);
+        --color-border-strong: var(--color-border-strong-dark);
+        --color-destructive: var(--color-destructive-dark);
+        --color-destructive-hover: var(--color-destructive-hover-dark);
+        --color-on-destructive: var(--color-on-destructive-dark);
+        --color-ring: var(--color-ring-dark);
+        --color-success: var(--color-success-dark);
+        --color-success-subtle: var(--color-success-subtle-dark);
+        --color-success-foreground: var(--color-success-foreground-dark);
+        --color-warning: var(--color-warning-dark);
+        --color-warning-subtle: var(--color-warning-subtle-dark);
+        --color-warning-foreground: var(--color-warning-foreground-dark);
+        --color-danger: var(--color-danger-dark);
+        --color-danger-subtle: var(--color-danger-subtle-dark);
+        --color-danger-foreground: var(--color-danger-foreground-dark);
+        --color-info: var(--color-info-dark);
+        --color-info-subtle: var(--color-info-subtle-dark);
+        --color-info-foreground: var(--color-info-foreground-dark);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --color-primary: var(--color-primary-dark);
+      --color-primary-hover: var(--color-primary-hover-dark);
+      --color-on-primary: var(--color-on-primary-dark);
+      --color-secondary: var(--color-secondary-dark);
+      --color-on-secondary: var(--color-on-secondary-dark);
+      --color-accent: var(--color-accent-dark);
+      --color-accent-hover: var(--color-accent-hover-dark);
+      --color-on-accent: var(--color-on-accent-dark);
+      --color-background: var(--color-background-dark);
+      --color-foreground: var(--color-foreground-dark);
+      --color-card: var(--color-card-dark);
+      --color-card-foreground: var(--color-card-foreground-dark);
+      --color-muted: var(--color-muted-dark);
+      --color-muted-foreground: var(--color-muted-foreground-dark);
+      --color-border: var(--color-border-dark);
+      --color-border-strong: var(--color-border-strong-dark);
+      --color-destructive: var(--color-destructive-dark);
+      --color-destructive-hover: var(--color-destructive-hover-dark);
+      --color-on-destructive: var(--color-on-destructive-dark);
+      --color-ring: var(--color-ring-dark);
+      --color-success: var(--color-success-dark);
+      --color-success-subtle: var(--color-success-subtle-dark);
+      --color-success-foreground: var(--color-success-foreground-dark);
+      --color-warning: var(--color-warning-dark);
+      --color-warning-subtle: var(--color-warning-subtle-dark);
+      --color-warning-foreground: var(--color-warning-foreground-dark);
+      --color-danger: var(--color-danger-dark);
+      --color-danger-subtle: var(--color-danger-subtle-dark);
+      --color-danger-foreground: var(--color-danger-foreground-dark);
+      --color-info: var(--color-info-dark);
+      --color-info-subtle: var(--color-info-subtle-dark);
+      --color-info-foreground: var(--color-info-foreground-dark);
+    }
+
+    :root[data-theme="light"] {
+      --color-primary: var(--color-primary-light);
+      --color-primary-hover: var(--color-primary-hover-light);
+      --color-on-primary: var(--color-on-primary-light);
+      --color-secondary: var(--color-secondary-light);
+      --color-on-secondary: var(--color-on-secondary-light);
+      --color-accent: var(--color-accent-light);
+      --color-accent-hover: var(--color-accent-hover-light);
+      --color-on-accent: var(--color-on-accent-light);
+      --color-background: var(--color-background-light);
+      --color-foreground: var(--color-foreground-light);
+      --color-card: var(--color-card-light);
+      --color-card-foreground: var(--color-card-foreground-light);
+      --color-muted: var(--color-muted-light);
+      --color-muted-foreground: var(--color-muted-foreground-light);
+      --color-border: var(--color-border-light);
+      --color-border-strong: var(--color-border-strong-light);
+      --color-destructive: var(--color-destructive-light);
+      --color-destructive-hover: var(--color-destructive-hover-light);
+      --color-on-destructive: var(--color-on-destructive-light);
+      --color-ring: var(--color-ring-light);
+      --color-success: var(--color-success-light);
+      --color-success-subtle: var(--color-success-subtle-light);
+      --color-success-foreground: var(--color-success-foreground-light);
+      --color-warning: var(--color-warning-light);
+      --color-warning-subtle: var(--color-warning-subtle-light);
+      --color-warning-foreground: var(--color-warning-foreground-light);
+      --color-danger: var(--color-danger-light);
+      --color-danger-subtle: var(--color-danger-subtle-light);
+      --color-danger-foreground: var(--color-danger-foreground-light);
+      --color-info: var(--color-info-light);
+      --color-info-subtle: var(--color-info-subtle-light);
+      --color-info-foreground: var(--color-info-foreground-light);
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --color-primary: light-dark(var(--color-primary-light), var(--color-primary-dark));
+        --color-primary-hover: light-dark(var(--color-primary-hover-light), var(--color-primary-hover-dark));
+        --color-on-primary: light-dark(var(--color-on-primary-light), var(--color-on-primary-dark));
+        --color-secondary: light-dark(var(--color-secondary-light), var(--color-secondary-dark));
+        --color-on-secondary: light-dark(var(--color-on-secondary-light), var(--color-on-secondary-dark));
+        --color-accent: light-dark(var(--color-accent-light), var(--color-accent-dark));
+        --color-accent-hover: light-dark(var(--color-accent-hover-light), var(--color-accent-hover-dark));
+        --color-on-accent: light-dark(var(--color-on-accent-light), var(--color-on-accent-dark));
+        --color-background: light-dark(var(--color-background-light), var(--color-background-dark));
+        --color-foreground: light-dark(var(--color-foreground-light), var(--color-foreground-dark));
+        --color-card: light-dark(var(--color-card-light), var(--color-card-dark));
+        --color-card-foreground: light-dark(var(--color-card-foreground-light), var(--color-card-foreground-dark));
+        --color-muted: light-dark(var(--color-muted-light), var(--color-muted-dark));
+        --color-muted-foreground: light-dark(var(--color-muted-foreground-light), var(--color-muted-foreground-dark));
+        --color-border: light-dark(var(--color-border-light), var(--color-border-dark));
+        --color-border-strong: light-dark(var(--color-border-strong-light), var(--color-border-strong-dark));
+        --color-destructive: light-dark(var(--color-destructive-light), var(--color-destructive-dark));
+        --color-destructive-hover: light-dark(var(--color-destructive-hover-light), var(--color-destructive-hover-dark));
+        --color-on-destructive: light-dark(var(--color-on-destructive-light), var(--color-on-destructive-dark));
+        --color-ring: light-dark(var(--color-ring-light), var(--color-ring-dark));
+        --color-success: light-dark(var(--color-success-light), var(--color-success-dark));
+        --color-success-subtle: light-dark(var(--color-success-subtle-light), var(--color-success-subtle-dark));
+        --color-success-foreground: light-dark(var(--color-success-foreground-light), var(--color-success-foreground-dark));
+        --color-warning: light-dark(var(--color-warning-light), var(--color-warning-dark));
+        --color-warning-subtle: light-dark(var(--color-warning-subtle-light), var(--color-warning-subtle-dark));
+        --color-warning-foreground: light-dark(var(--color-warning-foreground-light), var(--color-warning-foreground-dark));
+        --color-danger: light-dark(var(--color-danger-light), var(--color-danger-dark));
+        --color-danger-subtle: light-dark(var(--color-danger-subtle-light), var(--color-danger-subtle-dark));
+        --color-danger-foreground: light-dark(var(--color-danger-foreground-light), var(--color-danger-foreground-dark));
+        --color-info: light-dark(var(--color-info-light), var(--color-info-dark));
+        --color-info-subtle: light-dark(var(--color-info-subtle-light), var(--color-info-subtle-dark));
+        --color-info-foreground: light-dark(var(--color-info-foreground-light), var(--color-info-foreground-dark));
+      }
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]),
+    :root.dark,
+    [data-theme="dark"] { color-scheme: dark; }
+
+    :root:has(> head > meta[name="color-scheme"][content="light"]),
+    :root.light,
+    [data-theme="light"] { color-scheme: light; }
+
+    @media (prefers-reduced-motion: reduce) {
+      :root { --motion-fast: 0ms; --motion-base: 0ms; --motion-slow: 0ms; }
+    }
+
+    @media (forced-colors: active) {
+      :root {
+        --color-background: Canvas;
+        --color-foreground: CanvasText;
+        --color-card: Canvas;
+        --color-card-foreground: CanvasText;
+        --color-border: ButtonBorder;
+        --color-border-strong: CanvasText;
+        --color-ring: Highlight;
+      }
+    }
+  </style>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html { font-size: 16px; scroll-padding-top: 5rem; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-body);
+      background: var(--color-background);
+      color: var(--color-foreground);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .skip-link {
+      position: absolute;
+      inset-block-start: -100px;
+      inset-inline-start: var(--space-xl);
+      z-index: 50;
+      background: var(--color-primary);
+      color: var(--color-on-primary);
+      padding: var(--space-md) var(--space-xl);
+      border-radius: var(--radius-md);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .skip-link:focus-visible { inset-block-start: var(--space-xl); }
+    :focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+
+    .shell { width: min(1240px, calc(100% - 2rem)); margin-inline: auto; }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--color-card);
+      border-bottom: 1px solid var(--color-border);
+    }
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xl);
+      padding: var(--space-xl) 0;
+    }
+    .brand-block { display: flex; align-items: center; gap: var(--space-lg); }
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-md);
+      background: var(--color-primary);
+      color: var(--color-on-primary);
+      border: 1px solid var(--color-border-strong);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-heading);
+      font-weight: 800;
+      font-size: 0.95rem;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+    .eyebrow {
+      margin: 0;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--color-muted-foreground);
+    }
+    h1, h2, h3 { font-family: var(--font-heading); margin: 0; line-height: 1.25; letter-spacing: -0.025em; }
+    h1 { font-size: clamp(1.2rem, 2vw, 1.55rem); font-weight: 700; }
+    h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: var(--space-md); }
+    h3 { font-size: 0.95rem; font-weight: 600; }
+
+    .scheme-group {
+      display: inline-flex;
+      padding: 3px;
+      background: var(--color-muted);
+      border: 1px solid var(--color-border-strong);
+      border-radius: var(--radius-md);
+      gap: 2px;
+    }
+    .scheme-btn {
+      min-height: 40px;
+      padding: 0 var(--space-lg);
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--color-foreground);
+      font-family: var(--font-body);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--motion-fast) var(--motion-ease), color var(--motion-fast) var(--motion-ease);
+    }
+    .scheme-btn[aria-pressed="true"] {
+      background: var(--color-primary);
+      color: var(--color-on-primary);
+    }
+
+    main { padding: var(--space-2xl) 0 var(--space-3xl); display: grid; gap: var(--space-2xl); }
+
+    .panel {
+      background: var(--color-card);
+      color: var(--color-card-foreground);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-2xl);
+    }
+    .section-lead { margin: 0 0 var(--space-xl); color: var(--color-muted-foreground); font-size: 0.92rem; max-width: 72ch; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    .swatches { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-lg); grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+    .swatch { display: flex; align-items: flex-start; gap: var(--space-lg); padding: var(--space-lg); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-background); }
+    .swatch-chip { width: 44px; height: 44px; border-radius: var(--radius-md); border: 1px solid var(--color-border-strong); flex-shrink: 0; forced-color-adjust: none; }
+    .swatch-meta { min-width: 0; font-size: 0.85rem; }
+    .swatch-title { font-weight: 600; margin: 0 0 2px; }
+    .swatch-token { margin: 0 0 4px; color: var(--color-muted-foreground); font-size: 0.78rem; }
+    .contrast-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: var(--color-success-subtle);
+      color: var(--color-success-foreground);
+    }
+
+    .type-grid { display: grid; gap: var(--space-xl); grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); }
+    .type-card { padding: var(--space-xl); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-background); display: grid; gap: var(--space-md); }
+    .display-total { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: clamp(1.75rem, 3vw, 2.35rem); font-weight: 700; line-height: 1.15; }
+
+    .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-lg); margin-bottom: var(--space-xl); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-md);
+      min-height: var(--size-touch-min);
+      padding: 0 var(--space-xl);
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      font-family: var(--font-body);
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease);
+    }
+    .btn-primary { background: var(--color-primary); color: var(--color-on-primary); }
+    .btn-primary:hover:not(:disabled) { background: var(--color-primary-hover); }
+    .btn-secondary { background: var(--color-card); color: var(--color-foreground); border-color: var(--color-border-strong); }
+    .btn-secondary:hover:not(:disabled) { background: var(--color-muted); }
+    .btn-accent { min-height: var(--size-touch-pos-cta); background: var(--color-accent); color: var(--color-on-accent); padding-inline: var(--space-2xl); }
+    .btn-accent:hover:not(:disabled) { background: var(--color-accent-hover); }
+    .btn-destructive { background: var(--color-destructive); color: var(--color-on-destructive); }
+    .btn-destructive:hover:not(:disabled) { background: var(--color-destructive-hover); }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+
+    .badge-row { display: flex; flex-wrap: wrap; gap: var(--space-md); }
+    .status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--radius-full); font-size: 0.8rem; font-weight: 600; border: 1px solid transparent; }
+    .status-success { background: var(--color-success-subtle); color: var(--color-success-foreground); }
+    .status-warning { background: var(--color-warning-subtle); color: var(--color-warning-foreground); }
+    .status-danger { background: var(--color-danger-subtle); color: var(--color-danger-foreground); }
+    .status-info { background: var(--color-info-subtle); color: var(--color-info-foreground); }
+
+    .form-grid { display: grid; gap: var(--space-xl); grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .field { display: grid; gap: 6px; }
+    .field label { font-size: 0.85rem; font-weight: 600; }
+    .input {
+      min-height: var(--size-touch-min);
+      padding: 0 var(--space-lg);
+      border: 1px solid var(--color-border-strong);
+      border-radius: var(--radius-md);
+      background: var(--color-card);
+      color: var(--color-foreground);
+      font-family: var(--font-body);
+      font-size: 1rem;
+    }
+    .hint { font-size: 0.8rem; color: var(--color-muted-foreground); margin: 0; }
+
+    .bento-kpi { display: grid; gap: var(--space-lg); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: var(--space-xl); }
+    .kpi-tile { padding: var(--space-xl); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-background); display: grid; gap: var(--space-sm); }
+    .kpi-label { font-size: 0.76rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-muted-foreground); }
+    .kpi-value { font-size: 1.55rem; font-weight: 700; }
+
+    .pos-mock { display: grid; gap: var(--space-xl); grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); }
+    @media (max-width: 820px) { .pos-mock { grid-template-columns: 1fr; } }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    th, td { padding: 14px; border-bottom: 1px solid var(--color-border); text-align: left; }
+    th { background: var(--color-muted); color: var(--color-foreground); font-weight: 600; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.07em; }
+    .num { text-align: right; }
+
+    .cart-rail { border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-background); padding: var(--space-xl); display: grid; gap: var(--space-lg); align-content: start; }
+    .cart-row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-md); font-size: 0.9rem; }
+    .cart-total { padding-top: var(--space-lg); border-top: 1px solid var(--color-border-strong); font-weight: 700; }
+    .icon { width: 16px; height: 16px; flex-shrink: 0; }
+
+    footer { border-top: 1px solid var(--color-border); padding: var(--space-xl) 0 var(--space-3xl); color: var(--color-muted-foreground); font-size: 0.85rem; }
+
+    @media (forced-colors: active) {
+      .status-badge, .contrast-pill, .panel, .btn { border: 1px solid ButtonBorder; }
+      .scheme-btn[aria-pressed="true"] { background: Highlight; color: HighlightText; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">ข้ามไปยังเนื้อหาหลัก / Skip to content</a>
+
+  <header class="site-header">
+    <div class="shell header-inner">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">PX</div>
+        <div>
+          <p class="eyebrow">PRODX-POS · Premium Luxury POS Grade</p>
+          <h1>PRODX Titanium Emerald</h1>
+        </div>
+      </div>
+
+      <div class="scheme-group" role="group" aria-label="Color scheme switcher">
+        <button type="button" class="scheme-btn" data-scheme="system" aria-pressed="true">System</button>
+        <button type="button" class="scheme-btn" data-scheme="light" aria-pressed="false">Light</button>
+        <button type="button" class="scheme-btn" data-scheme="dark" aria-pressed="false">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="shell">
+    <section class="panel" aria-labelledby="palette-heading">
+      <h2 id="palette-heading">1. Obsidian × Brushed Titanium × Precision Emerald (38/38 WCAG PASS)</h2>
+      <p class="section-lead">
+        สถาปัตยกรรมสีแบบ Quiet Luxury 90/8/2 — พื้นผิว Obsidian &amp; Titanium Alabaster คมนิ่งระดับเครื่องมือมืออาชีพ ใช้ Matte Obsidian/Platinum สำหรับโครงสร้างหลัก และใช้ Precision Emerald เฉพาะจุดรับชำระเงิน (Payment CTA) และ Focus Ring
+      </p>
+      <ul class="swatches">
+        <li class="swatch">
+          <div class="swatch-chip" style="background: var(--color-primary);"></div>
+          <div class="swatch-meta">
+            <p class="swatch-title">Primary (Obsidian / Platinum)</p>
+            <p class="swatch-token mono">--color-primary</p>
+            <span class="contrast-pill">Light 17.80:1 · Dark 18.04:1</span>
+          </div>
+        </li>
+        <li class="swatch">
+          <div class="swatch-chip" style="background: var(--color-accent);"></div>
+          <div class="swatch-meta">
+            <p class="swatch-title">Accent (Emerald Payment CTA)</p>
+            <p class="swatch-token mono">--color-accent</p>
+            <span class="contrast-pill">Light 6.44:1 · Dark 8.92:1</span>
+          </div>
+        </li>
+        <li class="swatch">
+          <div class="swatch-chip" style="background: var(--color-secondary);"></div>
+          <div class="swatch-meta">
+            <p class="swatch-title">Secondary (Brushed Titanium)</p>
+            <p class="swatch-token mono">--color-secondary</p>
+            <span class="contrast-pill">Light 9.79:1 · Dark 12.30:1</span>
+          </div>
+        </li>
+        <li class="swatch">
+          <div class="swatch-chip" style="background: var(--color-destructive);"></div>
+          <div class="swatch-meta">
+            <p class="swatch-title">Destructive (Void / Refund)</p>
+            <p class="swatch-token mono">--color-destructive</p>
+            <span class="contrast-pill">Light 6.47:1 · Dark 7.13:1</span>
+          </div>
+        </li>
+        <li class="swatch">
+          <div class="swatch-chip" style="background: var(--color-background);"></div>
+          <div class="swatch-meta">
+            <p class="swatch-title">Canvas (Titanium / Obsidian)</p>
+            <p class="swatch-token mono">--color-background</p>
+            <span class="contrast-pill">Text 17.06:1 / 18.04:1</span>
+          </div>
+        </li>
+        <li class="swatch">
+          <div class="swatch-chip" style="background: var(--color-card);"></div>
+          <div class="swatch-meta">
+            <p class="swatch-title">Card (Porcelain / Carbon)</p>
+            <p class="swatch-token mono">--color-card</p>
+            <span class="contrast-pill">Text 18.62:1 / 16.75:1</span>
+          </div>
+        </li>
+        <li class="swatch">
+          <div class="swatch-chip" style="background: var(--color-muted);"></div>
+          <div class="swatch-meta">
+            <p class="swatch-title">Muted Surface</p>
+            <p class="swatch-token mono">--color-muted</p>
+            <span class="contrast-pill">Muted fg 5.96:1 / 6.18:1</span>
+          </div>
+        </li>
+        <li class="swatch">
+          <div class="swatch-chip" style="background: var(--color-border-strong);"></div>
+          <div class="swatch-meta">
+            <p class="swatch-title">Interactive Border (1.4.11)</p>
+            <p class="swatch-token mono">--color-border-strong</p>
+            <span class="contrast-pill">UI 4.83:1 / 4.02:1</span>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="panel" aria-labelledby="typo-heading">
+      <h2 id="typo-heading">2. Architectural Typography &amp; Financial Precision</h2>
+      <p class="section-lead">
+        <code>Outfit</code> + <code>IBM Plex Sans Thai</code> มอบบุคลิกคมหรูร่วมสมัยแต่อ่านไวระดับเคาน์เตอร์ขายหน้าร้าน คู่กับ <code>IBM Plex Mono</code> (<code>tabular-nums</code>) ให้ตัวเลขราคาและบาร์โค้ดตรงหลักทุกพิกเซล
+      </p>
+      <div class="type-grid">
+        <div class="type-card">
+          <p class="eyebrow">Architectural Sans · Outfit + IBM Plex Sans Thai</p>
+          <h3>Flagship Retail Operating System · ระบบขายหน้าร้านพรีเมียม</h3>
+          <p style="margin:0; color: var(--color-muted-foreground);">
+            ออกแบบให้สแกนรายการสินค้า ภาษี และยอดชำระได้ในเสี้ยววินาที พร้อมความสบายตาตลอดกะการทำงานทั้งกลางวันและกลางคืน
+          </p>
+        </div>
+        <div class="type-card">
+          <p class="eyebrow">Monospace Tabular · IBM Plex Mono</p>
+          <div class="display-total">฿ 24,850.00</div>
+          <p class="mono" style="margin:0; font-size:0.84rem; color: var(--color-muted-foreground);">
+            SKU: PX-TI-88500912 · VAT 7.00% · TICKET #2026-0492
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="controls-heading">
+      <h2 id="controls-heading">3. POS-Grade Controls (48px / 54px Touch Targets) &amp; Status</h2>
+      <div class="btn-row">
+        <button type="button" class="btn btn-accent">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          <span>รับชำระเงิน · Charge ฿2,360.00</span>
+        </button>
+        <button type="button" class="btn btn-primary">บันทึกสินค้า · Save SKU</button>
+        <button type="button" class="btn btn-secondary">พิมพ์ใบเสร็จ · Print</button>
+        <button type="button" class="btn btn-destructive">ยกเลิกบิล / คืนเงิน · Void / Refund</button>
+        <button type="button" class="btn btn-secondary" disabled>Disabled</button>
+      </div>
+
+      <div class="badge-row" style="margin-bottom: var(--space-2xl);">
+        <span class="status-badge status-success">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          Settled · ชำระสำเร็จ
+        </span>
+        <span class="status-badge status-warning" role="status">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+          Offline Outbox: 2 Queued
+        </span>
+        <span class="status-badge status-danger">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6m0-6 6 6"/></svg>
+          Out of Stock · สินค้าหมด
+        </span>
+        <span class="status-badge status-info">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/></svg>
+          Store: BKK-FLAGSHIP-01
+        </span>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="barcode-input">สแกนบาร์โค้ด / ค้นหา SKU (F2)</label>
+          <input id="barcode-input" class="input mono" type="search" placeholder="PX-TI-88500912" autocomplete="off">
+          <p class="hint">ขอบ Brushed Titanium (`--color-border-strong`) ผ่าน WCAG 1.4.11</p>
+        </div>
+        <div class="field">
+          <label for="store-select">สาขาที่ใช้งาน / Active Store Scope</label>
+          <select id="store-select" class="input">
+            <option>BKK-FLAGSHIP-01 — EmQuartier</option>
+            <option>BKK-02 — Gaysorn Village</option>
+            <option>HKT-03 — Porto de Phuket</option>
+          </select>
+          <p class="hint">ปรับโทน Native UI ตาม <code>color-scheme</code> อัตโนมัติ</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="specimen-heading">
+      <h2 id="specimen-heading">4. Executive Bento KPI &amp; Counter Checkout Specimen</h2>
+      <p class="section-lead">
+        ตัวอย่างเลย์เอาต์ระดับ Flagship Counter (ตัวเลขเป็นข้อมูลตัวอย่างสำหรับการพรีวิว UI เท่านั้น การคำนวณจริงยึด Server Authority เสมอ)
+      </p>
+
+      <div class="bento-kpi">
+        <div class="kpi-tile">
+          <span class="kpi-label">Net Revenue · ยอดขายสุทธิ</span>
+          <span class="kpi-value mono">฿148,920.00</span>
+          <span class="status-badge status-success" style="width: fit-content;">+11.4% vs เมื่อวาน</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="kpi-label">Settled Tickets · บิลสำเร็จ</span>
+          <span class="kpi-value mono">312</span>
+          <span class="status-badge status-info" style="width: fit-content;">Avg ฿477.31</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="kpi-label">Low Stock · สินค้าใกล้หมด</span>
+          <span class="kpi-value mono">5 SKUs</span>
+          <span class="status-badge status-warning" style="width: fit-content;">ต้องสั่งเติม</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="kpi-label">Edge Sync · สถานะซิงก์</span>
+          <span class="kpi-value mono">100%</span>
+          <span class="status-badge status-success" style="width: fit-content;">0 Pending</span>
+        </div>
+      </div>
+
+      <div class="pos-mock">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">SKU</th>
+                <th scope="col">รายการสินค้า / Item</th>
+                <th scope="col" class="num">คงเหลือ</th>
+                <th scope="col" class="num">ราคา (THB)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">PX-10042</td>
+                <td>Single Origin Arabica 250g</td>
+                <td class="mono num">48</td>
+                <td class="mono num">420.00</td>
+              </tr>
+              <tr>
+                <td class="mono">PX-10089</td>
+                <td>Titanium Thermal Tumbler 16oz</td>
+                <td class="mono num">12</td>
+                <td class="mono num">1,290.00</td>
+              </tr>
+              <tr>
+                <td class="mono">PX-10105</td>
+                <td>Precision Pour-Over Carafe</td>
+                <td class="mono num">6</td>
+                <td class="mono num">650.00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <aside class="cart-rail" aria-label="Cart preview">
+          <h3>Active Ticket #0492</h3>
+          <div class="cart-row">
+            <span>1 × Single Origin Arabica 250g</span>
+            <span class="mono">420.00</span>
+          </div>
+          <div class="cart-row">
+            <span>1 × Titanium Thermal Tumbler</span>
+            <span class="mono">1,290.00</span>
+          </div>
+          <div class="cart-row">
+            <span>1 × Precision Pour-Over Carafe</span>
+            <span class="mono">650.00</span>
+          </div>
+          <div class="cart-row" style="color: var(--color-muted-foreground);">
+            <span>VAT 7.00% (Included)</span>
+            <span class="mono">154.39</span>
+          </div>
+          <div class="cart-row cart-total">
+            <span>ยอดสุทธิ (Preview)</span>
+            <span class="mono" style="font-size: 1.3rem;">฿2,360.00</span>
+          </div>
+          <button type="button" class="btn btn-accent" style="width: 100%;">
+            ชำระเงิน · Charge ฿2,360.00 (F8)
+          </button>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="shell">
+    PRODX-POS · PRODX Titanium Emerald Standalone Design System · <code>MASTER.md</code> · <code>tokens.json</code> · <code>tokens.css</code> · <code>pages/*.md</code>
+  </footer>
+
+  <script>
+    (function () {
+      var STORAGE_KEY = 'prodx-titanium-color-scheme';
+      var meta = document.querySelector('meta[name="color-scheme"]');
+      var buttons = Array.prototype.slice.call(document.querySelectorAll('.scheme-btn'));
+
+      function getSavedScheme() {
+        try {
+          var v = localStorage.getItem(STORAGE_KEY);
+          return (v === 'light' || v === 'dark') ? v : 'system';
+        } catch (e) { return 'system'; }
+      }
+
+      function applyScheme(scheme) {
+        if (meta) meta.setAttribute('content', scheme === 'system' ? 'light dark' : scheme);
+        if (scheme === 'system') {
+          delete document.documentElement.dataset.theme;
+        } else {
+          document.documentElement.dataset.theme = scheme;
+        }
+        buttons.forEach(function (btn) {
+          btn.setAttribute('aria-pressed', String(btn.dataset.scheme === scheme));
+        });
+      }
+
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var next = btn.dataset.scheme;
+          try {
+            if (next === 'system') localStorage.removeItem(STORAGE_KEY);
+            else localStorage.setItem(STORAGE_KEY, next);
+          } catch (e) {}
+          applyScheme(next);
+        });
+      });
+
+      window.addEventListener('storage', function (event) {
+        if (event.key === STORAGE_KEY) applyScheme(getSavedScheme());
+      });
+
+      applyScheme(getSavedScheme());
+    })();
+  </script>
+</body>
+</html>
