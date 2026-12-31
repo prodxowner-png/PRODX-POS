@@ -1,0 +1,346 @@
+/* ==========================================================================
+ * PRODX-POS Design Tokens — PRODX Titanium Emerald
+ * Modern Professional Premium Luxury POS Grade
+ * Obsidian x Brushed Titanium x Precision Emerald
+ * Source of truth: design-system/prodx-pos/tokens.json
+ * Standalone specification layer (not wired into src/ or owner-console/ yet).
+ * ========================================================================== */
+
+/* === 1. PRIMITIVES (Light & Dark Raw Scales) === */
+:root {
+  color-scheme: light dark;
+
+  /* Light primitives (Daylight Boutique Counter) */
+  --color-primary-light: #111315;
+  --color-primary-hover-light: #23272D;
+  --color-on-primary-light: #F8FAFC;
+  --color-secondary-light: #3B414D;
+  --color-on-secondary-light: #F8FAFC;
+  --color-accent-light: #046C4E;
+  --color-accent-hover-light: #03543F;
+  --color-on-accent-light: #FFFFFF;
+  --color-background-light: #F4F5F6;
+  --color-foreground-light: #111315;
+  --color-card-light: #FFFFFF;
+  --color-card-foreground-light: #111315;
+  --color-muted-light: #E8EBEE;
+  --color-muted-foreground-light: #525866;
+  --color-border-light: #DCE0E5;
+  --color-border-strong-light: #6B7280;
+  --color-destructive-light: #B91C1C;
+  --color-destructive-hover-light: #991B1B;
+  --color-on-destructive-light: #FFFFFF;
+  --color-ring-light: #046C4E;
+
+  --color-success-light: #046C4E;
+  --color-success-subtle-light: #E3F5ED;
+  --color-success-foreground-light: #03543F;
+  --color-warning-light: #B45309;
+  --color-warning-subtle-light: #FEF3C7;
+  --color-warning-foreground-light: #78350F;
+  --color-danger-light: #B91C1C;
+  --color-danger-subtle-light: #FEE2E2;
+  --color-danger-foreground-light: #991B1B;
+  --color-info-light: #1E3A5F;
+  --color-info-subtle-light: #E8EEF5;
+  --color-info-foreground-light: #1E3A5F;
+
+  /* Dark primitives (Flagship Obsidian Lounge Counter) */
+  --color-primary-dark: #F3F5F7;
+  --color-primary-hover-dark: #DFE4EA;
+  --color-on-primary-dark: #090B0D;
+  --color-secondary-dark: #C5CDD8;
+  --color-on-secondary-dark: #090B0D;
+  --color-accent-dark: #34D399;
+  --color-accent-hover-dark: #6EE7B7;
+  --color-on-accent-dark: #052016;
+  --color-background-dark: #090B0D;
+  --color-foreground-dark: #F3F5F7;
+  --color-card-dark: #121519;
+  --color-card-foreground-dark: #F3F5F7;
+  --color-muted-dark: #1B2026;
+  --color-muted-foreground-dark: #94A0B0;
+  --color-border-dark: #262C34;
+  --color-border-strong-dark: #6B7787;
+  --color-destructive-dark: #F87171;
+  --color-destructive-hover-dark: #FCA5A5;
+  --color-on-destructive-dark: #090B0D;
+  --color-ring-dark: #34D399;
+
+  --color-success-dark: #34D399;
+  --color-success-subtle-dark: #07261C;
+  --color-success-foreground-dark: #6EE7B7;
+  --color-warning-dark: #FBBF24;
+  --color-warning-subtle-dark: #332005;
+  --color-warning-foreground-dark: #FDE68A;
+  --color-danger-dark: #F87171;
+  --color-danger-subtle-dark: #350C0F;
+  --color-danger-foreground-dark: #FECACA;
+  --color-info-dark: #93C5FD;
+  --color-info-subtle-dark: #102136;
+  --color-info-foreground-dark: #BFDBFE;
+
+  /* Data Visualization Series (Emerald & Titanium Executive Palette) */
+  --color-chart-1: #046C4E;
+  --color-chart-2: #3B414D;
+  --color-chart-3: #0284C7;
+  --color-chart-4: #B45309;
+  --color-chart-5: #94A0B0;
+
+  /* === 2. SEMANTIC DEFAULTS (Light baseline + Fallback) === */
+  --color-primary: var(--color-primary-light);
+  --color-primary-hover: var(--color-primary-hover-light);
+  --color-on-primary: var(--color-on-primary-light);
+  --color-secondary: var(--color-secondary-light);
+  --color-on-secondary: var(--color-on-secondary-light);
+  --color-accent: var(--color-accent-light);
+  --color-accent-hover: var(--color-accent-hover-light);
+  --color-on-accent: var(--color-on-accent-light);
+  --color-background: var(--color-background-light);
+  --color-foreground: var(--color-foreground-light);
+  --color-card: var(--color-card-light);
+  --color-card-foreground: var(--color-card-foreground-light);
+  --color-muted: var(--color-muted-light);
+  --color-muted-foreground: var(--color-muted-foreground-light);
+  --color-border: var(--color-border-light);
+  --color-border-strong: var(--color-border-strong-light);
+  --color-destructive: var(--color-destructive-light);
+  --color-destructive-hover: var(--color-destructive-hover-light);
+  --color-on-destructive: var(--color-on-destructive-light);
+  --color-ring: var(--color-ring-light);
+
+  --color-success: var(--color-success-light);
+  --color-success-subtle: var(--color-success-subtle-light);
+  --color-success-foreground: var(--color-success-foreground-light);
+  --color-warning: var(--color-warning-light);
+  --color-warning-subtle: var(--color-warning-subtle-light);
+  --color-warning-foreground: var(--color-warning-foreground-light);
+  --color-danger: var(--color-danger-light);
+  --color-danger-subtle: var(--color-danger-subtle-light);
+  --color-danger-foreground: var(--color-danger-foreground-light);
+  --color-info: var(--color-info-light);
+  --color-info-subtle: var(--color-info-subtle-light);
+  --color-info-foreground: var(--color-info-foreground-light);
+
+  /* Typography */
+  --font-heading: "Outfit", "IBM Plex Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Outfit", "IBM Plex Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Spacing Scale (Density 8/10 — Executive POS & Dashboard) */
+  --space-xs: 2px;
+  --space-sm: 4px;
+  --space-md: 8px;
+  --space-lg: 12px;
+  --space-xl: 16px;
+  --space-2xl: 24px;
+  --space-3xl: 32px;
+
+  /* Radii (Architectural Precision) */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  /* Touch & Shell Dimensions (POS Grade) */
+  --size-touch-min: 48px;
+  --size-touch-pos-cta: 54px;
+  --size-sidebar-expanded: 256px;
+  --size-sidebar-collapsed: 72px;
+
+  /* Restrained Architectural Elevation (never sole separator) */
+  --shadow-sm: 0 1px 2px rgba(9, 11, 13, 0.06);
+  --shadow-md: 0 6px 18px rgba(9, 11, 13, 0.08);
+  --shadow-lg: 0 16px 36px rgba(9, 11, 13, 0.16);
+
+  /* Motion (Intensity 3/10 — Tactile, Instant, Zero Fluff) */
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-slow: 260ms;
+  --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  accent-color: var(--color-accent);
+}
+
+/* Fallback for browsers without light-dark() when following OS preference */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-primary: var(--color-primary-dark);
+    --color-primary-hover: var(--color-primary-hover-dark);
+    --color-on-primary: var(--color-on-primary-dark);
+    --color-secondary: var(--color-secondary-dark);
+    --color-on-secondary: var(--color-on-secondary-dark);
+    --color-accent: var(--color-accent-dark);
+    --color-accent-hover: var(--color-accent-hover-dark);
+    --color-on-accent: var(--color-on-accent-dark);
+    --color-background: var(--color-background-dark);
+    --color-foreground: var(--color-foreground-dark);
+    --color-card: var(--color-card-dark);
+    --color-card-foreground: var(--color-card-foreground-dark);
+    --color-muted: var(--color-muted-dark);
+    --color-muted-foreground: var(--color-muted-foreground-dark);
+    --color-border: var(--color-border-dark);
+    --color-border-strong: var(--color-border-strong-dark);
+    --color-destructive: var(--color-destructive-dark);
+    --color-destructive-hover: var(--color-destructive-hover-dark);
+    --color-on-destructive: var(--color-on-destructive-dark);
+    --color-ring: var(--color-ring-dark);
+    --color-success: var(--color-success-dark);
+    --color-success-subtle: var(--color-success-subtle-dark);
+    --color-success-foreground: var(--color-success-foreground-dark);
+    --color-warning: var(--color-warning-dark);
+    --color-warning-subtle: var(--color-warning-subtle-dark);
+    --color-warning-foreground: var(--color-warning-foreground-dark);
+    --color-danger: var(--color-danger-dark);
+    --color-danger-subtle: var(--color-danger-subtle-dark);
+    --color-danger-foreground: var(--color-danger-foreground-dark);
+    --color-info: var(--color-info-dark);
+    --color-info-subtle: var(--color-info-subtle-dark);
+    --color-info-foreground: var(--color-info-foreground-dark);
+  }
+}
+
+/* Explicit fallback for mobile WebViews without light-dark() when manually toggled */
+:root[data-theme="dark"],
+:root.dark {
+  --color-primary: var(--color-primary-dark);
+  --color-primary-hover: var(--color-primary-hover-dark);
+  --color-on-primary: var(--color-on-primary-dark);
+  --color-secondary: var(--color-secondary-dark);
+  --color-on-secondary: var(--color-on-secondary-dark);
+  --color-accent: var(--color-accent-dark);
+  --color-accent-hover: var(--color-accent-hover-dark);
+  --color-on-accent: var(--color-on-accent-dark);
+  --color-background: var(--color-background-dark);
+  --color-foreground: var(--color-foreground-dark);
+  --color-card: var(--color-card-dark);
+  --color-card-foreground: var(--color-card-foreground-dark);
+  --color-muted: var(--color-muted-dark);
+  --color-muted-foreground: var(--color-muted-foreground-dark);
+  --color-border: var(--color-border-dark);
+  --color-border-strong: var(--color-border-strong-dark);
+  --color-destructive: var(--color-destructive-dark);
+  --color-destructive-hover: var(--color-destructive-hover-dark);
+  --color-on-destructive: var(--color-on-destructive-dark);
+  --color-ring: var(--color-ring-dark);
+  --color-success: var(--color-success-dark);
+  --color-success-subtle: var(--color-success-subtle-dark);
+  --color-success-foreground: var(--color-success-foreground-dark);
+  --color-warning: var(--color-warning-dark);
+  --color-warning-subtle: var(--color-warning-subtle-dark);
+  --color-warning-foreground: var(--color-warning-foreground-dark);
+  --color-danger: var(--color-danger-dark);
+  --color-danger-subtle: var(--color-danger-subtle-dark);
+  --color-danger-foreground: var(--color-danger-foreground-dark);
+  --color-info: var(--color-info-dark);
+  --color-info-subtle: var(--color-info-subtle-dark);
+  --color-info-foreground: var(--color-info-foreground-dark);
+}
+
+:root[data-theme="light"],
+:root.light {
+  --color-primary: var(--color-primary-light);
+  --color-primary-hover: var(--color-primary-hover-light);
+  --color-on-primary: var(--color-on-primary-light);
+  --color-secondary: var(--color-secondary-light);
+  --color-on-secondary: var(--color-on-secondary-light);
+  --color-accent: var(--color-accent-light);
+  --color-accent-hover: var(--color-accent-hover-light);
+  --color-on-accent: var(--color-on-accent-light);
+  --color-background: var(--color-background-light);
+  --color-foreground: var(--color-foreground-light);
+  --color-card: var(--color-card-light);
+  --color-card-foreground: var(--color-card-foreground-light);
+  --color-muted: var(--color-muted-light);
+  --color-muted-foreground: var(--color-muted-foreground-light);
+  --color-border: var(--color-border-light);
+  --color-border-strong: var(--color-border-strong-light);
+  --color-destructive: var(--color-destructive-light);
+  --color-destructive-hover: var(--color-destructive-hover-light);
+  --color-on-destructive: var(--color-on-destructive-light);
+  --color-ring: var(--color-ring-light);
+  --color-success: var(--color-success-light);
+  --color-success-subtle: var(--color-success-subtle-light);
+  --color-success-foreground: var(--color-success-foreground-light);
+  --color-warning: var(--color-warning-light);
+  --color-warning-subtle: var(--color-warning-subtle-light);
+  --color-warning-foreground: var(--color-warning-foreground-light);
+  --color-danger: var(--color-danger-light);
+  --color-danger-subtle: var(--color-danger-subtle-light);
+  --color-danger-foreground: var(--color-danger-foreground-light);
+  --color-info: var(--color-info-light);
+  --color-info-subtle: var(--color-info-subtle-light);
+  --color-info-foreground: var(--color-info-foreground-light);
+}
+
+/* Baseline Widely Available light-dark() automatic scheme adaptation */
+@supports (color: light-dark(white, black)) {
+  :root {
+    --color-primary: light-dark(var(--color-primary-light), var(--color-primary-dark));
+    --color-primary-hover: light-dark(var(--color-primary-hover-light), var(--color-primary-hover-dark));
+    --color-on-primary: light-dark(var(--color-on-primary-light), var(--color-on-primary-dark));
+    --color-secondary: light-dark(var(--color-secondary-light), var(--color-secondary-dark));
+    --color-on-secondary: light-dark(var(--color-on-secondary-light), var(--color-on-secondary-dark));
+    --color-accent: light-dark(var(--color-accent-light), var(--color-accent-dark));
+    --color-accent-hover: light-dark(var(--color-accent-hover-light), var(--color-accent-hover-dark));
+    --color-on-accent: light-dark(var(--color-on-accent-light), var(--color-on-accent-dark));
+    --color-background: light-dark(var(--color-background-light), var(--color-background-dark));
+    --color-foreground: light-dark(var(--color-foreground-light), var(--color-foreground-dark));
+    --color-card: light-dark(var(--color-card-light), var(--color-card-dark));
+    --color-card-foreground: light-dark(var(--color-card-foreground-light), var(--color-card-foreground-dark));
+    --color-muted: light-dark(var(--color-muted-light), var(--color-muted-dark));
+    --color-muted-foreground: light-dark(var(--color-muted-foreground-light), var(--color-muted-foreground-dark));
+    --color-border: light-dark(var(--color-border-light), var(--color-border-dark));
+    --color-border-strong: light-dark(var(--color-border-strong-light), var(--color-border-strong-dark));
+    --color-destructive: light-dark(var(--color-destructive-light), var(--color-destructive-dark));
+    --color-destructive-hover: light-dark(var(--color-destructive-hover-light), var(--color-destructive-hover-dark));
+    --color-on-destructive: light-dark(var(--color-on-destructive-light), var(--color-on-destructive-dark));
+    --color-ring: light-dark(var(--color-ring-light), var(--color-ring-dark));
+    --color-success: light-dark(var(--color-success-light), var(--color-success-dark));
+    --color-success-subtle: light-dark(var(--color-success-subtle-light), var(--color-success-subtle-dark));
+    --color-success-foreground: light-dark(var(--color-success-foreground-light), var(--color-success-foreground-dark));
+    --color-warning: light-dark(var(--color-warning-light), var(--color-warning-dark));
+    --color-warning-subtle: light-dark(var(--color-warning-subtle-light), var(--color-warning-subtle-dark));
+    --color-warning-foreground: light-dark(var(--color-warning-foreground-light), var(--color-warning-foreground-dark));
+    --color-danger: light-dark(var(--color-danger-light), var(--color-danger-dark));
+    --color-danger-subtle: light-dark(var(--color-danger-subtle-light), var(--color-danger-subtle-dark));
+    --color-danger-foreground: light-dark(var(--color-danger-foreground-light), var(--color-danger-foreground-dark));
+    --color-info: light-dark(var(--color-info-light), var(--color-info-dark));
+    --color-info-subtle: light-dark(var(--color-info-subtle-light), var(--color-info-subtle-dark));
+    --color-info-foreground: light-dark(var(--color-info-foreground-light), var(--color-info-foreground-dark));
+  }
+}
+
+/* Explicit Scheme Overrides */
+:root:has(> head > meta[name="color-scheme"][content="dark"]),
+:root.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]),
+:root.light,
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+  }
+}
+
+@media (forced-colors: active) {
+  :root {
+    --color-background: Canvas;
+    --color-foreground: CanvasText;
+    --color-card: Canvas;
+    --color-card-foreground: CanvasText;
+    --color-border: ButtonBorder;
+    --color-border-strong: CanvasText;
+    --color-ring: Highlight;
+  }
+}

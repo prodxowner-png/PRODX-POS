@@ -8,7 +8,7 @@ import {
   validateCustomAccent,
 } from './themeTokenAdapter';
 
-const signature = THEME_PRESETS[0];
+const signature = THEME_PRESETS.find((p) => p.id === 'prodx_signature')!;
 
 test('builds a complete light semantic and legacy variable map from the selected preset', () => {
   const vars = buildThemeVariables(signature, 'light', null);
@@ -155,4 +155,28 @@ test('enforces WCAG AA >= 4.5:1 for custom accents and adapts primary foreground
   assert.equal(fallbackVars['--primary-dark'], signature.semanticTokens.primaryHover);
   assert.equal(fallbackVars['--brand-primary-text'], signature.semanticTokens.primaryText);
   assert.equal(fallbackVars['--primary-text'], signature.semanticTokens.primaryText);
+});
+
+test('PRODX Titanium Emerald preset emits Obsidian dark and Brushed Titanium light surfaces with WCAG AA precision emerald tokens', () => {
+  const titanium = THEME_PRESETS.find((p) => p.id === 'titanium_emerald');
+  assert.ok(titanium, 'titanium_emerald preset must exist');
+
+  const darkVars = buildThemeVariables(titanium, 'dark', null);
+  assert.equal(darkVars['--bg-color'], '#090b0d');
+  assert.equal(darkVars['--card-color'], '#121519');
+  assert.equal(darkVars['--primary-color'], '#34d399');
+  assert.equal(darkVars['--primary-text'], '#052016');
+  assert.equal(darkVars['--focus-ring'], '#34d399');
+  assert.ok(getContrastRatio(darkVars['--primary-color'], darkVars['--card-color']) >= 4.5);
+  assert.ok(getContrastRatio(darkVars['--primary-color'], darkVars['--primary-text']) >= 4.5);
+
+  const lightVars = buildThemeVariables(titanium, 'light', null);
+  assert.equal(lightVars['--bg-color'], '#f4f5f6');
+  assert.equal(lightVars['--card-color'], '#ffffff');
+  assert.equal(lightVars['--text-color'], '#111315');
+  assert.equal(lightVars['--primary-color'], '#046c4e');
+  assert.equal(lightVars['--primary-text'], '#ffffff');
+  assert.equal(lightVars['--focus-ring'], '#046c4e');
+  assert.ok(getContrastRatio(lightVars['--primary-color'], lightVars['--card-color']) >= 4.5);
+  assert.ok(getContrastRatio(lightVars['--primary-color'], lightVars['--primary-text']) >= 4.5);
 });

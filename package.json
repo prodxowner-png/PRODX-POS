@@ -86,14 +86,15 @@
     "cross-spawn": "7.1.1",
     "dompurify": "3.5.0",
     "es-toolkit": "1.53.1",
-    "glob": "14.0.6",
-    "minimatch": "11.0.10",
+    "glob": "15.0.20",
+    "minimatch": "11.0.31",
     "terser": "5.51.3",
     "websocket-driver": "0.8.3",
-    "ws": "8.23.0",
+    "ws": "8.23.4",
     "filelist": {
       "minimatch": "5.1.9"
-    }
+    },
+    "@isaacs/nonrecursive-glob-match": "1.1.14"
   },
   "allowScripts": {
     "esbuild@0.25.12": true,

@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { THEME_PRESETS, resolveLegacyPresetId, REQUIRED_THEME_SEMANTIC_ROLES } from './themePresets';
+import { DEFAULT_THEME_PRESET_ID, THEME_PRESETS, resolveLegacyPresetId, REQUIRED_THEME_SEMANTIC_ROLES } from './themePresets';
 
 const expectedIds = [
+  'titanium_emerald',
   'prodx_signature',
   'forest_luxury',
   'enterprise_obsidian',
@@ -15,10 +16,12 @@ const expectedIds = [
   'classic_light',
 ];
 
-test('provides exactly ten uniquely identified and named theme presets', () => {
-  assert.equal(THEME_PRESETS.length, 10);
+test('provides eleven uniquely identified and named theme presets with titanium_emerald as default', () => {
+  assert.equal(DEFAULT_THEME_PRESET_ID, 'titanium_emerald');
+  assert.equal(THEME_PRESETS[0].id, 'titanium_emerald');
+  assert.equal(THEME_PRESETS.length, 11);
   assert.deepEqual(THEME_PRESETS.map(({ id }) => id), expectedIds);
-  assert.equal(new Set(THEME_PRESETS.map(({ id }) => id)).size, 10);
+  assert.equal(new Set(THEME_PRESETS.map(({ id }) => id)).size, 11);
   for (const preset of THEME_PRESETS) {
     assert.ok(preset.name.en.trim());
     assert.ok(preset.name.th.trim());
@@ -69,5 +72,5 @@ test('resolveLegacyPresetId resolves legacy and existing preset IDs backward-com
   assert.equal(resolveLegacyPresetId('cyberpunk'), 'cyberpunk_neon');
   assert.equal(resolveLegacyPresetId('sunset'), 'sunset_terracotta');
   assert.equal(resolveLegacyPresetId('lavender'), 'midnight_indigo');
-  assert.equal(resolveLegacyPresetId('unknown_random_id'), 'prodx_signature');
+  assert.equal(resolveLegacyPresetId('unknown_random_id'), 'titanium_emerald');
 });

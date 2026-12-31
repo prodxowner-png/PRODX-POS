@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f7f1e8" />
+    <meta name="theme-color" content="#090b0d" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=K2D:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=K2D:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <title>PRODX POS — Retail Operating System</title>
     <meta name="description" content="Production-grade Point of Sale frontend foundation featuring modular architecture, decimal-safe financial calculations, offline resilience, and enterprise design system." />
     <meta property="og:title" content="PRODX POS — Retail Operating System" />
@@ -90,6 +90,11 @@
               primary: '#27272a', primaryDark: '#18181b', primaryLight: 'rgba(39, 39, 42, 0.08)', primaryGlow: 'rgba(39, 39, 42, 0.16)',
               background: '#f4f4f5', card: '#ffffff', cardHover: '#e4e4e7', text: '#18181b', textMuted: '#52525b', border: '#e4e4e7', borderHover: '#d4d4d8',
               buttonRadius: '10px', cardRadius: '14px', isDark: false
+            },
+            titanium_emerald: {
+              primary: '#34d399', primaryDark: '#6ee7b7', primaryLight: 'rgba(52, 211, 153, 0.14)', primaryGlow: 'rgba(52, 211, 153, 0.28)',
+              background: '#090b0d', card: '#121519', cardHover: '#1b2026', text: '#f3f5f7', textMuted: '#94a0b0', border: '#262c34', borderHover: '#6b7787',
+              buttonRadius: '8px', cardRadius: '12px', isDark: true
             }
           };
 
@@ -106,22 +111,49 @@
             lavender: 'midnight_indigo'
           };
 
+          var THEME_DEFAULT_EPOCH = 'titanium_emerald_v1';
           var persistedConfig = null;
           try {
             var rawConfig = localStorage.getItem('prodx_enterprise_config_v1');
             if (rawConfig) persistedConfig = JSON.parse(rawConfig);
           } catch (e) {}
 
+          // One-time deterministic reset to titanium_emerald for pre-migration browsers
+          var needsEpochMigration =
+            !persistedConfig ||
+            !persistedConfig.theme ||
+            persistedConfig.theme.defaultEpoch !== THEME_DEFAULT_EPOCH;
+          if (needsEpochMigration) {
+            try {
+              localStorage.removeItem('prodx_pos_theme_preset');
+              localStorage.removeItem('prodx_pos_theme_mode');
+              localStorage.removeItem('prodx_custom_accent_color');
+              localStorage.removeItem('prodx_pos_theme');
+              var migratedConfig = persistedConfig && typeof persistedConfig === 'object' ? persistedConfig : {};
+              migratedConfig.theme = {
+                mode: 'system',
+                presetId: 'titanium_emerald',
+                defaultEpoch: THEME_DEFAULT_EPOCH
+              };
+              migratedConfig.branding = migratedConfig.branding && typeof migratedConfig.branding === 'object'
+                ? migratedConfig.branding
+                : {};
+              migratedConfig.branding.customAccentColor = null;
+              localStorage.setItem('prodx_enterprise_config_v1', JSON.stringify(migratedConfig));
+              persistedConfig = migratedConfig;
+            } catch (e) {}
+          }
+
           var rawPresetId =
             (persistedConfig && persistedConfig.theme && persistedConfig.theme.presetId) ||
             localStorage.getItem('prodx_pos_theme_preset') ||
-            'prodx_signature';
+            'titanium_emerald';
           var resolvedPresetId = Object.prototype.hasOwnProperty.call(PRESETS, rawPresetId)
             ? rawPresetId
-            : (Object.prototype.hasOwnProperty.call(LEGACY_ALIAS, rawPresetId) ? LEGACY_ALIAS[rawPresetId] : 'prodx_signature');
+            : (Object.prototype.hasOwnProperty.call(LEGACY_ALIAS, rawPresetId) ? LEGACY_ALIAS[rawPresetId] : 'titanium_emerald');
           var preset = Object.prototype.hasOwnProperty.call(PRESETS, resolvedPresetId)
             ? PRESETS[resolvedPresetId]
-            : PRESETS.prodx_signature;
+            : PRESETS.titanium_emerald;
 
           var savedMode =
             (persistedConfig && persistedConfig.theme && persistedConfig.theme.mode) ||
@@ -175,6 +207,9 @@
               borderColor = preset.border;
               borderHoverColor = preset.borderHover;
               primaryColor = customAccent || preset.primary;
+              if (!customAccent && resolvedPresetId === 'titanium_emerald') {
+                root.style.setProperty('--primary-text', '#052016');
+              }
             } else {
               var DARK_PRIMARY_FALLBACKS = {
                 prodx_signature: { p: '#38b889', d: '#4ec89b', l: 'rgba(56, 184, 137, 0.16)', g: 'rgba(56, 184, 137, 0.28)', t: '#0f2a22' },
@@ -212,14 +247,31 @@
               borderHoverColor = preset.borderHover;
               primaryColor = customAccent || preset.primary;
             } else {
-              bgColor = '#F8FAFC';
-              cardColor = '#FFFFFF';
-              cardHoverColor = '#F1F5F9';
-              textColor = '#0F172A';
-              textMutedColor = '#475569';
-              borderColor = '#E2E8F0';
-              borderHoverColor = '#94A3B8';
-              primaryColor = customAccent || preset.primary;
+              if (resolvedPresetId === 'titanium_emerald') {
+                bgColor = '#f4f5f6';
+                cardColor = '#ffffff';
+                cardHoverColor = '#e8ebee';
+                textColor = '#111315';
+                textMutedColor = '#525866';
+                borderColor = '#dce0e5';
+                borderHoverColor = '#6b7280';
+                primaryColor = customAccent || '#046c4e';
+                if (!customAccent) {
+                  primaryDarkColor = '#03543f';
+                  primaryLightColor = 'rgba(4, 108, 78, 0.10)';
+                  primaryGlow = 'rgba(4, 108, 78, 0.22)';
+                  root.style.setProperty('--primary-text', '#ffffff');
+                }
+              } else {
+                bgColor = '#F8FAFC';
+                cardColor = '#FFFFFF';
+                cardHoverColor = '#F1F5F9';
+                textColor = '#0F172A';
+                textMutedColor = '#475569';
+                borderColor = '#E2E8F0';
+                borderHoverColor = '#94A3B8';
+                primaryColor = customAccent || preset.primary;
+              }
             }
           }
 
@@ -243,6 +295,7 @@
             root.classList.remove('dark');
           }
           root.dataset.theme = isDark ? 'dark' : 'light';
+          root.dataset.themePreset = resolvedPresetId;
 
           var colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
           if (colorSchemeMeta) {

@@ -390,8 +390,9 @@ export const SettingsScreen: React.FC = () => {
           try {
             const config = JSON.parse(configStr);
             if (config.theme) {
-              config.theme.presetId = 'prodx_signature';
+              config.theme.presetId = 'titanium_emerald';
               config.theme.mode = 'system';
+              config.theme.defaultEpoch = 'titanium_emerald_v1';
             }
             if (config.branding) {
               config.branding.customAccentColor = null;

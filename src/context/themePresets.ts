@@ -1,7 +1,7 @@
 /**
- * PRODX POS - 10 Deterministic Theme Presets
- * Preserves existing 6 persisted presets and legacy aliases while adding
- * PRODX Signature, Forest Luxury, Rose Luxury, and Classic Light.
+ * PRODX POS - 11 Deterministic Theme Presets
+ * Preserves all existing persisted presets and legacy aliases while adding
+ * PRODX Titanium Emerald (Flagship Obsidian x Brushed Titanium x Precision Emerald).
  */
 
 export interface ThemeSemanticTokens {
@@ -123,8 +123,57 @@ const SHARED_CTA_AND_STATUS = {
   infoSubtle: '#dcebf8',
 };
 
+export const DEFAULT_THEME_PRESET_ID = 'titanium_emerald';
+
 export const THEME_PRESETS: ThemePreset[] = [
-  // 1. PRODX Signature (Canonical Forest / Cream / Peach)
+  // 1. PRODX Titanium Emerald (Default Flagship Luxury POS — Obsidian x Brushed Titanium x Precision Emerald)
+  {
+    id: 'titanium_emerald',
+    name: { th: 'ไทเทเนียม เอ็มเมอรัลด์', en: 'PRODX Titanium Emerald' },
+    category: { th: 'แฟล็กชิป ลักชัวรี (Flagship Luxury POS)', en: 'Flagship Luxury POS Grade' },
+    tagline: { th: 'ออบซิเดียน × ไทเทเนียมขัดด้าน × มรกตพรีซิชัน ระดับเคาน์เตอร์แฟล็กชิป', en: 'Anodized obsidian, brushed titanium, and precision emerald' },
+    description: {
+      th: 'ดีไซน์ระดับ Flagship POS ผสานพื้นผิว Obsidian และ Brushed Titanium คมนิ่งแบบ Quiet Luxury พร้อมสีเขียวมรกตคมชัดทั้งโหมดกลางคืนและกลางวัน',
+      en: 'Flagship Quiet Luxury POS chassis pairing matte obsidian and brushed titanium surfaces with precision emerald accents across dark and light modes.',
+    },
+    isDark: true,
+    primary: '#34d399',
+    primaryDark: '#6ee7b7',
+    primaryLight: 'rgba(52, 211, 153, 0.14)',
+    primaryGlow: 'rgba(52, 211, 153, 0.28)',
+    background: '#090b0d',
+    card: '#121519',
+    cardHover: '#1b2026',
+    text: '#f3f5f7',
+    textMuted: '#94a0b0',
+    border: '#262c34',
+    borderHover: '#6b7787',
+    buttonRadius: '8px',
+    cardRadius: '12px',
+    buttonStyle: 'executive',
+    badge: 'DEFAULT',
+    swatches: ['#34d399', '#090b0d', '#121519', '#94a0b0'],
+    semanticTokens: {
+      bg: '#090b0d',
+      surface: '#121519',
+      surfaceRaised: '#1b2026',
+      surfaceMuted: '#1b2026',
+      surfaceSelected: '#162822',
+      surfaceHover: '#1b2026',
+      text: '#f3f5f7',
+      textSecondary: '#c5cdd8',
+      textMuted: '#94a0b0',
+      border: '#262c34',
+      borderStrong: '#6b7787',
+      primary: '#34d399',
+      primaryHover: '#6ee7b7',
+      primaryPressed: '#10b981',
+      primaryText: '#052016',
+      ...SHARED_CTA_AND_STATUS,
+    },
+  },
+
+  // 2. PRODX Signature (Canonical Forest / Cream / Peach)
   {
     id: 'prodx_signature',
     name: { th: 'พีอาร์โอดีเอ็กซ์ ซิกเนเจอร์', en: 'PRODX Signature' },
@@ -617,6 +666,6 @@ export function resolveLegacyPresetId(id: string): string {
     case 'lavender':
       return 'midnight_indigo';
     default:
-      return 'prodx_signature';
+      return DEFAULT_THEME_PRESET_ID;
   }
 }
