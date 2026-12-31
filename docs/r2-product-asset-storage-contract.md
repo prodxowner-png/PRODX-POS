@@ -1,0 +1,153 @@
+# R2 Product Asset Storage Contract
+
+**Status:** Design contract — implementation blocked pending review and explicit runtime approval  
+**Scope:** Product catalog images only (initial slice)  
+**Target storage:** Cloudflare R2 bucket `prodx-pos-assets` (private)  
+**Authoritative application boundary:** Existing PRODX Vercel/Express backend
+
+## 1. Purpose and non-goals
+
+Define a tenant-safe contract for storing product images in private R2 without moving authentication, authorization, catalog ownership, or business authority into Cloudflare Worker code.
+
+This document does not authorize runtime code, database migrations, secrets, CORS changes, bucket public access, Worker route changes, deployment, or merge.
+
+Out of scope for this first slice:
+- Receipt, invoice, customer document, employee, and other sensitive files.
+- Public/anonymous object delivery.
+- Browser access to R2 credentials or direct use of the Worker R2 binding.
+- Any change to checkout, inventory, payment, or financial ledgers.
+
+## 2. Verified existing application constraints
+
+The current backend authenticates an opaque PRODX POS bearer token and derives `userId`, `organizationId`, and `storeId` in the authenticated request principal. It is not safe to treat this token as a Supabase JWT or Cloudflare Access JWT.
+
+Protected API routes are mounted behind the existing authentication middleware. Authorization is performed through the existing PostgreSQL-backed `requirePermission()` boundary. Catalog reads use `catalog.read`. The canonical permission catalog defines `catalog.write` as “Create and update catalog data” in migrations `0004_m1_2_rbac.sql` and `0054_m9_complete_permission_catalog.sql`; existing catalog pricing/import routes already enforce it. This confirms the repository-level permission contract, but does not prove that every deployed database has applied those migrations or that a particular user's role has been granted the permission. Runtime authorization must continue to call the existing PostgreSQL-backed authorizer.
+
+The catalog route scopes product queries by the authenticated principal's `storeId`. New asset operations must follow the same server-derived scope and must not trust organization, store, user, or object-key values supplied by the browser.
+
+The repository also enforces append-only audit records and tenant-scoped PostgreSQL transaction context. Asset work must not weaken RLS, grants, audit immutability, or the existing transaction boundary.
+
+## 3. Proposed request flow
+
+1. PWA sends an authenticated request to the existing PRODX backend requesting an upload authorization for a product image.
+2. Backend authenticates the opaque POS bearer token using the existing session authenticator.
+3. Backend authorizes the operation using the existing permission service. Use the existing `catalog.write` permission for upload/replacement and `catalog.read` for retrieval. These keys are defined in the repository's canonical permission catalog; verify the deployed migration state and the authenticated user's actual role grants at runtime.
+4. Backend loads the product using the principal's server-derived `storeId` and verifies that the product is active/eligible for image association.
+5. Backend generates a unique pending/staging object key and a separate immutable final object key; the client never chooses or submits either key.
+6. Backend persists the pending intent and its audit event, then returns a short-lived presigned R2 PUT URL scoped only to the staging key and exact required headers. The browser uploads directly to the private bucket.
+7. Backend verifies the staging object's existence, byte length, declared content type, checksum, and file signature. It then promotes/copies the verified bytes to the separate final key using a server-only operation that no outstanding client PUT capability can modify. Only the final key is marked verified or returned to normal catalog clients; the staging key is never served and is cleaned up after the upload capability expires.
+8. Retrieval requires a fresh authenticated backend request. Backend re-checks tenant ownership and issues a short-lived presigned GET URL, or proxies the content if policy later requires it.
+
+The Vercel backend remains the authorization authority. R2 is object storage only. The current Edge Sync Worker Wrangler configuration has no R2 binding; any future Worker binding would not itself authorize browser access and is not part of this request flow.
+
+## 4. Object key and ownership rules
+
+Proposed server-generated immutable final key shape:
+
+```text
+org/{organizationId}/store/{storeId}/products/{productId}/{assetId}
+```
+
+Use a distinct pending key namespace for browser uploads, for example `pending/{assetId}/{uploadNonce}`. The presigned PUT capability must never target the final key.
+
+- IDs are taken only from the authenticated principal and server-side product lookup.
+- `assetId` is a cryptographically random identifier generated by the backend.
+- Do not include user-supplied filenames in the key.
+- Do not accept an object key from a client as proof of ownership.
+- Every lookup and state transition must verify organization, store, product, and asset association from trusted metadata.
+- Cross-organization and cross-store access must fail closed, even if a caller guesses an object key.
+
+## 5. Upload policy
+
+Initial allowlist proposal (subject to implementation review):
+- Raster formats only: JPEG, PNG, and WebP.
+- Reject SVG, HTML, scriptable formats, archives, and unknown MIME types.
+- Enforce a small product-image size ceiling in the backend upload authorization policy; choose and document the exact ceiling before implementation.
+- Require a client-provided checksum for transport integrity, but do not treat client MIME or checksum as proof of safe file content.
+- Verify file signatures after upload. Consider image decoding/re-encoding or an isolated malware/content-scanning stage before activation.
+- Presigned URLs must be short-lived (target: no more than five minutes), scoped to one generated staging key and one operation, and signed for required content headers where supported. Treat a presigned PUT URL as reusable until expiry; do not assume it is single-use. A verified final object must be promoted to a distinct key that the client capability cannot write.
+- Never expose R2 access key ID, secret access key, account token, or long-lived credentials to the browser.
+
+A presigned PUT URL is a bearer capability until expiry. Do not log the full URL or its query string. Rate-limit authorization issuance and cap outstanding pending uploads per principal/product.
+
+## 6. Metadata and lifecycle
+
+No metadata schema is approved by this contract. Before implementation, design a tenant-scoped metadata record containing at minimum:
+- asset ID and object key;
+- organization, store, product, and uploader IDs;
+- verified MIME type, byte length, and checksum;
+- lifecycle state (`pending`, `verified`, `rejected`, `deletion_pending`);
+- creation and verification timestamps.
+
+The metadata record, not the object key prefix alone, is the authoritative association between a product and its asset.
+
+Deletion/replacement must be an explicit audited lifecycle operation. Do not silently overwrite an existing object. Prefer immutable asset IDs and a separately recorded active-image association. Audit events must be append-only; deletion of an object must not mutate financial history or historical audit records.
+
+Orphan cleanup must only remove expired pending objects after a grace period and after verifying that no trusted metadata record references them.
+
+## 7. Authorization and tenant isolation
+
+Required checks:
+- unauthenticated request → 401;
+- authenticated principal without required permission → 403;
+- product not found in the principal's store → non-disclosing not-found response;
+- asset metadata outside the principal's organization/store → non-disclosing not-found response;
+- caller-supplied organization/store/user/object key values are ignored or rejected;
+- all metadata queries are parameterized and tenant-scoped;
+- no public bucket access or anonymous listing;
+- no wildcard CORS.
+
+CORS, when needed for direct browser uploads, must allow only verified production and approved preview origins, the exact PUT/GET methods required, and the exact signed headers. The production origin must be verified from current Vercel configuration before any CORS mutation. Do not assume a historical deployment URL is still authoritative.
+
+## 8. Audit and operational controls
+
+Record append-only audit events for upload authorization, verification success/failure, activation, replacement, and deletion. Do not record bearer tokens, presigned URLs, secret values, or raw file contents in logs.
+
+Operational controls should include:
+- bounded upload authorization rate;
+- object size and operation quotas;
+- metrics for pending, rejected, verified, and orphaned objects;
+- lifecycle/retention policy reviewed before activation;
+- alerting for repeated cross-tenant attempts and abnormal upload volume.
+
+## 9. Required security tests before runtime approval
+
+- no bearer token / invalid token;
+- valid token without catalog write/read permission;
+- cross-organization product ID;
+- cross-store product ID within an organization;
+- guessed or forged object key;
+- expired presigned URL;
+- presigned URL cannot write a different key or use an unsigned content type;
+- unsupported MIME and mismatched file signature;
+- oversized upload is rejected and never activated;
+- checksum mismatch;
+- pending/rejected objects are not retrievable through normal catalog reads;
+- replaying an unexpired PUT URL after verification cannot alter the bytes served from the immutable final key;
+- the final key cannot be written using the client's staging capability;
+- replacement does not overwrite the prior immutable object;
+- deletion is audited and does not mutate append-only audit history;
+- rate-limit and replay behavior for repeated upload authorization requests;
+- no public object access and no bucket listing.
+
+Tests must use isolated test resources and must not weaken production authorization, RLS, grants, or audit constraints.
+
+## 10. Approval gates and rollout sequence
+
+1. Review and approve this contract.
+2. Confirm permission registry entries and the exact product-image ownership model.
+3. Produce a separate metadata schema proposal and migration review; no migration is authorized here.
+4. Implement backend-only authorization and presigning behind tests, with credentials stored only in Vercel environment variables.
+5. Configure narrowly scoped R2 CORS only after verifying production and preview origins.
+6. Implement post-upload verification and lifecycle state handling.
+7. Run tenant-isolation, upload-abuse, and integration tests against isolated R2 resources.
+8. Obtain explicit approval for secrets, CORS/resource changes, deployment, and rollout.
+9. Deploy to isolated staging, verify, then request separate production approval.
+
+## 11. Rollback
+
+Because this contract is documentation-only, rollback is simply reverting this documentation commit or closing its pull request. No database, bucket, Worker, Vercel, CORS, secret, or production runtime state is changed by this proposal.
+
+If a future implementation is approved, its rollout plan must separately specify how to disable upload authorization, revoke/rotate R2 credentials, expire outstanding presigned URLs, preserve metadata/audit history, and safely retain or clean uploaded objects. Do not drop metadata or delete objects as a rollback shortcut.
+
+Implementation references: Cloudflare documents that presigned PUT URLs are reusable until expiry and that `CopyObject` destination conditions are currently beta. Before implementation, verify the selected create-only promotion path against the [R2 conditional operations contract](https://developers.cloudflare.com/r2/api/s3/conditional-operations/) and [presigned URL contract](https://developers.cloudflare.com/r2/api/s3/presigned-urls/). The final-object write must be atomic create-only; retries must compare persisted digest/write-id evidence and must never overwrite an existing final key.
